@@ -4,27 +4,69 @@
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
 
-**Dicetogether** is a digital game table for the pen & paper roleplaying game **Cities Without Number**, running in
-the browser. The game master hosts it on their own computer or server; players simply log in with their browser.
+**Dicetogether** is a digital game table for pen & paper roleplaying games that runs in the browser. The game master
+installs it on their own computer or server; players simply open an address and log in. No app, no account with a
+provider, no cloud. Everything stays with you.
 
 > **Please note:** The user interface is currently **German only**. An English interface is one of the goals for
 > version 1.0 (see below).
 
-> **Note:** Dicetogether contains **only the rules of the free version** of *Cities Without Number*
-> ([Free Version](https://www.drivethrurpg.com/product/449873/Cities-Without-Number-Free-Version), available for free
-> from Sine Nomine Publishing). Optional rules that only exist in the paid Deluxe edition (e.g. magic, cyber
-> alienation, manufacturer quirks) are deliberately **not** included.
+> **📚 Rulebooks – this is just the beginning:** Currently **Cities Without Number** is built in, a cyberpunk
+> roleplaying game, using the rules of the [free version](https://www.drivethrurpg.com/product/449873/Cities-Without-Number-Free-Version). But Dicetogether is designed from the start so that
+> **more rulebooks** can be added. **You decide** which one comes next – feel free to open an issue. Optional rules
+> from the paid Deluxe edition are deliberately not included.
 
 ## Features
 
-- 🎲 **Character sheets and dice by the rules** – the table calculates checks, attacks and saving throws; guided
-  character creation, rule check, inventory, combat with initiative, experience and leveling, the group's Heat.
-- 👥 **Live for everyone** – every change is visible to everyone instantly. Players only edit their own characters.
-- 🤖 **AI game master (optional)** – a local language model narrates, asks for checks and keeps a campaign memory.
-  **The AI never rolls dice** – only the table and the players do.
-- 🗣 **Extras (optional)** – read-aloud voice, voice input via microphone (**HTTPS only**, see below), scene images,
-  archive with recaps of past sessions.
-- 📄 **PDF sheets** – every character is automatically saved as a PDF as well.
+### 🎲 At the table: characters, dice, rules
+
+- **Guided character creation:** a wizard leads you step by step through attributes, background, edges, foci,
+  skills, gear and cyberware. Rolls are made openly, visible to everyone.
+- **Digital character sheet:** the table calculates hit points, armor, saving throws and attack values
+  automatically. If something changes, e.g. new cyberware, all values update instantly.
+- **Roll with one click:** the table rolls checks, attacks including damage and saving throws by the rules. Every
+  roll goes into the dice log that everyone can see.
+- **Rule check:** the table checks every sheet against the rulebook and shows mistakes with an explanation and the
+  matching page in the rulebook.
+- **Inventory and shopping:** buy, carry and use weapons, armor, gear and cyberware from the rulebook, e.g. use a
+  medkit on an injured character.
+- **Combat:** initiative, enemies with their own stats and one main action per round. You see at a glance whose turn
+  it is.
+- **Experience and leveling:** the game master awards experience points, and on level-up the table guides you
+  through new hit points and skill points.
+- **Heat:** how hard corporations and the city are hunting the group. The game master can turn this rule on or off
+  per campaign.
+- **PDF sheets:** every character is automatically saved as a printable PDF as well.
+
+### 👥 Playing together, live
+
+- **Everyone sees everything instantly:** rolls, sheets, story and combat are sent live to all browsers.
+- **Clear roles:** the game master manages accounts, runs the game and may correct sheets. Players only act for their
+  own characters.
+- **Group round:** all players calmly announce what they do. Once everyone is done, the story continues.
+
+### 🤖 AI game master (optional)
+
+- A **local language model** via Ollama tells the story, plays non-player characters, asks for checks and runs
+  combat.
+- **The AI never rolls dice itself.** All rolls are made by the table or the players; the AI only narrates the
+  result.
+- **Direction:** the game master gives the AI hints and a plan for the adventure and can review answers before they
+  are sent.
+- **Campaign memory:** the table remembers people, places, factions, open plot threads and important decisions like
+  a wiki. The AI draws on it so nothing gets forgotten.
+- **Archive and recap:** past sessions and adventures are kept and can be read again.
+
+### 🗣 Extras (optional)
+
+- **Read-aloud voice:** the story is read aloud, locally on your own machine (Piper).
+- **Dictation (transcription):** instead of typing, press 🎤 and speak. Your speech is turned into text and lands
+  directly in the input field, e.g. for your own action in the story or for the game master's directions and
+  adventure plan. The transcription runs entirely locally on your machine (Whisper); nothing is sent to outside
+  services. ⚠ **Only works via HTTPS** (see below).
+- **Scene images:** on every scene change a mood image is created with ComfyUI, collected in a gallery.
+
+Sheets, dice, combat and rules work fully without AI, voice and images.
 
 ## How it works (short version)
 
@@ -110,7 +152,7 @@ memory. **Combat:** the AI creates enemies and lets them attack – the table ro
 **Optional rules:** the game master turns the core rule "Heat" (how hard corporations and the city are hunting the
 group) on or off per campaign.
 
-> **Voice input (🎤) only via HTTPS:** browsers only allow the microphone on secure pages – i.e. via `https://…` or
+> **Dictation (🎤) only via HTTPS:** browsers only allow the microphone on secure pages – i.e. via `https://…` or
 > directly on your own machine at `http://localhost`. Over a plain `http://` address in your network, dictation does
 > not work (the table tells you so). Solution: put the table behind an HTTPS proxy (see "Players from outside").
 
@@ -120,7 +162,7 @@ Expose the table through a reverse proxy with HTTPS (the session cookie then aut
 So that the table sees the players' real addresses, enter the proxy address in `FORWARDED_ALLOW_IPS`
 (e.g. `FORWARDED_ALLOW_IPS=172.17.0.1`); the lockout after failed attempts applies per address *and* name anyway.
 This is also needed for HTTPS through a proxy: only then does the table recognize `https` and set the login cookie
-as "secure". And voice input only works via HTTPS (or `localhost`).
+as "secure". And dictation only works via HTTPS (or `localhost`).
 Caution: only enter an address that is used *exclusively* by the proxy (e.g. the IP of the proxy container in a
 shared Docker network). The gateway of the Compose network is not suitable, because Docker's port forwarding makes
 all LAN devices come from there too – they could then fake their address and bypass the lockout.
@@ -131,7 +173,8 @@ Current version: **0.6.1**. By 1.0, Dicetogether should …
 
 - 🌍 **also run in English** – a second interface language next to German.
 - 📱 **work well on tablets and phones** – sheets and dice on small screens, too.
-- 📚 **support as many rulebooks as possible** – **you decide which one comes next!** Feel free to open an issue.
+- 📚 **support more rulebooks** – Cities Without Number is just the beginning. **You decide which one comes next!**
+  Feel free to open an issue.
 - 🧭 **get a guided installation** that adapts to your operating system and can be configured step by step.
 - 📺 **get an OBS overlay** – sheets, rolls and story directly in your stream.
 

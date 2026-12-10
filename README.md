@@ -4,24 +4,65 @@
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
 
-**Dicetogether** ist ein digitaler Spieltisch für das Pen-&-Paper-Rollenspiel **Cities Without Number** – mit
-deutscher Oberfläche, im Browser. Die Spielleitung betreibt ihn auf dem eigenen Rechner oder Server, die Mitspieler
-melden sich einfach im Browser an.
+**Dicetogether** ist ein digitaler Spieltisch für Pen-&-Paper-Rollenspiele, der im Browser läuft. Die Spielleitung
+installiert ihn auf ihrem eigenen Rechner oder Server, die Mitspieler öffnen einfach eine Adresse und melden sich an.
+Es gibt keine App, kein Konto bei einem Anbieter und keine Cloud. Alles bleibt bei euch.
 
-> **Hinweis:** Dicetogether enthält **nur die Regeln der kostenlosen Version** von *Cities Without Number*
-> ([Free Version](https://www.drivethrurpg.com/product/449873/Cities-Without-Number-Free-Version), bei Sine Nomine Publishing kostenlos erhältlich). Zusatzregeln, die es nur in der gekauften
-> Deluxe-Ausgabe gibt (z. B. Magie, Cyber-Entfremdung, Hersteller-Eigenheiten), sind bewusst **nicht** dabei.
+> **📚 Regelwerk – das ist erst der Anfang:** Aktuell ist **Cities Without Number** eingebaut, ein
+> Cyberpunk-Rollenspiel, und zwar mit den Regeln der [kostenlosen Version](https://www.drivethrurpg.com/product/449873/Cities-Without-Number-Free-Version). Dicetogether ist aber von Anfang an
+> so gebaut, dass **weitere Regelwerke** dazukommen sollen. Welches als Nächstes kommt, **entscheidet ihr**: Wünsche
+> gern als Issue. Zusatzregeln aus der gekauften Deluxe-Ausgabe sind bewusst nicht enthalten.
 
 ## Was es kann
 
-- 🎲 **Charakterbögen und Würfel nach Regeln** – Proben, Angriffe, Rettungswürfe rechnet der Tisch; geführte
-  Charaktererstellung, Regelcheck, Inventar, Kampf mit Initiative, Erfahrung und Aufstieg, Hitze der Gruppe.
-- 👥 **Live für alle** – jede Änderung sehen alle sofort. Spieler bearbeiten nur ihre eigenen Figuren.
-- 🤖 **KI-Spielleitung (optional)** – ein lokales Sprachmodell erzählt, fordert Proben an und führt ein
-  Kampagnen-Gedächtnis. **Gewürfelt wird nie von der KI**, nur vom Tisch bzw. den Spielern.
-- 🗣 **Extras (optional)** – Vorlesestimme, Spracheingabe per Mikrofon (**nur über HTTPS**, siehe unten),
-  Szenenbilder, Archiv mit Rückblick auf gespielte Sitzungen.
-- 📄 **PDF-Bögen** – jeder Charakter wird automatisch auch als PDF gespeichert.
+### 🎲 Am Tisch: Charaktere, Würfel, Regeln
+
+- **Geführte Charaktererstellung:** Ein Assistent führt Schritt für Schritt durch Attribute, Hintergrund, Vorzüge,
+  Schwerpunkte, Fertigkeiten, Ausrüstung und Cyberware. Gewürfelt wird offen, für alle sichtbar.
+- **Digitaler Charakterbogen:** Lebenspunkte, Rüstung, Rettungswürfe und Angriffswerte rechnet der Tisch automatisch
+  aus. Ändert sich etwas, etwa durch neue Cyberware, passen sich alle Werte sofort an.
+- **Würfeln mit einem Klick:** Proben, Angriffe samt Schaden und Rettungswürfe würfelt der Tisch nach den Regeln.
+  Jeder Wurf landet im Würfelprotokoll, das alle sehen.
+- **Regelcheck:** Der Tisch prüft jeden Bogen gegen das Regelwerk und zeigt Fehler mit Begründung und der passenden
+  Seite im Regelbuch.
+- **Inventar und Einkauf:** Waffen, Rüstung, Ausrüstung und Cyberware aus dem Regelwerk kaufen, tragen und benutzen,
+  z. B. ein Medkit an einer verletzten Figur.
+- **Kampf:** Initiative, Gegner mit eigenen Werten und eine Hauptaktion je Runde. Wer dran ist, sieht man auf einen
+  Blick.
+- **Erfahrung und Aufstieg:** Die Spielleitung vergibt Erfahrungspunkte, und beim Levelaufstieg führt der Tisch durch
+  neue Lebenspunkte und Fertigkeitspunkte.
+- **Hitze:** Wie sehr Konzerne und Stadt der Gruppe auf den Fersen sind. Die Spielleitung kann die Regel je Kampagne
+  ein- oder ausschalten.
+- **PDF-Bögen:** Jeder Charakter wird automatisch auch als druckbares PDF gespeichert.
+
+### 👥 Gemeinsam spielen, live
+
+- **Alle sehen alles sofort:** Würfe, Bögen, Erzählung und Kampf werden live an alle Browser verteilt.
+- **Klare Rollen:** Die Spielleitung verwaltet Konten, leitet und darf Bögen berichtigen. Spieler handeln nur für ihre
+  eigenen Figuren.
+- **Gruppenrunde:** Alle Spieler sagen in Ruhe an, was sie tun. Wenn alle fertig sind, geht die Geschichte weiter.
+
+### 🤖 KI-Spielleitung (optional)
+
+- Ein **lokales Sprachmodell** über Ollama erzählt die Geschichte, spielt Nichtspielerfiguren, fordert Proben an und
+  führt Kämpfe.
+- **Die KI würfelt nie selbst.** Alle Würfe macht der Tisch oder die Spieler, die KI erzählt nur das Ergebnis.
+- **Regie:** Die Spielleitung gibt der KI Hinweise und einen Plan für das Abenteuer vor und kann Antworten vor dem
+  Senden prüfen.
+- **Kampagnen-Gedächtnis:** Personen, Orte, Fraktionen, offene Handlungsfäden und wichtige Entscheidungen merkt sich
+  der Tisch wie in einem Wiki. Die KI greift darauf zurück, damit nichts vergessen wird.
+- **Archiv und Rückblick:** Vergangene Sitzungen und Abenteuer bleiben erhalten und lassen sich nachlesen.
+
+### 🗣 Extras (optional)
+
+- **Vorlesestimme:** Die Erzählung wird vorgelesen, lokal auf dem eigenen Rechner (Piper).
+- **Diktierfunktion (Transkription):** Statt zu tippen auf 🎤 drücken und sprechen. Das Gesprochene wird in Text
+  umgewandelt und landet direkt im Eingabefeld, z. B. für die eigene Aktion in der Erzählung oder für Regie-Hinweise
+  und den Abenteuer-Plan der Spielleitung. Die Umwandlung läuft komplett lokal auf eurem Rechner (Whisper), nichts
+  geht an fremde Dienste. ⚠ **Funktioniert nur über HTTPS** (siehe unten).
+- **Szenenbilder:** Bei jedem Szenenwechsel entsteht ein Stimmungsbild mit ComfyUI, gesammelt in einer Galerie.
+
+Ohne KI, Stimme und Bilder funktionieren Bögen, Würfel, Kampf und Regeln vollständig.
 
 ## Wie es funktioniert (kurz)
 
@@ -106,9 +147,9 @@ würfelt der Tisch. **Stimme:** Haken „🗣 Stimme“ (nur Spielleitung) – d
 **Zusatzregeln:** Die Grundregel „Hitze“ (wie sehr Konzerne und Stadt der Gruppe auf den Fersen sind) schaltet die
 Spielleitung je Kampagne an oder aus.
 
-> **Spracheingabe (🎤) nur über HTTPS:** Browser geben das Mikrofon nur auf sicheren Seiten frei – also über
+> **Diktierfunktion (🎤) nur über HTTPS:** Browser geben das Mikrofon nur auf sicheren Seiten frei – also über
 > `https://…` oder direkt auf dem eigenen Rechner unter `http://localhost`. Über eine einfache `http://`-Adresse im
-> Netzwerk funktioniert das Diktat nicht (der Tisch weist dann darauf hin). Lösung: Tisch hinter einen
+> Netzwerk funktioniert die Diktierfunktion nicht (der Tisch weist dann darauf hin). Lösung: Tisch hinter einen
 > HTTPS-Proxy stellen (siehe „Mitspieler von außen“).
 
 ## Mitspieler von außen
@@ -117,7 +158,7 @@ Den Tisch über einen Reverse-Proxy mit HTTPS freigeben (das Sitzungs-Cookie ist
 Damit der Tisch die echte Adresse der Spieler sieht, die Proxy-Adresse in `FORWARDED_ALLOW_IPS` eintragen
 (z. B. `FORWARDED_ALLOW_IPS=172.17.0.1`); die Sperre nach Fehlversuchen gilt ohnehin je Adresse *und* Name.
 Das braucht es auch für HTTPS über einen Proxy: Erst dann erkennt der Tisch `https` und setzt das Anmelde-Cookie
-„secure“. Und nur über HTTPS (oder `localhost`) funktioniert die Spracheingabe.
+„secure“. Und nur über HTTPS (oder `localhost`) funktioniert die Diktierfunktion.
 Vorsicht: Nur eine Adresse eintragen, über die *ausschließlich* der Proxy kommt (z. B. die IP des Proxy-Containers in einem
 gemeinsamen Docker-Netz). Das Gateway des Compose-Netzes ist ungeeignet, denn über Dockers Port-Weiterleitung kommen
 auch alle LAN-Geräte von dort – sie könnten dann ihre Adresse fälschen und die Sperre nach Fehlversuchen umgehen.
@@ -128,8 +169,8 @@ Aktuelle Version: **0.6.1**. Bis zur 1.0 soll Dicetogether …
 
 - 🌍 **auch auf Englisch** laufen – zweite Oberflächensprache neben Deutsch.
 - 📱 **auf Tablet und Handy** gut bedienbar sein – Bögen und Würfel auch auf kleinen Bildschirmen.
-- 📚 **so viele Regelwerke wie möglich** unterstützen – **welches als Nächstes kommt, entscheidet ihr!**
-  Wünsche gern als Issue.
+- 📚 **weitere Regelwerke** unterstützen – Cities Without Number ist nur der Anfang. **Welches als Nächstes
+  kommt, entscheidet ihr!** Wünsche gern als Issue.
 - 🧭 **eine geführte Installation** bekommen, die sich an euer Betriebssystem anpasst und Schritt für Schritt
   einstellbar ist.
 - 📺 **ein OBS-Overlay** bekommen – Bögen, Würfe und Erzählung direkt im Stream.
