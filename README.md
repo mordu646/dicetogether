@@ -124,7 +124,7 @@ auch alle LAN-Geräte von dort – sie könnten dann ihre Adresse fälschen und 
 
 ## Ziele für Version 1.0
 
-Aktuelle Version: **0.6.0**. Bis zur 1.0 soll Dicetogether …
+Aktuelle Version: **0.6.1**. Bis zur 1.0 soll Dicetogether …
 
 - 🌍 **auch auf Englisch** laufen – zweite Oberflächensprache neben Deutsch.
 - 📱 **auf Tablet und Handy** gut bedienbar sein – Bögen und Würfel auch auf kleinen Bildschirmen.
@@ -144,10 +144,23 @@ Inoffizielles Fanprojekt, nicht mit Sine Nomine Publishing verbunden. *Cities Wi
 gehören Sine Nomine Publishing. Bezeichnungen und Bogen sind eigene deutsche Übersetzungen und Gestaltung, alle
 Beschreibungen eigene Kurzfassungen – kein Buchtext.
 
-**Lizenz:** Dicetogether – Copyright (C) 2026 Woitzi. Freie Software unter der
-[GNU Affero General Public License, Version 3](LICENSE): Du darfst sie nutzen, verändern und weitergeben. Wer eine
-veränderte Fassung für andere betreibt, muss deren Quellcode ebenfalls unter dieser Lizenz zugänglich machen.
-Ohne jede Gewährleistung.
+## Lizenz
+
+Dicetogether – Copyright (C) 2026 Woitzi. Veröffentlicht unter der
+[PolyForm Noncommercial License 1.0.0](LICENSE): **Für private und nicht-kommerzielle Zwecke frei** – nutzen,
+verändern und weitergeben ist erlaubt, solange der Copyright-Hinweis erhalten bleibt. **Kommerzielle Nutzung ist nur
+nach Absprache mit mir erlaubt.** Ohne jede Gewährleistung.
+
+| ✅ Frei erlaubt | 💬 Nur nach Absprache |
+|---|---|
+| Mit Freunden oder der eigenen Gruppe spielen | Dicetogether als bezahlten Dienst anbieten (z. B. Spieltisch-Hosting) |
+| Auf dem eigenen Server installieren und anpassen | Bezahlte Spielrunden oder Events damit leiten |
+| Für die eigene Runde erweitern und Änderungen teilen | In ein Produkt oder eine App einbauen, die verkauft wird |
+| In Vereinen, Schulen oder gemeinnützigen Gruppen nutzen | In einem Unternehmen einsetzen oder mit Werbung/Abos Geld verdienen |
+| Streamen, ohne damit Geld zu verdienen | Teile des Codes in einem kommerziellen Projekt verwenden |
+
+**Kommerzielle Nutzung oder ein bezahltes Projekt geplant?** Melde dich vorher bei mir über
+[GitHub](https://github.com/Woitzi) – dann finden wir gemeinsam eine Lösung.
 
 ## Unterstützen
 

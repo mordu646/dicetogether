@@ -127,7 +127,7 @@ all LAN devices come from there too – they could then fake their address and b
 
 ## Goals for version 1.0
 
-Current version: **0.6.0**. By 1.0, Dicetogether should …
+Current version: **0.6.1**. By 1.0, Dicetogether should …
 
 - 🌍 **also run in English** – a second interface language next to German.
 - 📱 **work well on tablets and phones** – sheets and dice on small screens, too.
@@ -145,9 +145,23 @@ Unofficial fan project, not affiliated with Sine Nomine Publishing. *Cities With
 Sine Nomine Publishing. Terms and sheet are our own German translations and design; all descriptions are our own
 summaries – no text from the book.
 
-**License:** Dicetogether – Copyright (C) 2026 Woitzi. Free software under the
-[GNU Affero General Public License, version 3](LICENSE): you may use, modify and share it. Anyone who runs a modified
-version for others must make its source code available under this license as well. No warranty of any kind.
+## License
+
+Dicetogether – Copyright (C) 2026 Woitzi. Released under the
+[PolyForm Noncommercial License 1.0.0](LICENSE): **free for personal and noncommercial use** – you may use, modify
+and share it as long as the copyright notice is kept. **Commercial use is only allowed after talking to me.** No
+warranty of any kind.
+
+| ✅ Allowed for free | 💬 Only by arrangement |
+|---|---|
+| Playing with friends or your own group | Offering Dicetogether as a paid service (e.g. table hosting) |
+| Installing and customizing it on your own server | Running paid game sessions or events with it |
+| Extending it for your group and sharing your changes | Building it into a product or app that is sold |
+| Using it in clubs, schools or non-profit groups | Using it in a company or making money with ads/subscriptions |
+| Streaming, as long as you don't earn money with it | Using parts of the code in a commercial project |
+
+**Planning commercial use or a paid project?** Please get in touch with me first via
+[GitHub](https://github.com/Woitzi) – we'll find a solution together.
 
 ## Support
 
