@@ -1,5 +1,7 @@
 # Dicetogether – digitaler Pen-&-Paper-Spieltisch
 
+**🌍 Sprache:** Deutsch · [English](README.en.md)
+
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
 
 **Dicetogether** ist ein digitaler Spieltisch für das Pen-&-Paper-Rollenspiel **Cities Without Number** – mit
