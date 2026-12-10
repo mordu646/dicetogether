@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/statisch/favicon.png">
+<link rel="apple-touch-icon" href="/statisch/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicetogether – Anmelden</title>
+<link rel="stylesheet" href="/statisch/tisch.css">
+<script src="/statisch/gemeinsam.js" defer></script>
+<script src="/statisch/anmelden.js" defer></script>
+</head>
+<body class="anmeldeseite">
+<main class="anmelden">
+  <h1 class="logo-gross"><img src="/statisch/logo.webp" alt="Dicetogether" width="840" height="681"></h1>
+  <form id="formular" class="kasten">
+    <h3 id="titel">Anmelden</h3>
+    <p class="klein" id="erklaerung" hidden></p>
+    <label class="feld" id="code-feld" hidden><span>Einrichtungscode</span><input name="code" autocomplete="off"></label>
+    <label class="feld"><span>Name</span><input name="name" autocomplete="username" required maxlength="40"></label>
+    <label class="feld"><span>Passwort</span><input name="passwort" type="password" autocomplete="current-password" required></label>
+    <label class="feld" id="wdh-feld" hidden><span>Passwort wiederholen</span><input name="wiederholung" type="password" autocomplete="new-password"></label>
+    <button type="submit" class="knopf voll" id="los">Anmelden</button>
+    <p class="fehlertext" id="fehler" role="alert" hidden></p>
+  </form>
+</main>
+</body>
+</html>

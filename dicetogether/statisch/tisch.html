@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<link rel="icon" type="image/png" href="/statisch/favicon.png">
+<link rel="apple-touch-icon" href="/statisch/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dicetogether – Cities Without Number</title>
+<link rel="stylesheet" href="/statisch/tisch.css">
+<script src="/statisch/gemeinsam.js" defer></script>
+<script src="/statisch/tisch.js" defer></script>
+<script src="/statisch/erzaehlung.js" defer></script>
+<script src="/statisch/kampf.js" defer></script>
+<script src="/statisch/erschaffung.js" defer></script>
+<script src="/statisch/galerie.js" defer></script>
+<script src="/statisch/archiv.js" defer></script>
+<script src="/statisch/sitzung.js" defer></script>
+<script src="/statisch/wiki.js" defer></script>
+<script src="/statisch/zusatz.js" defer></script>
+<script src="/statisch/figur.js" defer></script>
+</head>
+<body>
+<header class="kopf">
+  <div class="marke"><img src="/statisch/logo-wuerfel.webp" alt="" width="28" height="28">DICE<span>TOGETHER</span></div>
+  <nav class="ansicht" id="ansicht">
+    <button data-ansicht="bogen" class="aktiv">Bogen</button>
+    <button data-ansicht="erzaehlung">Erzählung <span class="sl-punkt" id="sl-punkt"></span></button>
+    <button data-ansicht="galerie">Galerie</button>
+    <button data-ansicht="archiv">Archiv</button>
+    <button data-ansicht="wiki" class="nur-sl">📖 Wiki</button>
+  </nav>
+  <form class="szene nur-sl" id="szene">
+    <input name="titel" placeholder="Szene, z. B. „Kapitel 1: Neonregen“" maxlength="120" aria-label="Szenen-Titel">
+    <input name="untertitel" placeholder="Ort / Untertitel" maxlength="120" aria-label="Untertitel">
+    <button type="submit">Szene setzen</button>
+  </form>
+  <span class="platz"></span>
+  <div class="ich" id="ich">
+    <b id="ich-name"></b><span id="ich-rolle"></span>
+    <button class="mini nur-sl" id="spieler-knopf">Spieler</button>
+    <button class="mini leise" id="passwort-knopf">Passwort</button>
+    <button class="mini leise" id="rolle-waehlen" hidden title="In diesem Tab leiten oder mitspielen?">Rolle wählen</button>
+    <button class="mini leise" id="abmelden">Abmelden</button>
+  </div>
+  <span class="status" id="status" title="Live-Verbindung">●</span>
+</header>
+
+<main class="flaeche">
+  <aside class="liste">
+    <h2>Charaktere</h2>
+    <ul id="charaktere"></ul>
+    <button id="neu" class="knopf nur-spieler">+ Neuer Charakter (geführt)</button>
+  </aside>
+
+  <aside class="figur" id="meine-figur" hidden></aside>
+
+  <section class="bogen" id="bogen">
+    <p class="hinweis">Links einen Charakter wählen oder neu anlegen.</p>
+  </section>
+
+  <section class="erzaehlung" id="erzaehlung" hidden></section>
+
+  <section class="galerie" id="galerie" hidden></section>
+
+  <section class="galerie archiv" id="archiv" hidden></section>
+
+  <section class="galerie wiki" id="wiki" hidden></section>
+
+  <aside class="wuerfel">
+    <section class="zusatz-box" id="zusatz-box"></section>
+    <section class="kampf-box" id="kampf" hidden></section>
+    <section class="gruppe-box" id="gruppe" hidden></section>
+    <h2>Würfeln</h2>
+    <div class="wurfbox" id="wurfbox"></div>
+    <details class="protokoll-klapp" id="protokoll-klapp">
+      <summary><b>Würfelprotokoll</b> <span class="klein" id="protokoll-zuletzt"></span></summary>
+      <div class="protokoll-leeren nur-sl"><button id="leeren" class="mini leise" title="Protokoll leeren">leeren</button></div>
+      <ol class="protokoll" id="protokoll" reversed></ol>
+    </details>
+  </aside>
+</main>
+<div class="meldung" id="meldung" role="status" hidden></div>
+
+<dialog id="dlg-spieler">
+  <h2>Spieler <button class="mini leise" data-schliessen>✕</button></h2>
+  <ul class="konten-liste" id="konten-liste"></ul>
+  <form id="konto-neu" class="paar">
+    <input name="name" placeholder="Name des Spielers" maxlength="40" required aria-label="Name">
+    <input name="passwort" placeholder="Start-Passwort (mind. 8 Zeichen)" minlength="8" required aria-label="Passwort">
+    <select name="rolle" aria-label="Rolle"><option value="spieler">Spieler</option><option value="sl">Spielleitung</option></select>
+    <button type="submit">+ Anlegen</button>
+  </form>
+  <p class="klein">Jeder Spieler meldet sich mit Name und Passwort an, sieht die Bögen der Gruppe, bearbeitet und würfelt aber nur
+    für seine eigenen Figuren. Figuren weist du im Bogen unter „Gehört“ zu.</p>
+  <p class="klein">Selbst mitspielen? Leg dir hier ein zweites Konto an (z. B. „Alex Spieler“), gib deiner Figur unter
+    „Gehört“ dieses Konto und melde dich damit in einem zweiten Browser (oder privaten Fenster) an – dann sind
+    Spielleitung und Spieler sauber getrennt.</p>
+  <p class="klein">Es kann mehrere Spielleitungen geben (Rolle beim Anlegen wählen oder in der Liste umstellen) – alle sehen
+    und dürfen dasselbe, auch Gedächtnis, geheimen Plan und Entwürfe.</p>
+</dialog>
+
+<dialog id="dlg-passwort">
+  <h2>Passwort ändern <button class="mini leise" data-schliessen>✕</button></h2>
+  <form id="passwort-form">
+    <label class="feld"><span>Bisheriges Passwort</span><input name="alt" type="password" autocomplete="current-password" required></label>
+    <label class="feld"><span>Neues Passwort (mind. 8 Zeichen)</span><input name="neu" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button type="submit" class="knopf voll">Speichern</button>
+  </form>
+</dialog>
+</body>
+</html>

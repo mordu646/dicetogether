@@ -1,0 +1,142 @@
+// Gemeinsame Helfer für Dicetogether: Live-Verbindung, DOM-Bau ohne innerHTML, API-Aufrufe.
+"use strict";
+
+// Element bauen: el("div", {class: "x", text: "Hallo"}, kind1, kind2) – Text immer als textContent (kein HTML)
+function el(tag, attrs = {}, ...kinder) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === "text") e.textContent = v;
+    else if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k in e && typeof v !== "string") e[k] = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kind of kinder.flat()) {
+    if (kind !== null && kind !== undefined && kind !== false) e.append(kind);
+  }
+  return e;
+}
+
+const zeichen = (n) => (n >= 0 ? `+${n}` : `${n}`);
+
+// Rolle dieses Browser-Tabs bei Spielleitungs-Konten: „sl“ (leiten) oder „spieler“ (mitspielen). Je Tab
+// (sessionStorage), damit „Beides“ zwei Tabs sein können; ?modus= in der Adresse (so öffnet „Beides“ den Spieler-Tab)
+// gilt vorrangig. Der Server prüft, ob das Konto leiten darf.
+const MODUS = "dicetogether-modus";
+const ADRESS_MODUS = new URLSearchParams(location.search).get("modus");
+if (ADRESS_MODUS === "sl" || ADRESS_MODUS === "spieler") sessionStorage.setItem(MODUS, ADRESS_MODUS);
+const tabModus = () => sessionStorage.getItem(MODUS) || "";
+// bis 10.12.2026 hießen die gemerkten Einstellungen „spieltisch-…“: einmal unter dem neuen Namen übernehmen
+for (const alt of Object.keys(localStorage).filter((k) => k.startsWith("spieltisch-"))) {
+  const neu = "dicetogether-" + alt.slice("spieltisch-".length);
+  if (localStorage.getItem(neu) === null) localStorage.setItem(neu, localStorage.getItem(alt));
+  localStorage.removeItem(alt);
+}
+// Parameter an eine Adresse hängen (ohne Wert: Adresse unverändert)
+const mitParam = (pfad, name, wert) => (wert ? `${pfad}${pfad.includes("?") ? "&" : "?"}${name}=${encodeURIComponent(wert)}` : pfad);
+const mitModus = (pfad) => mitParam(pfad, "modus", tabModus());
+
+// `daten`: Objekt (als JSON) oder Blob (z. B. eine Tonaufnahme – mit seinem eigenen Typ)
+async function api(methode, pfad, daten) {
+  const roh = daten instanceof Blob;
+  const kopf = tabModus() ? { "X-Modus": tabModus() } : {};
+  if (daten) kopf["Content-Type"] = roh ? daten.type : "application/json";
+  const antwort = await fetch(pfad, {
+    method: methode,
+    headers: kopf,
+    body: daten ? (roh ? daten : JSON.stringify(daten)) : undefined,
+  });
+  if (antwort.status === 204) return null;
+  if (antwort.status === 401 && !location.pathname.startsWith("/anmelden") && !location.pathname.startsWith("/einrichten")) {
+    location.href = "/anmelden"; // Sitzung abgelaufen oder Konto geändert
+  }
+  const json = await antwort.json().catch(() => ({}));
+  if (!antwort.ok) throw new Error(json.fehler || `Fehler ${antwort.status}`);
+  return json;
+}
+
+
+// Live-Verbindung mit automatischem Neuaufbau; meldet jede Nachricht an `beiNachricht`.
+// Schließt der Server mit 4401 (nicht/nicht mehr angemeldet), ruft sie `beiAbmeldung` statt neu zu verbinden.
+function verbinden(beiNachricht, beiStatus = () => {}, beiAbmeldung = () => { location.href = "/anmelden"; }) {
+  let ws;
+  let warte = 500;
+  let ping;
+  const oeffnen = () => {
+    ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${mitModus("/live")}`);
+    ws.addEventListener("open", () => {
+      warte = 500;
+      beiStatus(true);
+      ping = setInterval(() => ws.readyState === 1 && ws.send("ping"), 25000);
+    });
+    ws.addEventListener("message", (e) => beiNachricht(JSON.parse(e.data)));
+    ws.addEventListener("close", (e) => {
+      clearInterval(ping);
+      beiStatus(false);
+      if (e.code === 4401) return beiAbmeldung();
+      setTimeout(oeffnen, warte);
+      warte = Math.min(warte * 2, 8000);
+    });
+  };
+  oeffnen();
+}
+
+// Wurf als lesbarer Text: „2W6 [3, 5] +1 Schießen = 9“
+function wurfZeile(w) {
+  const teile = w.zuschlaege.map((z) => `${zeichen(z.wert)} ${z.name}`);
+  return `[${w.wuerfel.join(", ")}] ${teile.join(" ")}`.trim();
+}
+
+function wurfErgebnisText(w) {
+  if (w.erfolg === true) return "Erfolg";
+  if (w.erfolg === false) return "Fehlschlag";
+  return "";
+}
+
+const wurfKlasse = (w) => (w.erfolg === true ? "ok" : w.erfolg === false ? "nein" : "");
+
+// Schaden/Schock/Trauma eines Angriffs als Textzeilen: daneben zählt nur ein möglicher Schock,
+// Schaden und Trauma nur bei Treffer (oder wenn die RK des Ziels nicht angegeben war)
+function wurfExtras(w) {
+  if (w.erfolg === false) return w.schock ? [`Schock ${w.schock}`] : [];
+  const zeilen = [];
+  if (w.schaden) zeilen.push(`Schaden ${w.schaden.summe}${w.schock ? ` · Schock ${w.schock}` : ""}`);
+  if (w.trauma) zeilen.push(`Trauma-Würfel ${w.trauma.summe}${w.trauma.faktor ? ` (×${w.trauma.faktor})` : ""}`);
+  if (w.folge) zeilen.push(w.folge); // z. B. „Ganger verliert 5 LP (1/6)“
+  return zeilen;
+}
+
+const nachName = (a, b) => a.name.localeCompare(b.name, "de");
+
+// Text in Absätze (Leerzeile = neuer Absatz); der Server liefert ihn schon ohne Steuerzeilen
+const absaetze = (text) => text.split(/\n{2,}/).map((t) => el("p", { text: t.trim() }));
+
+// Sprachausgabe der Spielleitung: spielt die vertonten Absätze der Reihe nach ab (der Server schickt sie in
+// Reihenfolge). stopp(id) bricht eine verworfene Antwort ab, stopp() alles.
+const vorlesen = {
+  an: false, schlange: [], audio: null, aktuell: null,
+  hinzu(n) {
+    if (!this.an) return;
+    this.schlange.push(n);
+    if (!this.aktuell) this.weiter();
+  },
+  weiter() {
+    this.aktuell = this.schlange.shift() || null;
+    if (!this.aktuell) return;
+    const audio = new Audio(this.aktuell.url);
+    const naechster = () => { if (this.audio === audio) { this.audio = null; this.weiter(); } };
+    audio.addEventListener("ended", naechster);
+    audio.addEventListener("error", naechster);
+    this.audio = audio;
+    audio.play().catch(naechster); // z. B. Browser blockiert Ton ohne vorherigen Klick
+  },
+  stopp(id) {
+    this.schlange = id ? this.schlange.filter((x) => x.id !== id) : [];
+    if (this.aktuell && (!id || this.aktuell.id === id)) {
+      this.audio?.pause();
+      this.audio = null;
+      this.weiter();
+    }
+  },
+};

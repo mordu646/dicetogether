@@ -1,0 +1,444 @@
+:root {
+  --grund: #0b0d14; --flaeche: #131722; --flaeche2: #1b2030; --linie: #2a3147; --text: #e7eaf3; --leise: #8b93ab;
+  --pink: #ff2d95; --cyan: #22e3ff; --gelb: #ffd23f; --gruen: #3ddc84; --rot: #ff4d5e;
+  color-scheme: dark;
+}
+/* „hidden“ gewinnt immer – sonst überstimmt z. B. display: flex das Attribut */
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--grund); color: var(--text); font: 14px/1.4 system-ui, "Segoe UI", sans-serif; }
+h2 { font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; color: var(--cyan); margin: 0 0 .6rem;
+     display: flex; justify-content: space-between; align-items: center; }
+h3 { font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); margin: .9rem 0 .4rem; }
+input, select, textarea, button { font: inherit; color: inherit; }
+input, select, textarea { background: var(--grund); border: 1px solid var(--linie); border-radius: 4px; padding: .35rem .5rem; width: 100%; min-width: 0; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--cyan); outline-offset: -1px; }
+textarea { resize: vertical; }
+button, .knopf { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 4px; padding: .4rem .8rem;
+                 cursor: pointer; text-decoration: none; display: inline-block; white-space: nowrap; }
+button:hover, .knopf:hover { border-color: var(--cyan); }
+.knopf.voll { width: 100%; background: linear-gradient(90deg, #6b1046, #123a52); border-color: var(--pink); margin-top: .4rem; }
+.knopf.gefahr:hover { border-color: var(--rot); color: var(--rot); }
+.leise { background: transparent; color: var(--leise); }
+.mini { padding: .15rem .5rem; font-size: .8rem; }
+.klein { font-size: .78rem; color: var(--leise); }
+
+.kopf { display: flex; gap: 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--linie);
+        background: linear-gradient(90deg, #160a18, #0b1420); position: sticky; top: 0; z-index: 5; }
+.marke { font-weight: 800; letter-spacing: .2em; color: var(--text); }
+.marke span { color: var(--pink); }
+.kopf .marke { display: inline-flex; align-items: center; gap: .45rem; }
+.kopf .marke img { border-radius: 4px; }
+.szene { display: flex; gap: .5rem; flex: 1; }
+.platz { flex: 1; }
+body.rolle-sl .platz { display: none; }
+.szene input { max-width: 22rem; }
+.status { color: var(--rot); font-size: 1.1rem; }
+.status.an { color: var(--gruen); text-shadow: 0 0 8px var(--gruen); }
+
+.flaeche { display: grid; grid-template-columns: 220px minmax(0, 1fr) 320px; gap: 1rem; padding: 1rem; align-items: start; }
+.liste ul { list-style: none; margin: 0 0 .6rem; padding: 0; display: grid; gap: .35rem; }
+.liste li button { width: 100%; text-align: left; display: grid; padding: .5rem .6rem; }
+.liste li button span { font-size: .78rem; color: var(--leise); }
+.liste li button.aktiv { border-color: var(--pink); box-shadow: inset 3px 0 0 var(--pink); }
+.liste > .knopf { width: 100%; }
+
+.bogen { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem; min-height: 60vh; }
+.hinweis { color: var(--leise); text-align: center; margin-top: 4rem; }
+.bogenkopf { display: grid; grid-template-columns: 2fr 1fr 1.5fr auto; gap: .8rem; align-items: end; }
+.bogenkopf .name input { font-size: 1.3rem; font-weight: 700; }
+.aktionen { display: flex; gap: .4rem; }
+.tabs { display: flex; gap: .2rem; margin: 1rem 0 .8rem; border-bottom: 1px solid var(--linie); flex-wrap: wrap; }
+.tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; color: var(--leise); }
+.tabs button.aktiv { color: var(--text); border-bottom-color: var(--pink); }
+
+.raster { display: grid; gap: .8rem; }
+.r2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.r3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.r5 { grid-template-columns: 2fr repeat(4, 1fr); }
+.kasten { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 6px; padding: .2rem .8rem .8rem; margin-bottom: .8rem; }
+.kasten > h3:first-child { margin-top: .6rem; }
+.feld { display: grid; gap: .2rem; margin-bottom: .4rem; }
+.feld > span { font-size: .72rem; color: var(--leise); text-transform: uppercase; letter-spacing: .06em; }
+.feld > span:empty { display: none; }
+.feld.haken { display: flex; gap: .5rem; align-items: center; }
+.feld.haken input { width: auto; order: -1; }
+.feld.haken > span { text-transform: none; letter-spacing: 0; font-size: .85rem; color: var(--text); }
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; align-items: end; }
+.anzeige { display: grid; text-align: center; background: var(--grund); border: 1px solid var(--linie); border-radius: 4px; padding: .3rem; margin-bottom: .4rem; }
+.anzeige b { font-size: 1.15rem; color: var(--cyan); }
+.anzeige span { font-size: .68rem; color: var(--leise); text-transform: uppercase; }
+.anzeigen { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: .4rem; }
+.attribute { display: grid; gap: .3rem; }
+.attribut { display: grid; grid-template-columns: 3rem 1fr 4.5rem; gap: .5rem; align-items: center; }
+.attribut .feld, .attribut .anzeige { margin: 0; }
+.kuerzel { font-weight: 800; color: var(--pink); letter-spacing: .08em; }
+.fertigkeiten { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: .3rem .9rem; }
+.fertigkeit { display: grid; grid-template-columns: 1fr auto auto; gap: .3rem; align-items: end; }
+.fertigkeit .feld { grid-template-columns: 1fr 4rem; align-items: center; margin: 0; }
+.fertigkeit .feld > span { text-transform: none; font-size: .9rem; color: var(--text); letter-spacing: 0; }
+.fertigkeit button { margin-bottom: 2px; }
+
+.liste-bearb { display: grid; gap: .3rem; overflow-x: auto; }
+.liste-bearb .zeile { display: flex; gap: .3rem; align-items: center; }
+.liste-bearb .zeile > input, .liste-bearb .zeile > select, .liste-bearb .kopfzeile > span { flex: 3 1 8rem; }
+.liste-bearb .mittel { flex: 1.3 1 5rem !important; }
+.liste-bearb .schmal { flex: .6 1 3rem !important; }
+.liste-bearb .kopfzeile span { font-size: .68rem; color: var(--leise); text-transform: uppercase; }
+.liste-bearb .kopfzeile > span:last-child, .zeilenknoepfe { flex: 0 0 4.2rem; display: flex; gap: .2rem; justify-content: flex-end; }
+.liste-bearb > button { justify-self: start; }
+
+.wuerfel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem; position: sticky; top: 4.2rem;
+           max-height: calc(100vh - 5.2rem); overflow-y: auto; }
+.wurfbox .fuer { margin: 0 0 .4rem; color: var(--gelb); font-weight: 600; }
+.wurfbox .rettung, .schnell { display: flex; flex-wrap: wrap; gap: .3rem; }
+.frei { display: grid; grid-template-columns: 6rem 1fr auto; gap: .3rem; }
+.frei .schnell { grid-column: 1 / -1; }
+.protokoll { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
+.wurf { background: var(--flaeche2); border: 1px solid var(--linie); border-left: 3px solid var(--cyan); border-radius: 4px; padding: .4rem .6rem; }
+.wurf.ok { border-left-color: var(--gruen); }
+.wurf.nein { border-left-color: var(--rot); }
+.wurf .oben { display: flex; justify-content: space-between; font-size: .75rem; color: var(--leise); }
+.wurf .wer { color: var(--gelb); font-weight: 600; }
+.wurf .was { font-weight: 600; }
+.wurf .ergebnis { display: flex; gap: .5rem; align-items: baseline; }
+.wurf .ergebnis b { font-size: 1.5rem; color: var(--cyan); }
+.wurf.ok .marke { color: var(--gruen); }
+.wurf.nein .marke { color: var(--rot); }
+.wurf .ziel { color: var(--leise); font-size: .8rem; }
+.wurf .detail { font-size: .75rem; color: var(--leise); }
+
+/* Umschalter Bogen / Erzählung */
+.ansicht { display: flex; gap: .2rem; }
+.ansicht button { border-radius: 4px; background: transparent; color: var(--leise); }
+.ansicht button.aktiv { color: var(--text); border-color: var(--pink); background: var(--flaeche2); }
+.sl-punkt { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; }
+.sl-punkt.aktiv { background: var(--pink); box-shadow: 0 0 8px var(--pink); animation: puls 1s ease-in-out infinite alternate; }
+@keyframes puls { from { opacity: .35; } to { opacity: 1; } }
+
+/* Erzählung */
+.erzaehlung { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem;
+              display: flex; flex-direction: column; gap: .7rem; height: calc(100vh - 5.2rem); position: sticky; top: 4.2rem; }
+.erz-kopf { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.sl-status { color: var(--leise); margin-right: auto; }
+.sl-status.aktiv { color: var(--pink); }
+.kampagne { margin: 0; }
+.kampagne summary { cursor: pointer; padding: .5rem 0; color: var(--cyan); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+.kampagne .aktionen { margin-top: .4rem; }
+.erz-verlauf { list-style: none; margin: 0; padding: 0 .3rem 0 0; flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: .6rem; }
+.erz { border-radius: 6px; padding: .5rem .8rem; max-width: 52rem; }
+.erz p { margin: .25rem 0; line-height: 1.5; }
+.erz .wer { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; }
+.erz.sl { background: linear-gradient(135deg, #1d1030, #121a2b); border: 1px solid #3b2457; border-left: 3px solid var(--pink); }
+.erz.sl .wer { color: var(--pink); }
+.erz.sl.schreibt p:last-of-type::after { content: "▍"; color: var(--pink); animation: puls .6s infinite alternate; }
+.erz.spieler { background: var(--flaeche2); border: 1px solid var(--linie); align-self: flex-end; border-right: 3px solid var(--cyan); }
+.erz.spieler .wer { color: var(--gelb); }
+.erz.spieler.tisch { border-right-color: var(--leise); font-style: italic; }
+.erz.spieler.tisch p { white-space: pre-line; } /* Inventar-Buchungen: eine Zeile je Gegenstand */
+.erz.wurfzeile { align-self: center; font-size: .82rem; color: var(--leise); padding: .15rem .6rem; border: 1px dashed var(--linie); }
+.erz.wurfzeile b { color: var(--cyan); }
+.erz.wurfzeile.ok b { color: var(--gruen); }
+.erz.wurfzeile.nein b { color: var(--rot); }
+.erz .proben { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; align-items: center; }
+.erz .probe { border-color: var(--pink); }
+.erz .proben.offen { padding: .6rem .7rem; border: 1px solid var(--pink); border-radius: 6px; background: rgba(255, 45, 149, .08);
+  animation: probe-puls 1.6s ease-in-out infinite; }
+.erz .proben.offen .proben-kopf { flex-basis: 100%; font-weight: 600; color: var(--pink); }
+.erz .proben.offen .probe:not(:disabled) { font-size: 1rem; padding: .45rem .9rem; background: var(--pink); color: #fff; }
+@keyframes probe-puls { 50% { box-shadow: 0 0 14px rgba(255, 45, 149, .45); } }
+.erz .probe.erledigt, .erz .probe:disabled { opacity: .55; cursor: default; border-color: var(--linie); }
+.erz-verlauf .hinweis { margin: 2rem auto; max-width: 30rem; }
+.erz-eingabe { display: grid; grid-template-columns: 14rem 1fr; gap: .5rem; align-items: start; }
+.erz-eingabe textarea { grid-row: span 2; }
+.erz-aktionen { display: grid; gap: .3rem; }
+.erz-aktionen .feld { margin: 0; }
+
+/* Regie (nur Spielleitung) */
+.regie { margin: 0; }
+.regie summary { cursor: pointer; padding: .5rem 0; color: var(--gelb); font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; }
+.regie .aktionen { margin: .3rem 0 .6rem; }
+.regie-schalter { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin-bottom: .5rem; }
+.regie-ideen { display: flex; flex-wrap: wrap; gap: .3rem; }
+.regie-wartet { color: var(--gelb); }
+.mit-diktat { display: flex; gap: .3rem; align-items: flex-start; }
+.mit-diktat textarea { flex: 1; }
+.diktat { flex: none; font-size: 1rem; }
+.erz-aktionen .diktat { justify-self: start; }
+.diktat.nimmt { background: var(--rot); border-color: var(--rot); color: #fff; animation: puls .6s infinite alternate; }
+.erz .wer .bearbeiten { margin-left: .5rem; padding: 0 .35rem; text-transform: none; }
+.erz .aktionen { display: flex; gap: .4rem; margin-top: .4rem; }
+
+/* Entwurf der KI im Freigabe-Modus */
+.entwurf { border: 1px dashed var(--gelb); border-radius: 6px; padding: .6rem .8rem; background: rgba(255, 210, 63, .06); }
+.entwurf .wer { color: var(--gelb); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; margin-bottom: .3rem; }
+.entwurf textarea { font-family: inherit; line-height: 1.45; }
+.entwurf textarea[readonly] { opacity: .75; }
+
+/* Gruppenrunde */
+.runde { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .45rem .7rem; border: 1px solid var(--linie);
+         border-radius: 6px; background: var(--flaeche2); }
+.runde-titel { color: var(--cyan); font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+.runde-wer { display: flex; flex-wrap: wrap; gap: .3rem; margin-right: auto; }
+.runde-person { padding: .1rem .5rem; border-radius: 999px; border: 1px solid var(--linie); color: var(--leise); }
+.runde-person.fertig { border-color: var(--gruen); color: var(--gruen); }
+
+.meldung { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: var(--flaeche2); border: 1px solid var(--cyan);
+           padding: .6rem 1rem; border-radius: 6px; z-index: 10; }
+.meldung.fehler { border-color: var(--rot); color: var(--rot); }
+
+/* ---------------------------------------------------------------- Meine Figur, Gruppe, Protokoll (figur.js) */
+body.mit-figur .flaeche { grid-template-columns: 300px minmax(0, 1fr) 300px; }
+.figur { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: .8rem; position: sticky; top: 4.2rem;
+         max-height: calc(100vh - 5.2rem); overflow-y: auto; display: grid; gap: .55rem; align-content: start; }
+.fkopf-block { display: grid; gap: .3rem; }
+.fkopf { display: flex; justify-content: space-between; align-items: center; gap: .4rem; }
+.fkopf select { width: auto; font-weight: 700; color: var(--gelb); }
+.fkopf .fname { color: var(--gelb); font-size: 1rem; }
+.lp-zeile { display: flex; justify-content: space-between; align-items: baseline; }
+.rot { color: var(--rot); }
+.balken { height: .55rem; background: var(--grund); border: 1px solid var(--linie); border-radius: 3px; overflow: hidden; }
+.balken i { display: block; height: 100%; background: linear-gradient(90deg, #17804a, var(--gruen)); }
+.balken i.mittel { background: linear-gradient(90deg, #a86a00, var(--gelb)); }
+.balken i.rot { background: linear-gradient(90deg, #b3123f, var(--rot)); }
+.figur .werte { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; text-align: center; }
+.figur .werte div { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 4px; padding: .25rem; }
+.figur .werte b { display: block; font-size: .98rem; color: var(--cyan); }
+.figur .werte span { font-size: .64rem; color: var(--leise); text-transform: uppercase; letter-spacing: .06em; }
+.figur .wirkung-chip { display: inline-block; margin: .1rem .3rem 0 0; color: var(--cyan); }
+.figur .wirkung-chip.gefahr { color: var(--rot); }
+.zug { display: grid; gap: .3rem; }
+.zug .knopf.voll { margin: 0; }
+.zug .knopf.fertig { background: var(--flaeche2); border-color: var(--gruen); color: var(--gruen); }
+.kampf-zeile { font-size: .8rem; color: var(--gruen); border: 1px solid #1d5a3a; border-radius: 4px; padding: .25rem .5rem; }
+.kampf-zeile.gegner { color: var(--rot); border-color: #6a1d2a; }
+details.fteil { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 6px; padding: .15rem .55rem; }
+details.fteil > summary, details.protokoll-klapp > summary { cursor: pointer; list-style: none; display: flex; gap: .4rem; }
+:is(details.fteil, details.protokoll-klapp) > summary::-webkit-details-marker { display: none; }
+:is(details.fteil, details.protokoll-klapp) > summary::before { content: "▸"; color: var(--leise); }
+:is(details.fteil, details.protokoll-klapp)[open] > summary::before { content: "▾"; }
+details.fteil > summary { padding: .35rem 0; font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--cyan);
+                          align-items: center; }
+details.fteil > summary .klein { text-transform: none; letter-spacing: 0; margin-left: auto; text-align: right; }
+.fzeile { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .1rem .4rem; align-items: center; padding: .35rem 0; border-top: 1px solid var(--linie); }
+.fzeile:first-of-type { border-top: 0; }
+.fzeile b { font-size: .86rem; }
+.fzeile > .klein { grid-column: 1 / -1; }
+.gruppe-box { margin-bottom: .8rem; }
+.gruppe-box .kopf-info { letter-spacing: 0; text-transform: none; }
+.gruppe { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 6px; padding: .45rem .55rem; display: grid; gap: .45rem; }
+.gruppe .g { display: grid; grid-template-columns: .55rem minmax(0, 1fr) auto; gap: .1rem .45rem; align-items: center; }
+.gruppe .punkt { width: .5rem; height: .5rem; border-radius: 50%; background: var(--gruen); box-shadow: 0 0 6px var(--gruen); }
+.gruppe .punkt.weg { background: var(--leise); box-shadow: none; }
+.gruppe .n { font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gruppe .n .klein { font-weight: 400; }
+.gruppe .lp { font-size: .8rem; font-weight: 700; }
+.gruppe .balken, .gruppe .info { grid-column: 2 / -1; }
+.gruppe .balken { height: .45rem; }
+.gruppe .info { font-size: .7rem; color: var(--leise); }
+.gruppe .g.ich .n { color: var(--gelb); }
+.gruppe .g.unten .lp, .gruppe .g.unten .info { color: var(--rot); }
+details.protokoll-klapp { margin-top: .8rem; }
+details.protokoll-klapp > summary { padding: .45rem .55rem; background: var(--flaeche2); border: 1px solid var(--linie);
+   border-radius: 6px; font-size: .8rem; align-items: baseline; }
+details.protokoll-klapp[open] > summary { margin-bottom: .5rem; }
+.protokoll-leeren { text-align: right; margin-bottom: .3rem; }
+#protokoll-zuletzt { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 1100px) {
+  .flaeche, body.mit-figur .flaeche { grid-template-columns: 1fr; }
+  .figur { position: static; max-height: none; }
+  .wuerfel { position: static; max-height: none; }
+  .erzaehlung { position: static; height: 80vh; }
+  .erz-eingabe { grid-template-columns: 1fr; }
+  .r3, .r5 { grid-template-columns: 1fr 1fr; }
+  .bogenkopf { grid-template-columns: 1fr 1fr; }
+  .kopf { flex-wrap: wrap; }
+}
+@media (max-width: 640px) {
+  .r2, .r3, .r5 { grid-template-columns: 1fr; }
+  .szene { flex-wrap: wrap; }
+  .szene input { max-width: none; }
+}
+
+/* ---------------------------------------------------------------- Anmeldung & Konten */
+.anmeldeseite { min-height: 100vh; display: grid; place-items: center; }
+.anmelden { width: min(380px, 92vw); }
+.logo-gross { margin: 0 0 .5rem; line-height: 0; }
+.logo-gross img { display: block; width: 100%; height: auto;  /* Rand des dunklen Bildes weich in den Seitengrund auslaufen lassen */
+                  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
+.fehlertext { color: var(--rot); margin: .6rem 0 0; }
+.ich { display: flex; gap: .4rem; align-items: center; color: var(--leise); font-size: .85rem; }
+.ich b { color: var(--text); }
+body:not(.rolle-sl) .nur-sl { display: none !important; }
+body.rolle-sl .nur-spieler { display: none !important; }  /* Figuren erschaffen und spielen nur Spieler */
+.nur-lesen-hinweis { background: #2a1f00; border: 1px solid var(--gelb); color: var(--gelb); border-radius: 4px;
+                     padding: .3rem .6rem; font-size: .8rem; margin-top: .6rem; }
+.liste li.fremd button { opacity: .75; }
+.liste h3 { margin-top: .6rem; }
+dialog { background: var(--flaeche); color: var(--text); border: 1px solid var(--linie); border-radius: 8px;
+         padding: 1rem 1.2rem; width: min(560px, 94vw); }
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+dialog h2 { margin-top: 0; }
+.konten-liste { list-style: none; padding: 0; margin: 0 0 .8rem; display: grid; gap: .3rem; }
+.konten-liste li { display: flex; gap: .5rem; align-items: center; background: var(--flaeche2); border: 1px solid var(--linie);
+                   border-radius: 4px; padding: .35rem .6rem; }
+.konten-liste li b { flex: 1; }
+
+/* ---------------------------------------------------------------- Kampf */
+.kampf-box { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 6px; padding: .6rem .7rem; margin-bottom: 1rem; }
+.kampf-box.laeuft { border-color: var(--pink); box-shadow: 0 0 12px rgba(255, 45, 149, .25); }
+.kampf-box.gegner-dran { border-color: var(--rot); }
+.kampf-box h2 { flex-wrap: wrap; gap: .3rem; }
+.kampf-knoepfe { display: flex; gap: .25rem; }
+.gegner-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: .4rem; }
+.gegner-liste li { background: var(--grund); border: 1px solid var(--linie); border-radius: 4px; padding: .35rem .5rem; }
+.gegner-liste li.aus { opacity: .5; }
+.gegner-kopf { display: flex; justify-content: space-between; gap: .4rem; align-items: baseline; }
+.lp-balken { position: relative; height: 18px; background: rgba(255, 255, 255, .06); margin-top: .25rem; border-radius: 2px; overflow: hidden; }
+.lp-balken i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #7a0f1d, var(--rot)); transition: width .4s; }
+.lp-balken span { position: relative; font-size: .75rem; padding-left: .4rem; line-height: 18px; }
+.gegner-knoepfe { display: flex; gap: .25rem; margin-top: .3rem; flex-wrap: wrap; }
+.gegner-knoepfe select { width: auto; flex: 1; padding: .1rem .3rem; font-size: .8rem; }
+.gegner-neu summary { cursor: pointer; color: var(--cyan); margin-top: .5rem; font-size: .85rem; }
+.r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.erz-ton { display: flex; gap: .8rem; margin-left: auto; }
+.erz-ton .feld { margin: 0; }
+.szenenbild { position: relative; margin: 0; border-radius: 8px; overflow: hidden; cursor: zoom-in; flex-shrink: 0;
+  border: 1px solid var(--linie); }
+.szenenbild img { display: block; width: 100%; height: 150px; object-fit: cover; transition: height .3s ease; }
+.szenenbild.gross img { height: auto; max-height: 60vh; object-fit: contain; background: #000; }
+.szenenbild.gross { cursor: zoom-out; }
+.szenenbild figcaption { position: absolute; left: 0; bottom: 0; padding: .3rem .7rem; font-size: .8rem; letter-spacing: .1em;
+  text-transform: uppercase; background: rgba(8, 10, 18, .75); }
+.szenenbild figcaption:empty { display: none; }
+/* Charaktererstellung & Regelwerk-Auswahl */
+dialog.breit { width: min(860px, 96vw); max-height: 92vh; }
+.schritte { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .8rem; font-size: .75rem; }
+.schritte span { padding: .1rem .5rem; border: 1px solid var(--linie); border-radius: 999px; color: var(--leise); }
+.schritte .aktiv { border-color: var(--pink); color: var(--text); }
+.schritte .erledigt { border-color: var(--gruen); color: var(--gruen); }
+.schritt-inhalt { max-height: 60vh; overflow: auto; padding-right: .3rem; }
+.schritt-inhalt select, .schritt-inhalt input, .schritt-inhalt textarea { margin: .2rem 0; }
+.knopf.aktiv { border-color: var(--pink); background: #2a0f22; }
+.auswahlliste { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: .5rem; }
+.auswahlliste .wahl { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 6px; padding: .4rem .6rem; }
+.auswahlliste .wahl.an { border-color: var(--cyan); }
+.fehlertext { color: var(--gelb); }
+.einkauf { margin: .3rem 0; padding-left: 1.2rem; }
+.aus-katalog { display: flex; flex-wrap: wrap; gap: .4rem; margin: .4rem 0; }
+.katalog-liste { list-style: none; padding: 0; margin: .6rem 0; max-height: 60vh; overflow: auto; display: grid; gap: .3rem; }
+.katalog-liste li { background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 4px; padding: .35rem .6rem;
+                    display: grid; grid-template-columns: 1fr auto; gap: .1rem .6rem; align-items: center; }
+.katalog-liste li > .klein { grid-column: 1; }
+.katalog-liste li > span:last-child { grid-column: 2; grid-row: 1 / span 2; display: flex; gap: .3rem; }
+
+/* ---------------------------------------------------------------- Galerie */
+.galerie { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem; min-height: 60vh; }
+.galerie h2 { margin: .4rem 0 .6rem; }
+.gal-kopf { display: flex; gap: 1rem; align-items: center; }
+.gal-kopf select { width: auto; max-width: 60%; margin-left: auto; }
+.gal-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: .7rem; margin-bottom: 1.4rem; }
+.gal-bild { margin: 0; background: var(--flaeche2); border: 1px solid var(--linie); border-radius: 6px; overflow: hidden; }
+.gal-bild img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; cursor: zoom-in; }
+.gal-bild figcaption { display: flex; gap: .4rem; align-items: center; flex-wrap: wrap; padding: .35rem .5rem; font-size: .82rem; }
+.gal-bild figcaption > span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gal-bild small { color: var(--leise); }
+.gal-knoepfe { display: flex; gap: .25rem; }
+.gal-gross { width: 100%; border-radius: 4px; }
+dialog.breit:has(.gal-gross) { width: min(1100px, 96vw); }
+
+button:disabled, .knopf:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Archiv beendeter Abenteuer */
+.archiv-liste { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .6rem; }
+.archiv-karte { width: 100%; text-align: left; display: flex; flex-direction: column; gap: .25rem; padding: .7rem .9rem;
+  background: var(--flaeche2); border: 1px solid var(--linie); border-left: 3px solid var(--cyan); border-radius: 6px; color: var(--text); cursor: pointer; }
+.archiv-karte:hover { border-color: var(--cyan); }
+.archiv-kopf { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; margin-bottom: .8rem; }
+.archiv-kopf h3 { margin: 0; }
+.archiv-kopf .luecke { flex: 1; }
+.archiv-verlauf { overflow: visible; }
+#dlg-beenden { width: min(34rem, 92vw); }
+.beenden-wahl { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin: .6rem 0; }
+.beenden-wahl .knopf { display: flex; flex-direction: column; gap: .3rem; align-items: flex-start; text-align: left; padding: .7rem;
+  height: auto; min-width: 0; white-space: normal; }
+
+
+/* Fundstücke unter einer Antwort der KI */
+.erz .funde { margin-top: .5rem; padding: .5rem .7rem; border: 1px dashed var(--cyan); border-radius: 6px; }
+.erz .funde-kopf { font-weight: 600; margin-bottom: .3rem; }
+.erz .fund { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; padding: .15rem 0; }
+.erz .fund-name { flex: 1 1 12rem; }
+.erz .fund.genommen .fund-name { opacity: .55; text-decoration: line-through; }
+#dlg-ziel { width: min(28rem, 92vw); }
+.ziel-wahl { display: flex; flex-direction: column; gap: .4rem; margin: .6rem 0; }
+
+/* Laufende Wirkungen (Drogen, Medikamente) */
+.wirkungen { display: flex; flex-direction: column; gap: .4rem; }
+.wirkung { padding: .4rem .55rem; border-left: 3px solid var(--cyan); background: rgba(34, 227, 255, .06); border-radius: 4px; }
+.wirkung.gefahr { border-left-color: var(--rot); background: rgba(255, 77, 94, .07); }
+.wirkung-kopf { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.wirkung-dauer { color: var(--gelb); font-size: .85rem; }
+.wirkung-kopf button { margin-left: auto; }
+.wirkung-folge { font-size: .85rem; color: var(--rot); }
+.liste li button { min-width: 0; }
+.liste li button span.wirkung-chip { display: block; font-size: .75rem; color: var(--cyan); white-space: normal; overflow-wrap: anywhere; }
+.liste li button span.wirkung-chip.gefahr { color: var(--rot); }
+
+/* Sitzungen: Pause-Leiste, Rückblick, EP-Dialog */
+.sitzung-pause { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; padding: .55rem .7rem; margin: .4rem 0;
+  border: 1px solid var(--gelb); border-radius: 6px; background: rgba(255, 210, 63, .08); }
+.erz.rueckblick { border-left: 3px solid var(--gelb); background: rgba(255, 210, 63, .06); }
+.erz.rueckblick .wer { color: var(--gelb); }
+#dlg-sitzung .ep-zeile { display: grid; grid-template-columns: minmax(6rem, 10rem) 4.5rem auto 1fr; gap: .4rem; align-items: center; margin: .25rem 0; }
+#dlg-sitzung textarea { width: 100%; }
+.knopfreihe { display: flex; gap: .5rem; flex-wrap: wrap; }
+#dlg-sitzung .knopfreihe, #dlg-wiki .knopfreihe { margin-top: .8rem; }
+.gedaechtnis-zeile { display: grid; grid-template-columns: auto minmax(8rem, 16rem) 1fr; gap: .4rem; align-items: center; margin: .2rem 0; }
+.gedaechtnis-zeile.ohne-text { grid-template-columns: auto 1fr; }
+.kasten.nachtrag { display: grid; gap: .4rem; border-color: var(--cyan); }
+.nachtrag progress { width: 100%; }
+.nachtrag-liste { max-height: 50vh; overflow-y: auto; }
+
+/* Kampagnen-Wiki */
+.wiki-gruppe { margin-bottom: 1rem; }
+.wiki-gruppe h3 { margin: .6rem 0 .4rem; }
+.wiki-eintrag { border: 1px solid var(--linie); border-radius: 6px; padding: .5rem .7rem; margin: .4rem 0; }
+.wiki-eintrag.erledigt { opacity: .6; }
+.wiki-titel { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: baseline; }
+.wiki-eintrag ul { margin: .3rem 0; padding-left: 1.2rem; }
+.wiki-eintrag .aktionen { display: flex; flex-wrap: wrap; gap: .3rem; }
+#dlg-wiki textarea, #dlg-wiki input, #dlg-wiki select { width: 100%; }
+
+/* Stufe & Erfahrung, Beschreibungen, Fertigkeitspunkte */
+.ep-kasten { display: grid; gap: .35rem; margin-bottom: .6rem; padding: .5rem .6rem; border: 1px solid var(--gelb); border-radius: 6px; background: rgba(255, 210, 63, .06); }
+.ep-zahl b { font-size: 1.4rem; color: var(--gelb); }
+.ep-balken { height: .55rem; background: rgba(255, 255, 255, .08); border-radius: 3px; overflow: hidden; }
+.ep-balken i { display: block; height: 100%; background: linear-gradient(90deg, #a97d00, var(--gelb)); }
+.knopf.aufstieg { background: var(--gelb); color: #111; font-weight: 700; }
+.ep-hilfe p { margin: .3rem 0; }
+.beschreibung { font-size: .75rem; color: var(--leise); margin: .15rem 0 .4rem; line-height: 1.3; }
+.beschreibung p { margin: .2rem 0; }
+.fertigkeit .beschreibung { grid-column: 1 / -1; margin-top: 0; }
+.punkte-hinweis { font-size: .85rem; color: var(--gelb); margin-bottom: .5rem; }
+.mini.steigern { color: var(--gruen); border-color: var(--gruen); }
+
+/* Zusatzregeln: Hitze und Schalter */
+.zusatz-box:empty { display: none; }
+.zusatz-box { margin-bottom: .8rem; display: grid; gap: .4rem; }
+.hitze { display: grid; gap: .15rem; padding: .45rem .6rem; border: 1px solid var(--leise); border-radius: 6px; }
+.hitze b { font-size: 1.1rem; }
+.hitze.stufe-niedrig { border-color: var(--gelb); background: rgba(255, 210, 63, .06); }
+.hitze.stufe-mittel { border-color: #ff8a3d; background: rgba(255, 138, 61, .08); }
+.hitze.stufe-hoch { border-color: var(--rot); background: rgba(255, 77, 94, .1); }
+.hitze-sl { display: grid; gap: .3rem; }
+.hitze-sl input { width: 100%; }
+.hitze-knoepfe { display: flex; flex-wrap: wrap; gap: .25rem; }
+.module-schalter summary { cursor: pointer; font-size: .9rem; }
+.module-schalter .feld.haken { align-items: flex-start; margin: .3rem 0; }
+
+/* Rolle wählen (Spielleitungs-Konten): leiten, mitspielen oder beides (zwei Tabs) */
+dialog.modus-wahl { width: min(480px, 94vw); }
+dialog.modus-wahl .knopf { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; width: 100%;
+  margin: .5rem 0; text-align: left; white-space: normal; }

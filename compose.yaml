@@ -1,0 +1,36 @@
+# Installation: docker compose up -d --build   →  http://<server>:8940
+# Erster Start: Einrichtungscode mit  docker logs dicetogether  ablesen (Zeile „/einrichten?code=…“)
+# Eigene Adressen (Ollama, ComfyUI …) in eine Datei .env neben dieser schreiben – siehe README, diese Datei bleibt unverändert
+name: dicetogether
+services:
+  dicetogether:
+    build: .
+    container_name: dicetogether
+    restart: unless-stopped
+    ports:
+      - "8940:8940"
+    # „host.docker.internal“ = der Rechner, auf dem Docker läuft (unter Linux nicht von selbst vorhanden)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      # Ortszeit für Datumsangaben (z. B. Titelseite des Drehbuchs) – ohne läuft der Container in UTC
+      TZ: ${TZ:-Europe/Berlin}
+      # KI-Spielleitung: Ollama – Standard ist Ollama auf demselben Rechner (siehe extra_hosts oben)
+      SPIELLEITER_OLLAMA: ${SPIELLEITER_OLLAMA:-http://host.docker.internal:11434}
+      SPIELLEITER_MODELL: ${SPIELLEITER_MODELL:-gemma4:26b-a4b}
+      # Szenenbilder (Flux in ComfyUI); leer = keine Bilder
+      DICETOGETHER_COMFYUI: ${DICETOGETHER_COMFYUI:-}
+      # hinter einem HTTPS-Proxy (CloudGate): FORWARDED_ALLOW_IPS – siehe README, nicht einfach das Docker-Gateway eintragen
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-}
+    volumes:
+      # benanntes Volume: übernimmt beim ersten Start die Rechte aus dem Image (Benutzer 10001) –
+      # ein Ordner wie ./daten würde von Docker als root angelegt, dann könnte Dicetogether nichts speichern
+      - dicetogether-daten:/daten
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+volumes:
+  dicetogether-daten:
+    name: dicetogether-daten

@@ -1,0 +1,8 @@
+starlette==0.46.2
+uvicorn[standard]==0.34.3
+jinja2==3.1.6
+weasyprint==66.0
+httpx==0.28.1
+piper-tts==1.8.0
+faster-whisper==1.2.1
+av==18.1.1  # 19 entfernt ein Argument, das faster-whisper 1.2.1 noch nutzt

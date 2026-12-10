@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>{{ c.name }} – Charakterbogen</title>
+<style>
+  @page { size: A4; margin: 10mm; @bottom-right { content: "Seite " counter(page) " / " counter(pages); font-size: 7pt; color: #777; } }
+  * { box-sizing: border-box; }
+  body { font-family: "DejaVu Sans", sans-serif; font-size: 8pt; color: #111; margin: 0; }
+  h1 { font-size: 20pt; margin: 0; letter-spacing: .04em; text-transform: uppercase; }
+  h2 { font-size: 8pt; text-transform: uppercase; letter-spacing: .12em; margin: 0 0 1.2mm; padding: .6mm 2mm;
+       background: #111; color: #fff; border-left: 3mm solid #e6007e; }
+  .kopf { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: .8mm solid #e6007e;
+          padding-bottom: 2mm; margin-bottom: 3mm; }
+  .kopf .zeile { color: #444; font-size: 9pt; }
+  .raster { display: grid; gap: 3mm; }
+  .r3 { grid-template-columns: 1fr 1fr 1fr; }
+  .r2 { grid-template-columns: 1fr 1fr; }
+  .kasten { border: .3mm solid #999; padding: 1.5mm 2mm 2mm; break-inside: avoid; margin-bottom: 3mm; }
+  .kasten > h2 { margin: -1.5mm -2mm 1.5mm; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 6.5pt; text-transform: uppercase; color: #555; font-weight: normal; padding: .4mm 1mm; }
+  td { padding: .7mm 1mm; border-bottom: .2mm solid #ddd; vertical-align: top; }
+  .zahl { text-align: center; white-space: nowrap; }
+  .gross { font-size: 13pt; font-weight: bold; }
+  .attr td { font-size: 9pt; }
+  .leer { color: #aaa; }
+  .werte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5mm; }
+  .werte.zwei { grid-template-columns: 1fr 1fr; }
+  .wert { border: .3mm solid #bbb; text-align: center; padding: 1mm .5mm; }
+  .wert b { display: block; font-size: 12pt; }
+  .wert span { font-size: 6.5pt; color: #555; text-transform: uppercase; }
+  .text { white-space: pre-wrap; min-height: 12mm; }
+  .seite2 { break-before: page; }
+  .klein { font-size: 6.5pt; color: #666; }
+</style>
+</head>
+<body>
+<div class="kopf">
+  <div>
+    <h1>{{ c.name or "Ohne Namen" }}</h1>
+    <div class="zeile">{{ c.hintergrund or "Hintergrund: –" }}{% if c.spieler %} · gespielt von {{ c.spieler }}{% endif %}</div>
+  </div>
+  <div class="zeile">Cities Without Number · Charakterbogen<br>
+    Stufe <b>{{ c.stufe }}</b> · EP {{ c.ep }}{% if w.ep_naechste_stufe %} / {{ w.ep_naechste_stufe }}{% endif %}</div>
+</div>
+
+<div class="raster r3">
+  <div>
+    <div class="kasten attr">
+      <h2>Attribute</h2>
+      <table>
+        {% for k, kurz, name in attribute %}
+        <tr><td>{{ name }}</td><td class="zahl gross">{{ c.attribute[k] }}</td><td class="zahl">{{ w.mods[k]|zeichen }}</td></tr>
+        {% endfor %}
+      </table>
+    </div>
+    <div class="kasten">
+      <h2>Rettungswürfe</h2>
+      <div class="werte">
+        {% for k, name, _ in rettungswuerfe %}<div class="wert"><b>{{ w.rettung[k] }}+</b><span>{{ name }}</span></div>{% endfor %}
+      </div>
+    </div>
+    <div class="kasten">
+      <h2>Vorzüge &amp; Schwerpunkte</h2>
+      <table>
+        {% for v in c.vorzuege %}<tr><td>{{ v or "–" }}</td></tr>{% endfor %}
+        {% for s in c.schwerpunkte if s.name %}<tr><td>{{ s.name }} <span class="klein">Stufe {{ s.stufe }}</span></td></tr>{% endfor %}
+      </table>
+    </div>
+  </div>
+
+  <div class="kasten">
+    <h2>Fertigkeiten</h2>
+    <table>
+      {% for k, name, _ in fertigkeiten %}
+      {% set s = c.fertigkeiten[k] %}
+      <tr><td{% if s is none %} class="leer"{% endif %}>{{ name }}</td><td class="zahl{% if s is none %} leer{% endif %}">{{ "–" if s is none else s }}</td></tr>
+      {% endfor %}
+    </table>
+    <div class="klein">– = ungeübt (−1 auf Proben, −2 auf Angriffe)</div>
+  </div>
+
+  <div>
+    <div class="kasten">
+      <h2>Zustand</h2>
+      <div class="werte zwei">
+        <div class="wert"><b>{{ c.lp.aktuell }} / {{ c.lp.max }}</b><span>Lebenspunkte</span></div>
+        <div class="wert"><b>{{ c.belastung|zahl }} / {{ w.belastung_max }}</b><span>Systembel.</span></div>
+        <div class="wert"><b>{{ w.belastung_dauerhaft|zahl }}</b><span>dauerhaft</span></div>
+        <div class="wert"><b>{{ w.angriffsbonus|zeichen }}</b><span>Angriff</span></div>
+      </div>
+      {% if c.schwere_verletzungen %}<div class="text" style="min-height:0;margin-top:1.5mm"><b>Schwere Verletzungen:</b> {{ c.schwere_verletzungen }}</div>{% endif %}
+    </div>
+    <div class="kasten">
+      <h2>Rüstung</h2>
+      <div style="margin-bottom:1mm">{{ c.ruestung.name or "keine" }}</div>
+      <div class="werte zwei">
+        <div class="wert"><b>{{ w.rk_nah }}</b><span>RK Nah</span></div>
+        <div class="wert"><b>{{ w.rk_fern }}</b><span>RK Fern</span></div>
+        <div class="wert"><b>{{ c.ruestung.abfangen }}</b><span>Abfangen</span></div>
+        <div class="wert"><b>{{ c.ruestung.trauma_schwelle }}</b><span>Trauma ab</span></div>
+      </div>
+    </div>
+    <div class="kasten">
+      <h2>Geld &amp; Lebensstil</h2>
+      <div class="gross">{{ c.geld|zahl }} $</div>
+      <div class="klein">Lebensstil-Mod. {{ c.lebensstil_mod|zeichen }} · Cyber-Wartung {{ w.cyber_wartung|zahl }} $ / Monat</div>
+    </div>
+  </div>
+</div>
+
+<div class="kasten">
+  <h2>Waffen</h2>
+  <table>
+    <tr><th>Name</th><th>Schaden</th><th>Schock</th><th>Trauma</th><th>Reichw.</th><th>Munition</th><th>Mods</th><th class="zahl">Angriff</th></tr>
+    {% for wa, angriff in zip(c.waffen, w.waffen_angriff) if wa.name %}
+    <tr><td><b>{{ wa.name }}</b></td><td>{{ wa.schaden }}</td><td>{{ wa.schock }}</td>
+      <td>{{ wa.trauma_wuerfel }}{% if wa.trauma_faktor %} / ×{{ wa.trauma_faktor|replace("x", "")|replace("×", "") }}{% endif %}</td>
+      <td>{{ wa.reichweite }}</td><td>{{ wa.munition }}</td><td>{{ wa.mods }}</td>
+      <td class="zahl">{{ angriff|zeichen }}</td></tr>
+    {% else %}<tr><td class="leer" colspan="8">keine Waffen eingetragen</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="kasten">
+  <h2>Cyberware</h2>
+  <table>
+    <tr><th>Name</th><th>Typ</th><th>Tarnung</th><th class="zahl">Belastung</th><th class="zahl">Kosten</th><th>Wirkung</th></tr>
+    {% for cw in c.cyberware if cw.name %}
+    <tr><td><b>{{ cw.name }}</b></td><td>{{ cw.typ }}</td><td>{{ cw.tarnung }}</td><td class="zahl">{{ cw.belastung|zahl }}</td>
+      <td class="zahl">{{ cw.kosten|zahl }} $</td><td>{{ cw.wirkung }}</td></tr>
+    {% else %}<tr><td class="leer" colspan="6">keine Cyberware</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="seite2">
+  <div class="raster r2">
+    <div class="kasten">
+      <h2>Griffbereit <span style="float:right">{{ c.griffbereit|length }} / {{ w.max_griffbereit }}</span></h2>
+      <table>{% for g in c.griffbereit %}<tr><td>{{ g.name }}</td><td class="zahl">{{ g.last }}</td></tr>{% else %}<tr><td class="leer">–</td></tr>{% endfor %}</table>
+    </div>
+    <div class="kasten">
+      <h2>Verstaut (Rucksack) <span style="float:right">Last {{ w.last_verstaut }} / {{ w.max_last }}</span></h2>
+      <table>{% for g in c.verstaut %}<tr><td>{{ g.name }}</td><td class="zahl">{{ g.last }}</td></tr>{% else %}<tr><td class="leer">–</td></tr>{% endfor %}</table>
+    </div>
+  </div>
+  <div class="raster r2">
+    {% for k, titel, _ in freitexte %}
+    <div class="kasten"><h2>{{ titel }}</h2><div class="text">{{ c[k] }}</div></div>
+    {% endfor %}
+  </div>
+</div>
+</body>
+</html>
