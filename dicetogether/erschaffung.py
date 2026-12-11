@@ -53,7 +53,7 @@ def aussenseiter(attribute: dict) -> bool:
 def lebenspunkte(c: dict, rng: random.Random | None = None) -> dict:
     """Wurf für die Lebenspunkte (fürs Würfelprotokoll): 1W6, mit „Zäh“ +2, dazu KON-Modifikator; mindestens 1."""
     wurf = regeln.wurf_frei("1W6", f"Lebenspunkte {c['name']}", rng=rng)
-    zuschlaege = [("Zäh", 2 if "Zäh" in c["vorzuege"] else 0), ("KON", regeln.abgeleitet(c)["mods"]["kon"])]
+    zuschlaege = [("Zäh", 2 if regeln.hat_vorzug(c, "zaeh") else 0), ("KON", regeln.abgeleitet(c)["mods"]["kon"])]
     wurf["zuschlaege"] = [{"name": n, "wert": w} for n, w in zuschlaege if w]
     wurf["summe"] = max(sum(wurf["wuerfel"]) + sum(w for _, w in zuschlaege), 1)
     return wurf
@@ -212,8 +212,14 @@ def bauen(daten: dict, stand: dict) -> dict:
         vorzuege=[rw.VORZUG_NACH_KEY[v]["name"] for v in vorzuege] + [""] * (3 - len(vorzuege)),
         schwerpunkte=[{"name": rw.SCHWERPUNKT_NACH_KEY[k]["name"], "stufe": min(n, 2)} for k, n in stufen.items()],
         auf_ziel="treffsicher" in vorzuege, ziele=str(daten.get("ziele") or "")[:2000],
+        wunderkind=daten["wunderkind"] if "wunderkind" in vorzuege else "",
         aussenseiter=aus,
     )
+    spezialist = regeln.fertigkeit_aus(str(daten.get("spezialist") or "")) if "spezialist" in stufen else None
+    if spezialist in regeln.KAMPF_FERTIGKEITEN or (spezialist and fertigkeiten[spezialist] is None):
+        raise Ungueltig("Spezialist: bitte eine Nicht-Kampffertigkeit wählen, die die Figur auch hat.")
+    for s in regeln.schwerpunkt_zeilen(c, "spezialist") if spezialist else []:  # würfelt dann mit 3W6 bzw. 4W6
+        s["wahl"] = spezialist
     c["ruestung"] = inventar.ruestung_fuer(c)  # „Zäh“ gilt auch ohne gekaufte Rüstung
     c = _ausruestung(c, _dict(daten.get("ausruestung"), "Ausrüstung"))
     c = _extras(c, vorzuege, stufen)
@@ -261,8 +267,6 @@ def _extras(c: dict, vorzuege: list[str], schwerpunkte: dict[str, int]) -> dict:
         notizen.append("Fahrzeugbudget Stufe 1: 5.000 $ (inkl. Ausbau).")
     if "drohnenpilot" in schwerpunkte:
         notizen.append("Drohnenbudget Stufe 1: 1.000 $; Fernsteuer-Implantat inklusive.")
-    if "wunderkind" in vorzuege:
-        notizen.append("Wunderkind: das 18er-Attribut zählt +3 statt +2.")
     notizen.append("Lebensstil: ein Monat Mittelschicht ist bezahlt.")
     c["notizen"] = "\n".join(notizen)
     return c

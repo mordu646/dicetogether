@@ -193,7 +193,9 @@ SCHEMA = Objekt({
     "attribute": Objekt({k: Zahl(3, 18, 10) for k, _, _ in ATTRIBUTE}),
     "fertigkeiten": Objekt({k: Stufe() for k, _, _ in FERTIGKEITEN}),
     "vorzuege": Liste(Text(), maximal=3, start=3, fest=True),
-    "schwerpunkte": Liste(zeile(name=Text(), stufe=Zahl(1, 2, 1)), start=1),  # Schwerpunkte haben Stufe 1–2
+    # Schwerpunkte haben Stufe 1–2; wahl: Spezialist = Fertigkeit, Naturbelassen = Attribut(e)
+    "schwerpunkte": Liste(zeile(name=Text(), stufe=Zahl(1, 2, 1), wahl=Text(40)), start=1),
+    "wunderkind": Text(3),                  # Attribut des Vorzugs „Wunderkind“ (gibt +3 statt +2)
     "lp": Objekt({"aktuell": Zahl(-99, 999, 4), "max": Zahl(0, 999, 4)}),
     "belastung": Zahl(0, 99, 0.0, komma=True),
     "lebensstil_mod": Zahl(-5, 5),

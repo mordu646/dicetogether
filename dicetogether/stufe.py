@@ -14,11 +14,11 @@ def aufsteigen(c: dict, rng=None) -> tuple[dict, str]:
     noetig = regeln.ep_fuer_stufe(neu)
     if c["ep"] < noetig:
         raise Ungueltig(f"Für Stufe {neu} braucht {c['name']} {noetig} EP – es sind erst {c['ep']}.")
-    zaeh = "Zäh" in c["vorzuege"]
+    zaeh = regeln.hat_vorzug(c, "zaeh")
     wurf = regeln.wurf_frei("1W6", "Neue LP", rng=rng)
-    kon = regeln.modifikator(c["attribute"]["kon"])
+    kon = regeln.attribut_mods(c)["kon"]  # mit Naturbelassen
     plus = max(1, wurf["summe"] + kon + (2 if zaeh else 0))
-    punkte = regeln.PUNKTE_JE_STUFE + ("Gebildet" in c["vorzuege"])
+    punkte = regeln.PUNKTE_JE_STUFE + regeln.hat_vorzug(c, "gebildet")
     felder = {"stufe": neu, "lp": {"aktuell": c["lp"]["aktuell"] + plus, "max": c["lp"]["max"] + plus},
               "fertigkeitspunkte": min(99, c["fertigkeitspunkte"] + punkte)}
     teile = [f"+{plus} LP (W6: {wurf['summe']}, KON {regeln.zeichen(kon)}" + (", Zäh +2" if zaeh else "") + ")",

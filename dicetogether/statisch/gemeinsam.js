@@ -112,7 +112,8 @@ function verbinden(beiNachricht, beiStatus = () => {}, beiAbmeldung = () => { lo
 // Wurf als lesbarer Text: „2W6 [3, 5] +1 Schießen = 9“
 function wurfZeile(w) {
   const teile = w.zuschlaege.map((z) => `${zeichen(z.wert)} ${z.name}`);
-  return `[${w.wuerfel.join(", ")}] ${teile.join(" ")}`.trim();
+  const weg = w.weg?.length ? ` (weg: ${w.weg.join(", ")})` : "";  // Spezialist/Heiler: schlechtere Würfel fallen weg
+  return `[${w.wuerfel.join(", ")}]${weg} ${teile.join(" ")}`.trim();
 }
 
 function wurfErgebnisText(w) {

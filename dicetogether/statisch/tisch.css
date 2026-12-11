@@ -83,7 +83,7 @@ body.rolle-sl .platz { display: none; }
 .liste-bearb .zeile { display: flex; gap: .3rem; align-items: center; }
 .liste-bearb .zeile > input, .liste-bearb .zeile > select, .liste-bearb .kopfzeile > span { flex: 3 1 8rem; }
 .liste-bearb .mittel { flex: 1.3 1 5rem !important; }
-.liste-bearb .schmal { flex: .6 1 3rem !important; }
+.liste-bearb .schmal { flex: .6 0 3rem !important; }  /* nicht schmaler: sonst verschwindet die Zahl hinter den Pfeilen */
 .liste-bearb .kopfzeile span { font-size: .68rem; color: var(--leise); text-transform: uppercase; }
 .liste-bearb .kopfzeile > span:last-child, .zeilenknoepfe { flex: 0 0 4.2rem; display: flex; gap: .2rem; justify-content: flex-end; }
 .liste-bearb > button { justify-self: start; }
@@ -423,6 +423,7 @@ button:disabled, .knopf:disabled { opacity: .45; cursor: not-allowed; }
 .ep-hilfe p { margin: .3rem 0; }
 .beschreibung { font-size: .75rem; color: var(--leise); margin: .15rem 0 .4rem; line-height: 1.3; }
 .beschreibung p { margin: .2rem 0; }
+.beschreibung p.warnung { color: var(--gelb); }
 .fertigkeit .beschreibung { grid-column: 1 / -1; margin-top: 0; }
 .punkte-hinweis { font-size: .85rem; color: var(--gelb); margin-bottom: .5rem; }
 .mini.steigern { color: var(--gruen); border-color: var(--gruen); }

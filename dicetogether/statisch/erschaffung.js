@@ -412,6 +412,7 @@ async function erstellen(b) {
   const daten = { name: E.name.trim(), ziele: E.ziele, hintergrund: E.hg, hintergrund_art: E.hgArt, methode: E.methode,
     grundwerte: b.grund, steigerungen: b.steig, wunderkind: E.vorzugWahl.wunderkind_attr || null, fertigkeiten: b.fert,
     vorzuege: E.vorzuege, schwerpunkte: E.schwerpunkte.map((key) => ({ key })),
+    spezialist: E.schwerpunkte.includes("spezialist") ? E.vorzugWahl.sp_spezialist_1_0 || "" : "",  // würfelt mit 3W6
     ausruestung: E.ausr === "paket" ? { paket: E.paket } : { einkauf: E.einkauf, startteil: E.startteil || null },
     cyberware: cyberErlaubt() ? E.cyber : [] };
   const c = await api("POST", "/api/charaktere/erschaffen", daten);

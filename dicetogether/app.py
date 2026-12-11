@@ -457,7 +457,10 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
     async def kampf_beginnen() -> None:
         gegnerzug_angefragt["runde"] = None  # gehört zu einem früheren Kampf
-        for wurf in kampf.beginnen(speicher.liste()):
+        alle = speicher.liste()
+        # Figuren abwesender Spieler zählen nicht mit (Wachsam, GES); die der Spielleitung schon
+        da = {k["id"] for k in verteiler.verbindungen.values()} | {k["id"] for k in konten.liste() if k["rolle"] == "sl"}
+        for wurf in kampf.beginnen([c for c in alle if c["besitzer"] in da] or alle):
             await wurf_veroeffentlichen(wurf)
         await kampf_senden()
         await runde_neu()  # „Zug beenden“ von vor dem Kampf zählt nicht als Kampfzug
@@ -930,7 +933,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             elif c is None:
                 raise ValueError("Für diesen Wurf bitte einen Charakter wählen.")
             elif art == "probe":
-                wurf = regeln.wurf_probe(c, str(body.get("attribut") or ""), str(body.get("fertigkeit")), bonus, ziel)
+                wurf = regeln.wurf_probe(c, str(body.get("attribut") or ""), str(body.get("fertigkeit")), bonus, ziel,
+                                         zielschuss=bool(body.get("zielschuss")))
             elif art == "angriff":
                 gegner = kampf.gegner(str(body["ziel_gegner"])) if body.get("ziel_gegner") else None
                 if gegner and gegner["lp"] <= 0:
