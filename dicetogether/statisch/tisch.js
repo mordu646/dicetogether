@@ -597,6 +597,9 @@ function tischNachricht(n) {
     $("#ich-name").textContent = n.ich.name;
     $("#ich-rolle").textContent = istSl() ? "· 🎬 Spielleitung" : "· 🎲 Spieler";
     $("#rolle-waehlen").hidden = !n.ich.sl_konto;
+    if (n.ich.sprache) spracheSetzen(n.ich.sprache);
+    else if (!$("#dlg-sprache")?.open) spracheFragen(); // Konto ohne Sprache (vor der Sprachwahl angemeldet)
+    spracheAnzeigen();
     if (!istSl() && !$("#wiki").hidden) ansichtWechseln("bogen"); // das Wiki ist nur für die Spielleitung
     zustand.charaktere = new Map(n.charaktere.map((c) => [c.id, c]));
     $("#szene").titel.value = n.szene.titel;
@@ -660,7 +663,31 @@ async function kontenLaden() {
   }));
 }
 
+// Sprache: bisher sind nur Anmeldung und Charaktererstellung übersetzt – hier die Teile des Tisches, die dazu gehören
+function spracheAnzeigen() {
+  $("#sprache-knopf").textContent = SPRACHE === "en" ? "🌐 EN" : "🌐 DE";
+  $("#neu").textContent = tr("+ Neuer Charakter (geführt)", "+ New character (guided)");
+}
+
+function spracheFragen() {
+  let d = $("#dlg-sprache");
+  if (!d) {
+    d = el("dialog", { id: "dlg-sprache" });
+    // ✕ ohne Wahl: die angezeigte Sprache gilt – sonst fragte der Tisch bei jedem Neuverbinden wieder
+    d.addEventListener("close", () => { if (!zustand.ich.sprache) spracheSpeichern(SPRACHE).then(() => { zustand.ich.sprache = SPRACHE; }).catch(fehlerMelden); });
+    document.body.append(d);
+  }
+  d.replaceChildren(el("h2", {}, "Sprache · Language ", el("button", { class: "mini leise", text: "✕", onclick: () => d.close() })),
+    spracheWahl((s) => spracheSpeichern(s).then(() => {
+      zustand.ich.sprache = s;
+      spracheAnzeigen();
+      d.close();
+    }).catch(fehlerMelden)));
+  d.showModal();
+}
+
 function kontenEinrichten() {
+  $("#sprache-knopf").addEventListener("click", spracheFragen);
   document.querySelectorAll("dialog [data-schliessen]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
   $("#spieler-knopf").addEventListener("click", () => { kontenLaden().catch(fehlerMelden); $("#dlg-spieler").showModal(); });
   $("#passwort-knopf").addEventListener("click", () => $("#dlg-passwort").showModal());

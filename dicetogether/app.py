@@ -35,7 +35,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from . import erschaffung, gedaechtnis as gedaechtnis_mod, inventar, pdf, regeln, regelwerk
-from . import module as zusatz, pruefung
+from . import englisch, module as zusatz, pruefung
 from .datenbank import Datenbank, alte_datei_umziehen
 from .kampf import MAX_GEGNER, Kampf, kampf_text, namensschluessel
 from .konten import SITZUNG_TAGE, Konten
@@ -706,6 +706,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         await verteiler.trennen(k["id"])
         return sitzung_setzen(request, Response(status_code=204), k["id"])
 
+    @nur_angemeldet
+    async def api_ich_sprache(request: Request):
+        """Eigene Sprache der Oberfläche: {sprache: "de" | "en"}."""
+        k = konten.sprache_setzen(konto(request)["id"], (await json_body(request)).get("sprache"))
+        return JSONResponse({"sprache": k["sprache"]})
+
     # ---------------------------------------------------------------- Konten (Spielleitung)
     @nur_sl
     async def api_konten(request: Request):
@@ -821,9 +827,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
     # ---------------------------------------------------------------- Regelwerk & Charaktererstellung
     @nur_angemeldet
-    async def api_regelwerk(_):
-        """Katalog für Erstellung und Bogen."""
-        return JSONResponse(regelwerk.katalog_json(), headers={"Cache-Control": "no-store"})
+    async def api_regelwerk(request: Request):
+        """Katalog für Erstellung und Bogen (?sprache=en: englisch, bisher nur für die Charaktererstellung)."""
+        kat = regelwerk.katalog_json()
+        if request.query_params.get("sprache") == "en":
+            kat = englisch.katalog(kat)
+        return JSONResponse(kat, headers={"Cache-Control": "no-store"})
 
     @nur_angemeldet
     async def api_regelwerk_pdf(_):
@@ -1692,6 +1701,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         Route("/api/anmeldung", api_anmeldung, methods=["GET", "POST", "DELETE"]),
         Route("/api/anmeldung/einrichten", api_einrichten, methods=["POST"]),
         Route("/api/ich/passwort", api_ich_passwort, methods=["POST"]),
+        Route("/api/ich/sprache", api_ich_sprache, methods=["PUT"]),
         Route("/api/konten", api_konten, methods=["GET", "POST"]),
         Route("/api/konten/{kid}", api_konto, methods=["PATCH", "DELETE"]),
         Route("/api/zustand", api_zustand),

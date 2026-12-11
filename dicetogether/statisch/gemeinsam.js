@@ -33,6 +33,33 @@ for (const alt of Object.keys(localStorage).filter((k) => k.startsWith("spieltis
   if (localStorage.getItem(neu) === null) localStorage.setItem(neu, localStorage.getItem(alt));
   localStorage.removeItem(alt);
 }
+// Sprache der Oberfläche („de“/„en“): gehört zum Konto (Server), hier zusätzlich gemerkt für die Anmeldeseite.
+// Englisch gibt es bisher für Anmeldung und Charaktererstellung – der Rest des Tisches folgt nach und nach.
+const SPRACHE_MERKEN = "dicetogether-sprache";
+let SPRACHE = "de";
+try {
+  SPRACHE = localStorage.getItem(SPRACHE_MERKEN) || (/^de\b/i.test(navigator.language || "de") ? "de" : "en");
+} catch { /* ohne Speicher: Deutsch */ }
+const tr = (de, en) => (SPRACHE === "en" ? en : de);
+function spracheSetzen(s) {
+  SPRACHE = s === "en" ? "en" : "de";
+  document.documentElement.lang = SPRACHE;
+  try { localStorage.setItem(SPRACHE_MERKEN, SPRACHE); } catch { /* egal */ }
+}
+const EN_HINWEIS = "English is a work in progress: login and character creation are already in English, "
+  + "the rest of the table is still German and will follow step by step.";
+// Auswahl Deutsch / English (Anmeldung und Tisch); `gewaehlt(s)` bekommt „de“ oder „en“
+function spracheWahl(gewaehlt) {
+  return el("div", { class: "sprachwahl" },
+    el("p", { text: "Sprache wählen · Choose your language" }),
+    el("div", { class: "paar" },
+      el("button", { type: "button", class: "knopf", text: "🇩🇪 Deutsch", onclick: () => gewaehlt("de") }),
+      el("button", { type: "button", class: "knopf", text: "🇬🇧 English", onclick: () => gewaehlt("en") })),
+    el("p", { class: "klein", text: `English: ${EN_HINWEIS}` }));
+}
+// Sprache des Kontos speichern (angemeldet)
+const spracheSpeichern = (s) => api("PUT", "/api/ich/sprache", { sprache: s }).then(() => spracheSetzen(s));
+
 // Parameter an eine Adresse hängen (ohne Wert: Adresse unverändert)
 const mitParam = (pfad, name, wert) => (wert ? `${pfad}${pfad.includes("?") ? "&" : "?"}${name}=${encodeURIComponent(wert)}` : pfad);
 const mitModus = (pfad) => mitParam(pfad, "modus", tabModus());

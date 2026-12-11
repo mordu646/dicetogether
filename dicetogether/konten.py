@@ -21,6 +21,7 @@ from .speicher import Text, Ungueltig, json_laden, json_schreiben
 
 SITZUNG_TAGE = 30
 ROLLEN = ("sl", "spieler")
+SPRACHEN = ("de", "en")  # Oberfläche je Konto; fehlt sie, fragt der Tisch beim Anmelden einmal nach
 MIN_PASSWORT = 8
 
 
@@ -54,7 +55,8 @@ class Konten:
     # ---------------------------------------------------------------- Konten
 
     def oeffentlich(self, kid: str, k: dict) -> dict:
-        return {"id": kid, "name": k["name"], "rolle": k["rolle"], "inhaber": kid == self.d["inhaber"]}
+        return {"id": kid, "name": k["name"], "rolle": k["rolle"], "inhaber": kid == self.d["inhaber"],
+                "sprache": k.get("sprache")}
 
     def liste(self) -> list[dict]:
         with self.lock:
@@ -145,6 +147,15 @@ class Konten:
             if rolle != "sl" and kid == self.d["inhaber"]:  # so gibt es auch immer eine Spielleitung
                 raise Ungueltig("Der Inhaber dieses Tisches bleibt Spielleitung.")
             k["rolle"] = rolle
+            self._schreiben()
+            return self.oeffentlich(kid, k)
+
+    def sprache_setzen(self, kid: str, sprache) -> dict:
+        if sprache not in SPRACHEN:
+            raise Ungueltig("Unbekannte Sprache.")
+        with self.lock:
+            k = self._konto(kid)
+            k["sprache"] = sprache
             self._schreiben()
             return self.oeffentlich(kid, k)
 

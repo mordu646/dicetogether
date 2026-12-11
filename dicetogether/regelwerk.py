@@ -365,13 +365,13 @@ AUSRUESTUNG = [
 ]
 
 
-def _m(key, name, preis, heilen, kurz, kontakt=False, wirkung=None):
+def _m(key, name, preis, heilen, kurz, kontakt=False, wirkung=None, original=None):
     """heilen = nötige Heilen-Stufe zum Verabreichen (None = kann jeder). wirkung = was der Tisch beim Benutzen
     selbst einträgt: stabil (Sterbender → 1 LP), heilen (Würfel, + Heilen-Stufe des Anwenders), lp (Bonus, auch über
     das Maximum), belastung (Systembelastung), nur_wach (nicht bei 0 LP). Hält sie an: dauer ("szene" = bis zum
     nächsten Szenenwechsel, "frei" = bis jemand sie beendet, Zahl = Kampfrunden), solange (was währenddessen gilt),
     ende_lp/ende_belastung (Folgen beim Abklingen), je_runde (Schaden jede Kampfrunde). Ohne Angabe: nur verbraucht."""
-    return {"key": key, "typ": "medikament", "name": name, "original": name, "preis": preis, "heilen": heilen,
+    return {"key": key, "typ": "medikament", "name": name, "original": original or name, "preis": preis, "heilen": heilen,
             "kurz": kurz, "kontakt": kontakt, "last": 1, "wirkung": wirkung or {}}
 
 
@@ -393,7 +393,8 @@ MEDIKAMENTE = [
                                 "wachen Verletzten.", wirkung={"heilen": "1W10", "belastung": 1, "nur_wach": True}),
     _m("madeleine", "Madeleine", 100, None, "Lässt eine Erinnerung 1W6 Stunden lang wiedererleben.",
        wirkung={"dauer": "frei", "solange": "erlebt eine Erinnerung wieder (1W6 Stunden)"}),
-    _m("rezept", "Rezeptmedikament", 20, None, "Dauermedikament gegen ein chronisches Leiden."),
+    _m("rezept", "Rezeptmedikament", 20, None, "Dauermedikament gegen ein chronisches Leiden.",
+       original="Medical Prescription"),
     _m("olympus", "Olympus", 100, 0, "Konzern-Kampfdroge für eine Szene: +2 auf Treffer, Moralwurf wiederholen; "
                                      "danach 1 Systembelastung.",
        wirkung={"dauer": "szene", "solange": "+2 auf Treffer, Moralwurf wiederholen", "ende_belastung": 1}),
@@ -408,7 +409,7 @@ MEDIKAMENTE = [
        wirkung={"dauer": "szene", "solange": "Rausch"}),
     _m("traumapflaster", "Traumapflaster", 50, None, "Stabilisiert einen Sterbenden (INT oder GES/Heilen gegen 6, "
                                                      "+1 je Runde seit dem Sturz; nach 6 Runden nutzlos).",
-       wirkung={"stabil": True}),
+       wirkung={"stabil": True}, original="Trauma Patch"),
     _m("window", "Window", 200, 1, "Hacker-Booster für eine Szene: Bewegung gegen eine Cyberspace-Hauptaktion "
                                    "tauschen, je 1 Systembelastung.",
        wirkung={"belastung": 1, "dauer": "szene", "solange": "Bewegung gegen Cyberspace-Hauptaktion tauschen (je 1 Systembelastung)"}),

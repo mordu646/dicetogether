@@ -264,6 +264,9 @@ details.protokoll-klapp[open] > summary { margin-bottom: .5rem; }
 /* ---------------------------------------------------------------- Anmeldung & Konten */
 .anmeldeseite { min-height: 100vh; display: grid; place-items: center; }
 .anmelden { width: min(380px, 92vw); }
+.sprache-umschalten { display: flex; justify-content: flex-end; gap: .3rem; }
+.sprache-umschalten .aktiv { font-weight: bold; text-decoration: underline; }
+.sprachwahl .paar { margin: .5rem 0; }
 .logo-gross { margin: 0 0 .5rem; line-height: 0; }
 .logo-gross img { display: block; width: 100%; height: auto;  /* Rand des dunklen Bildes weich in den Seitengrund auslaufen lassen */
                   mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }

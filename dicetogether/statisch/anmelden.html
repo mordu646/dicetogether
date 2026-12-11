@@ -14,12 +14,17 @@
 <main class="anmelden">
   <h1 class="logo-gross"><img src="/statisch/logo.webp" alt="Dicetogether" width="840" height="681"></h1>
   <form id="formular" class="kasten">
+    <div class="paar sprache-umschalten" id="sprache-umschalten" aria-label="Sprache / Language">
+      <button type="button" class="mini leise" data-sprache="de">Deutsch</button>
+      <button type="button" class="mini leise" data-sprache="en">English</button>
+    </div>
     <h3 id="titel">Anmelden</h3>
+    <p class="klein" id="en-hinweis" hidden></p>
     <p class="klein" id="erklaerung" hidden></p>
-    <label class="feld" id="code-feld" hidden><span>Einrichtungscode</span><input name="code" autocomplete="off"></label>
-    <label class="feld"><span>Name</span><input name="name" autocomplete="username" required maxlength="40"></label>
-    <label class="feld"><span>Passwort</span><input name="passwort" type="password" autocomplete="current-password" required></label>
-    <label class="feld" id="wdh-feld" hidden><span>Passwort wiederholen</span><input name="wiederholung" type="password" autocomplete="new-password"></label>
+    <label class="feld" id="code-feld" hidden><span id="code-text">Einrichtungscode</span><input name="code" autocomplete="off"></label>
+    <label class="feld"><span id="name-text">Name</span><input name="name" autocomplete="username" required maxlength="40"></label>
+    <label class="feld"><span id="passwort-text">Passwort</span><input name="passwort" type="password" autocomplete="current-password" required></label>
+    <label class="feld" id="wdh-feld" hidden><span id="wdh-text">Passwort wiederholen</span><input name="wiederholung" type="password" autocomplete="new-password"></label>
     <button type="submit" class="knopf voll" id="los">Anmelden</button>
     <p class="fehlertext" id="fehler" role="alert" hidden></p>
   </form>
