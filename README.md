@@ -10,7 +10,7 @@
 > **Gefällt euch der Tisch?** Unterstützt Woitzi mit einem [☕ Kaffee](https://buymeacoffee.com/woitzi)
 > oder schaut einfach bei ihm auf [Twitch](https://www.twitch.tv/woitzi) vorbei.
 >
-> 🐛 Fehler oder Wünsche? → [Issue hier anlegen](https://github.com/mordu646/dicetogether/issues)
+> 🐛 [Fehler melden](https://github.com/mordu646/dicetogether/issues/new?template=bug.yml) · ❓ [Frage stellen](https://github.com/mordu646/dicetogether/issues/new?template=frage.yml) · 💡 [Wunsch äußern](https://github.com/mordu646/dicetogether/issues/new?template=wunsch.yml)
 
 ---
 

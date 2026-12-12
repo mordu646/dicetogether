@@ -9,7 +9,7 @@
 > **Enjoy the table?** Support Woitzi with a [☕ coffee](https://buymeacoffee.com/woitzi)
 > or just drop by his [Twitch](https://www.twitch.tv/woitzi) channel.
 >
-> 🐛 Bugs or wishes? → [Open an issue here](https://github.com/mordu646/dicetogether/issues)
+> 🐛 [Report a bug](https://github.com/mordu646/dicetogether/issues/new?template=bug.yml) · ❓ [Ask a question](https://github.com/mordu646/dicetogether/issues/new?template=frage.yml) · 💡 [Suggest a feature](https://github.com/mordu646/dicetogether/issues/new?template=wunsch.yml)
 
 ---
 
