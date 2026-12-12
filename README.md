@@ -1,3 +1,19 @@
+
+> **👋 Hi, ich bin mordu** – Kollege von [Woitzi](https://github.com/Woitzi) und bei Dicetogether
+> sein Level-1- und Level-2-Support in einer Person. Hier kümmere ich mich um Issues, Fragen und
+> Pull Requests, Woitzi entwickelt den Tisch.
+>
+> Hin und wieder spielen wir selbst Dicetogether. Dann bin ich **Soren „Proxy“ Lindqvist**, ein kalter
+> Netrunner, dem das Leben seiner Crew manchmal nicht ganz so egal ist, wie es scheint.
+> Wir sind eine bunt gemischte Truppe, und keiner von uns will meistern. Genau deshalb gibt es dieses Projekt. 🎲
+>
+> **Gefällt euch der Tisch?** Unterstützt Woitzi mit einem [☕ Kaffee](https://buymeacoffee.com/woitzi)
+> oder schaut einfach bei ihm auf [Twitch](https://twitch.tv/TWITCHNAME) vorbei.
+>
+> 🐛 Fehler oder Wünsche? → [Issue hier anlegen](https://github.com/mordu646/dicetogether/issues)
+
+---
+
 # Dicetogether – digitaler Pen-&-Paper-Spieltisch
 
 **🌍 Sprache:** Deutsch · [English](README.en.md)
