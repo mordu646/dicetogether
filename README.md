@@ -16,6 +16,8 @@
 
 # Dicetogether – digitaler Pen-&-Paper-Spieltisch
 
+[![Tests](https://github.com/mordu646/dicetogether/actions/workflows/tests.yml/badge.svg)](https://github.com/mordu646/dicetogether/actions/workflows/tests.yml)
+
 **🌍 Sprache:** Deutsch · [English](README.en.md)
 
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
