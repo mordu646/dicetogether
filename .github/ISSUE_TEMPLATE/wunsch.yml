@@ -1,0 +1,14 @@
+name: 💡 Wunsch / Idee
+description: Neue Funktion oder neues Regelwerk vorschlagen
+labels: ["wunsch"]
+body:
+  - type: textarea
+    id: wunsch
+    attributes:
+      label: Was wünschst du dir?
+    validations:
+      required: true
+  - type: textarea
+    id: warum
+    attributes:
+      label: Wofür brauchst du es am Spieltisch?

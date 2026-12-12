@@ -1,0 +1,34 @@
+name: 🐛 Fehler melden
+description: Etwas funktioniert nicht
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: z. B. 0.6.1
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installationsart
+      options: ["Docker Compose", "Podman / start.sh", "Anders"]
+    validations:
+      required: true
+  - type: textarea
+    id: was
+    attributes:
+      label: Was ist passiert, und was hast du erwartet?
+    validations:
+      required: true
+  - type: textarea
+    id: schritte
+    attributes:
+      label: Schritte zum Nachstellen
+      placeholder: "1. … 2. … 3. …"
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (docker logs dicetogether)
+      render: shell

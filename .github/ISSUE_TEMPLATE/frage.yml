@@ -1,0 +1,14 @@
+name: ❓ Frage / Hilfe
+description: Hilfe bei Installation oder Bedienung
+labels: ["frage"]
+body:
+  - type: textarea
+    id: frage
+    attributes:
+      label: Deine Frage
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version (falls bekannt)
