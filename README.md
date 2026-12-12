@@ -8,7 +8,7 @@
 > Wir sind eine bunt gemischte Truppe, und keiner von uns will meistern. Genau deshalb gibt es dieses Projekt. 🎲
 >
 > **Gefällt euch der Tisch?** Unterstützt Woitzi mit einem [☕ Kaffee](https://buymeacoffee.com/woitzi)
-> oder schaut einfach bei ihm auf [Twitch](https://twitch.tv/TWITCHNAME) vorbei.
+> oder schaut einfach bei ihm auf [Twitch](https://www.twitch.tv/woitzi) vorbei.
 >
 > 🐛 Fehler oder Wünsche? → [Issue hier anlegen](https://github.com/mordu646/dicetogether/issues)
 

@@ -1,3 +1,18 @@
+> **👋 Hi, I'm mordu**, a friend of [Woitzi](https://github.com/Woitzi) and his level 1 and level 2
+> support for Dicetogether, all in one person. I take care of issues, questions and pull requests
+> here, while Woitzi builds the table.
+>
+> Every now and then we play Dicetogether ourselves. Then I'm **Soren "Proxy" Lindqvist**, a cold
+> netrunner who sometimes cares more about his crew than he lets on.
+> We're a mixed bunch of players and none of us wants to be the GM. That's why this project exists. 🎲
+>
+> **Enjoy the table?** Support Woitzi with a [☕ coffee](https://buymeacoffee.com/woitzi)
+> or just drop by his [Twitch](https://www.twitch.tv/woitzi) channel.
+>
+> 🐛 Bugs or wishes? → [Open an issue here](https://github.com/mordu646/dicetogether/issues)
+
+---
+
 # Dicetogether – digital pen & paper tabletop
 
 **🌍 Language:** [Deutsch](README.md) · English
