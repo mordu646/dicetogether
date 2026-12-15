@@ -11,7 +11,7 @@ from test_kampf import FesteWuerfel
 
 
 def figur(**mehr):
-    c = neuer_charakter("Proxy")
+    c = neuer_charakter("Nova")
     c["schwerpunkte"] = []
     c.update(mehr)
     return bereinigter_charakter(c)
@@ -223,7 +223,7 @@ def test_probe_hinweise_eigen_und_als_patient():
     c = figur(cyberware=cyber("medanzeige", "ohr_filter"))
     h = regeln.probe_hinweise(c)
     assert [x["fertigkeit"] for x in h["eigen"]] == ["bemerken"]
-    assert h["patient"] == [{"fertigkeit": "heilen", "text": "+2 auf Heilen-Würfe an Proxy (Med-Anzeige)"}]
+    assert h["patient"] == [{"fertigkeit": "heilen", "text": "+2 auf Heilen-Würfe an Nova (Med-Anzeige)"}]
 
 
 def test_erschaffung_speichert_spezialist_und_wunderkind(app_bauen):

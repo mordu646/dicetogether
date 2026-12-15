@@ -2,7 +2,7 @@
 
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
-## 15.12.2026 – Würfelsystem neu (nach 0.6.1, noch ohne Versionsnummer)
+## 0.7.0 – 15.12.2026: Würfelsystem neu, Schwerpunkte, Englisch
 
 **Ablauf einer Runde**
 
@@ -21,6 +21,16 @@ Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „
 - Die Spielleitung kann selbst Proben verlangen und erlassen.
 - Die Gruppenansicht zeigt, wer noch würfeln muss, und die Zustände der Figuren.
 
+**Schwerpunkte und Vorzüge**
+
+- Wirken jetzt beim Würfeln nach Regelwerk, z. B. Spezialist, Heiler, Scharfes Auge, Wunderkind, Naturbelassen,
+  Waffenmeister, Kunstschütze, Todesstoß und Wachsam. Im Bogen gibt es dafür die Spalte „Wahl“.
+
+**Englisch**
+
+- Anmeldung und geführte Charaktererstellung gibt es auch auf Englisch, einstellbar je Konto über 🌐. Der Rest folgt
+  nach und nach.
+
 **Behoben**
 
 - Hängte die KI einen Zusatz an die Zeile mit der Probe, erschien kein Würfelknopf.
@@ -29,3 +39,12 @@ Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „
 **Außerdem**
 
 - 📣 „Was ist neu?“ erscheint nach Neuerungen einmal je Konto und lässt sich jederzeit wieder öffnen.
+
+## 0.6.1 – 10.12.2026
+
+- Lizenz: PolyForm Noncommercial 1.0.0 statt AGPL-3.0. Privat und nicht-kommerziell frei.
+- README auf Deutsch und Englisch mit ausführlicher Funktionsübersicht.
+
+## 0.6.0 – 10.12.2026
+
+- Erste installierbare Version mit den Regeln der kostenlosen Fassung von Cities Without Number.
