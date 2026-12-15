@@ -578,7 +578,8 @@ function tischNachricht(n) {
     if (n.ich.sprache) spracheSetzen(n.ich.sprache);
     else if (!$("#dlg-sprache")?.open) spracheFragen(); // Konto ohne Sprache (vor der Sprachwahl angemeldet)
     spracheAnzeigen();
-    if (n.ich.neues) neuesZeigen();
+    if (n.ich.neues === $("#dlg-neues").dataset.stand) neuesZeigen();
+    else if (n.ich.neues) melden("Dicetogether wurde aktualisiert – bitte die Seite neu laden.");  // Tab von vor dem Update
     if (!istSl() && !$("#wiki").hidden) ansichtWechseln("bogen"); // das Wiki ist nur für die Spielleitung
     zustand.charaktere = new Map(n.charaktere.map((c) => [c.id, c]));
     $("#szene").titel.value = n.szene.titel;
@@ -676,7 +677,7 @@ function neuesZeigen() {
 function kontenEinrichten() {
   $("#neues-knopf").addEventListener("click", neuesZeigen);
   $("#dlg-neues").addEventListener("close", () => {
-    if (zustand.ich.neues) api("PUT", "/api/ich/neues").then(() => { zustand.ich.neues = false; }).catch(fehlerMelden);
+    if (zustand.ich.neues === $("#dlg-neues").dataset.stand) api("PUT", "/api/ich/neues").then(() => { zustand.ich.neues = null; }).catch(fehlerMelden);
   });
   $("#sprache-knopf").addEventListener("click", spracheFragen);
   document.querySelectorAll("dialog [data-schliessen]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));

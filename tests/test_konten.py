@@ -267,10 +267,10 @@ def test_was_ist_neu_erscheint_einmal(tmp_path, app_bauen):
     with TestClient(app_bauen(pdf_pause=60)) as c:
         assert c.put("/api/ich/neues").status_code == 401
         ich = anmelden(c)
-        assert ich["neues"] is False
+        assert ich["neues"] is None
         k = c.app.state.konten
         del k.d["konten"][ich["id"]]["neues"]  # ein Konto von früher
-        assert c.get("/api/anmeldung").json()["ich"]["neues"] is True
+        assert c.get("/api/anmeldung").json()["ich"]["neues"] == NEUES_STAND
         assert c.put("/api/ich/neues").status_code == 204
-        assert c.get("/api/anmeldung").json()["ich"]["neues"] is False
+        assert c.get("/api/anmeldung").json()["ich"]["neues"] is None
         assert k.d["konten"][ich["id"]]["neues"] == NEUES_STAND

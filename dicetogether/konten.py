@@ -57,7 +57,7 @@ class Konten:
 
     def oeffentlich(self, kid: str, k: dict) -> dict:
         return {"id": kid, "name": k["name"], "rolle": k["rolle"], "inhaber": kid == self.d["inhaber"],
-                "sprache": k.get("sprache"), "neues": k.get("neues") != NEUES_STAND}
+                "sprache": k.get("sprache"), "neues": NEUES_STAND if k.get("neues") != NEUES_STAND else None}
 
     def liste(self) -> list[dict]:
         with self.lock:
