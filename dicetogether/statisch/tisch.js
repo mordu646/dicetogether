@@ -578,6 +578,7 @@ function tischNachricht(n) {
     if (n.ich.sprache) spracheSetzen(n.ich.sprache);
     else if (!$("#dlg-sprache")?.open) spracheFragen(); // Konto ohne Sprache (vor der Sprachwahl angemeldet)
     spracheAnzeigen();
+    if (n.ich.neues) neuesZeigen();
     if (!istSl() && !$("#wiki").hidden) ansichtWechseln("bogen"); // das Wiki ist nur für die Spielleitung
     zustand.charaktere = new Map(n.charaktere.map((c) => [c.id, c]));
     $("#szene").titel.value = n.szene.titel;
@@ -665,7 +666,18 @@ function spracheFragen() {
   d.showModal();
 }
 
+// „Was ist neu“ (#dlg-neues): einmal von selbst nach einer Neuerung, sonst über 📣. Schließen = gelesen.
+function neuesZeigen() {
+  const anderes = document.querySelector("dialog[open]:not(#dlg-neues)");
+  if (anderes) anderes.addEventListener("close", neuesZeigen, { once: true });  // eins nach dem anderen
+  else if (!$("#dlg-neues").open) $("#dlg-neues").showModal();
+}
+
 function kontenEinrichten() {
+  $("#neues-knopf").addEventListener("click", neuesZeigen);
+  $("#dlg-neues").addEventListener("close", () => {
+    if (zustand.ich.neues) api("PUT", "/api/ich/neues").then(() => { zustand.ich.neues = false; }).catch(fehlerMelden);
+  });
   $("#sprache-knopf").addEventListener("click", spracheFragen);
   document.querySelectorAll("dialog [data-schliessen]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
   $("#spieler-knopf").addEventListener("click", () => { kontenLaden().catch(fehlerMelden); $("#dlg-spieler").showModal(); });

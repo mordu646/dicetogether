@@ -767,6 +767,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         k = konten.sprache_setzen(konto(request)["id"], (await json_body(request)).get("sprache"))
         return JSONResponse({"sprache": k["sprache"]})
 
+    @nur_angemeldet
+    async def api_ich_neues(request: Request):
+        """„Was ist neu“ gelesen – erscheint bei diesem Konto erst mit den nächsten Neuerungen wieder von selbst."""
+        konten.neues_gelesen(konto(request)["id"])
+        return Response(status_code=204)
+
     # ---------------------------------------------------------------- Konten (Spielleitung)
     @nur_sl
     async def api_konten(request: Request):
@@ -1843,6 +1849,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         Route("/api/anmeldung/einrichten", api_einrichten, methods=["POST"]),
         Route("/api/ich/passwort", api_ich_passwort, methods=["POST"]),
         Route("/api/ich/sprache", api_ich_sprache, methods=["PUT"]),
+        Route("/api/ich/neues", api_ich_neues, methods=["PUT"]),
         Route("/api/konten", api_konten, methods=["GET", "POST"]),
         Route("/api/konten/{kid}", api_konto, methods=["PATCH", "DELETE"]),
         Route("/api/zustand", api_zustand),

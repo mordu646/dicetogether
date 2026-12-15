@@ -22,6 +22,7 @@ from .speicher import Text, Ungueltig, json_laden, json_schreiben
 SITZUNG_TAGE = 30
 ROLLEN = ("sl", "spieler")
 SPRACHEN = ("de", "en")  # Oberfläche je Konto; fehlt sie, fragt der Tisch beim Anmelden einmal nach
+NEUES_STAND = "2026-12-15"  # Stand von „Was ist neu“ (#dlg-neues in tisch.html) – neues Datum = alle sehen es einmal
 MIN_PASSWORT = 8
 
 
@@ -56,7 +57,7 @@ class Konten:
 
     def oeffentlich(self, kid: str, k: dict) -> dict:
         return {"id": kid, "name": k["name"], "rolle": k["rolle"], "inhaber": kid == self.d["inhaber"],
-                "sprache": k.get("sprache")}
+                "sprache": k.get("sprache"), "neues": k.get("neues") != NEUES_STAND}
 
     def liste(self) -> list[dict]:
         with self.lock:
@@ -107,7 +108,8 @@ class Konten:
         with self.lock:
             name = self._name_pruefen(name)
             kid = secrets.token_hex(6)
-            self.d["konten"][kid] = {"name": name, "rolle": rolle, **geheim, "version": 1, "erstellt": int(time.time())}
+            self.d["konten"][kid] = {"name": name, "rolle": rolle, **geheim, "version": 1, "erstellt": int(time.time()),
+                                     "neues": NEUES_STAND}  # wer neu ist, muss nicht wissen, was früher anders war
             if self.d["inhaber"] is None and rolle == "sl":  # die erste Spielleitung (beim Einrichten)
                 self.d["inhaber"] = kid
             self._schreiben()
@@ -158,6 +160,11 @@ class Konten:
             k["sprache"] = sprache
             self._schreiben()
             return self.oeffentlich(kid, k)
+
+    def neues_gelesen(self, kid: str) -> None:
+        with self.lock:
+            self._konto(kid)["neues"] = NEUES_STAND
+            self._schreiben()
 
     def loeschen(self, kid: str) -> None:
         with self.lock:

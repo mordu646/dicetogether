@@ -257,3 +257,20 @@ def test_inhaber_bei_einrichtung_und_aelteren_tischen(tmp_path):
     (tmp_path / "konten.json").write_text(json.dumps(d))
     assert [x["name"] for x in Konten(tmp_path).liste() if x["inhaber"]] == ["Jan"]
     assert json.loads((tmp_path / "konten.json").read_text())["inhaber"] == jan["id"]  # gleich gespeichert
+
+
+def test_was_ist_neu_erscheint_einmal(tmp_path, app_bauen):
+    """Bestehende Konten sehen „Was ist neu“ bis zum Schließen, neue gar nicht erst."""
+    from dicetogether.app import STATISCH
+    from dicetogether.konten import NEUES_STAND
+    assert f'id="dlg-neues" class="neues" data-stand="{NEUES_STAND}"' in (STATISCH / "tisch.html").read_text(encoding="utf-8")
+    with TestClient(app_bauen(pdf_pause=60)) as c:
+        assert c.put("/api/ich/neues").status_code == 401
+        ich = anmelden(c)
+        assert ich["neues"] is False
+        k = c.app.state.konten
+        del k.d["konten"][ich["id"]]["neues"]  # ein Konto von früher
+        assert c.get("/api/anmeldung").json()["ich"]["neues"] is True
+        assert c.put("/api/ich/neues").status_code == 204
+        assert c.get("/api/anmeldung").json()["ich"]["neues"] is False
+        assert k.d["konten"][ich["id"]]["neues"] == NEUES_STAND
