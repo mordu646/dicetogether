@@ -569,7 +569,8 @@ class Kampagne:
         """Das ganze Protokoll des laufenden Abenteuers als (Sitzung, Textzeile) – für den Nachtrag ins Gedächtnis."""
         with self.lock:
             eintraege = self._protokollieren(self.protokoll.liste, self.d["id"], sonst=[])
-        return [(e["sitzung"], zeile(e["mehr"] | {k: e[k] for k in ("rolle", "name", "text")})) for e in eintraege]
+        return [(e["sitzung"], zeile(e["mehr"] | {k: e[k] for k in ("rolle", "name", "text")})) for e in eintraege
+                if not e["mehr"].get("ruf")]  # „würfle auf …“ ist keine Handlung – die Würfe stehen einzeln da
 
     def anhaengen(self, rolle: str, name: str, text: str, **mehr) -> dict:
         n = {"id": mehr.pop("id", None) or secrets.token_hex(6), "rolle": rolle, "name": name[:120], "text": text, **mehr}

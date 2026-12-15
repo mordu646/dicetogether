@@ -128,6 +128,7 @@ def test_erst_pruefen_dann_wuerfeln_dann_erzaehlen(am_tisch):
     text = modell.anfragen[0][-1]["content"]
     assert "Würfelergebnis – Kira, Schleichen" in text and "es ging um: am Posten vorbei" in text
     assert "würfle auf" not in text and proben(t) == []
+    assert "würfle auf" not in str(t.c.app.state.kampagne.protokoll_zeilen())  # auch nicht fürs Gedächtnis
     assert wuerfeln(t, "Tom", p2["id"]).status_code == 400
 
 
