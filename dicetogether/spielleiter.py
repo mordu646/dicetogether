@@ -9,8 +9,11 @@ Der Verlauf ist EINE geordnete Liste: Spieler-Zeilen, Antworten der Spielleitung
 sich allein aus der Position – eine Antwort reserviert beim Start ihren Platz, was Spieler währenddessen schreiben
 oder würfeln, steht dahinter und wird beim nächsten Mal beantwortet.
 
-Gewürfelt wird nie von der KI: Sie fordert Proben über Steuerzeilen an ([PROBE …]), die Spieler würfeln am
-Tisch, der Server hakt die Probe ab, und das Ergebnis geht in die nächste Antwort ein.
+Gewürfelt wird nie von der KI. Haben alle geschrieben, was ihre Figuren tun, prüft sie zuerst alle Aktionen zusammen
+(`pruefen`, strukturierte Antwort): Wer braucht eine Probe, worauf, gegen welche Schwierigkeit? Daraus wird ein
+Eintrag mit `proben` (Feld `ruf`), die Spieler würfeln per Knopf genau das Verlangte – Werte und Schwierigkeit setzt
+der Server ein –, und erst mit allen Ergebnissen wird erzählt. Erzählt die KI eine plötzliche Gefahr, darf sie dabei
+Rettungswürfe verlangen ([RETTUNG …]).
 """
 from __future__ import annotations
 
@@ -30,7 +33,7 @@ from . import module as zusatz
 from . import regeln, regelwerk
 from .datenbank import Datenbank
 from .protokoll import Protokoll
-from .speicher import Text, Ungueltig, json_laden, json_schreiben
+from .speicher import Text, Ungueltig, json_aus_text, json_laden, json_schreiben
 
 log = logging.getLogger("dicetogether.spielleiter")
 
@@ -39,7 +42,10 @@ ZUSAMMENFASSEN_AB = 30       # so viele offene Einträge (inkl. Würfe), dann wi
 BEHALTEN = 12                # … und die letzten so vielen bleiben wörtlich im Kontext
 MAX_FAKTEN = 80
 MAX_GEDAECHTNIS = 12         # Gedächtnis-Steuerzeilen je Antwort
+MAX_STATUS = 16              # gemerkte Zustände („Kira: bewusstlos“)
 LAGE = 6                     # so viele letzte Einträge bestimmen, was aus dem Langzeitgedächtnis in den Prompt kommt
+
+SCHWIERIGKEITEN = ", ".join(f"{z} {wort}" for z, wort in regeln.SCHWIERIGKEITEN)
 
 SYSTEM = """Du bist die Spielleitung (SL) einer deutschsprachigen Cyberpunk-Pen-&-Paper-Runde. Die Spielerinnen und \
 Spieler steuern ihre Figuren – du steuerst die Welt, alle Nebenfiguren und Gegner.
@@ -60,14 +66,14 @@ angreift), notiere sie mit [ENTSCHEIDUNG …] samt ihren Folgen. Unter „## Ged
 
 Würfel:
 - Du würfelst nie selbst und erfindest keine Würfelergebnisse.
-- Ist das Gelingen einer Handlung unsicher und steht etwas auf dem Spiel, fordere eine Probe an. Beschreibe dann nur \
-den Versuch, nicht den Ausgang – der kommt, wenn das Ergebnis da ist. Schließe dann mit einem kurzen, direkten \
-Satz, der zum Würfeln auffordert, z. B. „Kira, würfle auf Schleichen.“
-- Proben nur für Handlungen, die eine Spielerfigur gerade wirklich versucht – nie auf Vorrat und nie für etwas, \
-das die Gruppe noch gar nicht angekündigt hat.
-- Probe: 2W6 + Attribut + Fertigkeit gegen die Schwierigkeit: 6 leicht, 8 normal, 10 schwer, 12 sehr schwer, \
-14 fast unmöglich.
-- Rettungswurf (W20) gegen Gefahren, denen man widersteht oder ausweicht: Körper (Gift, Erschöpfung, Krankheit), \
+- Proben verlangst du NICHT in der Erzählung: Bevor du erzählst, fragt dich der Tisch gesondert, welche Aktionen eine \
+Probe brauchen, und lässt sie würfeln. Schreib also nie „würfle auf …“ und keine Schwierigkeiten in den Text.
+- Die Ergebnisse stehen als „Würfelergebnis – …“ im Verlauf: Erzähle genau diesen Ausgang. Eine Aktion ohne \
+Würfelergebnis brauchte keine Probe – sie gelingt, soweit sie der Figur wirklich möglich ist.
+- Die Spieler beschreiben nur den Versuch. Behauptet jemand ein Ergebnis („ich habe alle ausgeschaltet“), gilt es nicht.
+- Probe: 2W6 + Attribut + Fertigkeit gegen die Schwierigkeit: {schwierigkeiten}.
+- Rettungswurf (W20) gegen plötzliche Gefahren in deiner Erzählung, denen man widersteht oder ausweicht – dafür \
+[RETTUNG …], und der Ausgang bleibt offen: Körper (Gift, Erschöpfung, Krankheit), \
 Ausweichen (Explosion, Falle, Sturz), Geist (Angst, Manipulation, Hacks ins Gehirn), Glück (reiner Zufall).
 - Kampf: Lege jeden Gegner einmal mit [GEGNER …] an – damit beginnt der Kampf, der Tisch würfelt die Initiative. \
 Die Spielerfiguren würfeln ihre Angriffe selbst, Treffer ziehen dem Gegner automatisch LP ab. Greift ein Gegner an, \
@@ -93,12 +99,14 @@ Beispiele: Kira \
 übergibt den Chip → [ABGEBEN Kira | Datenchip]; Mama Vargas zahlt 2000 → [GELD Kira | +2000]. Was die Figuren besitzen, \
 steht unter „## Spielerfiguren“; was der Tisch zu deinen Antworten eingetragen hat, steht darunter als „(Am Tisch eingetragen …)“ – das ist erledigt. \
 Steuerzeilen gelten nur für das, was seit deiner letzten Antwort neu passiert; wiederhole nie frühere.
-- Würfe stehen als „Würfelergebnis – …“ im Verlauf. Erzähle ihre Folgen; eine erledigte Probe forderst du nicht \
-noch einmal an.
+- Zustand: Ändert sich, wie es einer Figur oder wichtigen Nebenfigur geht (bewusstlos, gefesselt, getarnt, auf der \
+Flucht …), melde ihn einmal mit [STATUS …]; ist er vorbei, [STATUS Name | normal]. Nie Zustände wiederholen, die \
+unter „## Zustand“ schon stehen, keine Lebenspunkte und keine bloßen Stimmungen (nervös, wütend, müde).
 
-Steuerzeilen – jede in einer eigenen Zeile ganz am Ende deiner Antwort, genau in diesem Format:
-[PROBE Figur | Fertigkeit | Schwierigkeit]
-[RETTUNG Figur | Körper oder Ausweichen oder Geist oder Glück]
+Steuerzeilen – jede in einer eigenen Zeile ganz am Ende deiner Antwort, genau in diesem Format, ohne Erklärung dahinter:
+[STATUS Name | Zustand in ein bis drei Wörtern | kurze Erklärung]
+[RETTUNG Figur | Körper oder Ausweichen oder Geist oder Glück | 0 | wogegen]   (0 = Umstände, −2 bis +2)
+[WURF Figur | Würfel | wofür]   (nur wenn eine Regel eine Menge oder Tabelle auswürfeln lässt, z. B. [WURF Kira | 1W6 | Patronen in der Kiste])
 [NSC Name | wer das ist, was die Gruppe über sie oder ihn weiß]   (neue Nebenfigur oder Neues über eine bekannte)
 [ORT Name | was dort ist, wie es dort aussieht]
 [FRAKTION Name | wer sie sind, wie sie zur Gruppe stehen]
@@ -126,6 +134,37 @@ Behalte: Namen von Nebenfiguren und Orten, was die Figuren getan und entschieden
 Beute, Verletzungen, offene Fäden und Gefahren. Lass Stimmungsbeschreibungen und Würfeldetails weg.
 Antworte nur mit der vollständigen, aktualisierten Zusammenfassung auf Deutsch, höchstens 400 Wörter, gern in \
 Stichpunkten, chronologisch."""
+
+
+PRUEFEN = """## Deine Aufgabe jetzt: Proben prüfen – NICHT erzählen
+Alle haben geschrieben, was ihre Figuren tun. Prüfe jede Aktion seit deiner letzten Erzählung nach dem Regelwerk und \
+antworte nur mit JSON: eine Zeile in „aktionen“ je Spielerfigur, die etwas getan hat.
+- wurf „keiner“: Alltägliches, Gespräche ohne Widerstand, Gefühle, Gesten, Stimmung, alles aus dem Alltag des \
+Hintergrunds – oder wenn ein Fehlschlag nichts Interessantes ändern würde. Ebenso, was schon gewürfelt ist \
+(„Würfelergebnis – …“), was der Tisch schon eingetragen hat, und Angriffe mit Waffen: Die würfeln die Spieler selbst.
+- wurf „probe“: Das Gelingen ist unsicher und es steht etwas auf dem Spiel. Nenne Fertigkeit, Attribut und \
+Schwierigkeit: {schwierigkeiten}; passt die Fertigkeit nur am Rand, \
+2 mehr. Auch Suchen, Lauschen und Fallen entdecken (Bemerken). Höchstens EINE Probe je Figur – für ihre wichtigste unsichere Aktion. Je größer die Behauptung, desto schwerer.
+- wurf „rettung“: Die Figur muss einer Gefahr ausweichen oder widerstehen (Koerper, Ausweichen, Geist, Glueck).
+- umstaende: −2 bis +2, fast immer 0. Nur für besonders gute oder schlechte Umstände, Hilfe oder Ausrüstung und \
+Cyberware, die laut Bogen genau hier hilft. Attribut und Fertigkeit rechnet der Tisch selbst – nicht noch einmal geben.
+- Wehrt sich eine Nebenfigur mit einer eigenen Probe, gib ihr eine eigene Zeile mit ihrem Namen; der Tisch würfelt.
+- grund: höchstens zwölf Wörter, warum gewürfelt wird – ohne Geheimnisse zu verraten.
+- zielschuss: nur true bei Hinrichtungsschuss oder Schießen auf ein Übungsziel.
+""".format(schwierigkeiten=SCHWIERIGKEITEN)
+
+
+def pruef_schema() -> dict:
+    """Aufbau der Antwort auf PRUEFEN (Ollama hält die KI daran fest). Ohne Wurf reicht eine kurze Zeile – auf die
+    Antwort wartet der ganze Tisch."""
+    wahl = lambda *werte: {"type": "string", "enum": list(werte)}
+    kurz = {"figur": {"type": "string"}, "aktion": {"type": "string"}, "wurf": wahl("keiner")}
+    felder = {**kurz, "wurf": wahl("probe", "rettung"), "fertigkeit": wahl("", *regeln.FERTIGKEIT_NAMEN),
+              "attribut": wahl("", *regeln.ATTRIBUT_NAMEN),
+              "rettung": wahl("", *regeln.RETTUNG_NAMEN), "schwierigkeit": {"type": "integer"},
+              "umstaende": {"type": "integer"}, "zielschuss": {"type": "boolean"}, "grund": {"type": "string"}}
+    return {"type": "object", "required": ["aktionen"], "properties": {"aktionen": {
+        "type": "array", "items": {"anyOf": [{"type": "object", "properties": f, "required": list(f)} for f in (kurz, felder)]}}}}
 
 
 class SpielleiterFehler(Exception):
@@ -192,6 +231,8 @@ def leere_kampagne(kid: str = "", name: str = "") -> dict:
     return {"id": kid, "name": name, "hintergrund": "", "zusammenfassung": "", "fakten": [], "plan": "", "regie": "",
             "verlauf": [], "zusammengefasst": 0, "sitzungen": [], "sitzung_offen": True,
             "module": zusatz.standard_module(), "hitze": 0,
+            "status": [],  # Zustände, die die Spielleitung gemeldet hat: [{"name", "zustand", "text"}]
+            "status_rueck": None,  # {"nid", "status"}: Zustände vor der letzten Antwort – „neu erzählen“ stellt sie wieder her
             "gedaechtnis_rueck": None}  # {"nid", "aenderungen"}: was die letzte Antwort ins Gedächtnis schrieb
 
 
@@ -215,11 +256,25 @@ def _fakt(x) -> str:
     return " ".join(Text(200).bereinigen(x).split())
 
 
-def probe_passt(p: dict, wurf: dict) -> bool:
-    """Erfüllt dieser Wurf die angeforderte Probe? (Figur egal, wenn die Anforderung keine bestimmte nennt)"""
-    schluessel = "fertigkeit" if p["art"] == "probe" else "rettung"
-    return (wurf.get("art") == p["art"] and wurf.get(schluessel) == p.get(schluessel)
-            and (not p["charakter_id"] or wurf.get("charakter_id") == p["charakter_id"]))
+def ist_erzaehlung(n: dict) -> bool:
+    """Fertige Erzählung der Spielleitung – kein Platzhalter und kein reiner Würfelaufruf (`ruf`)."""
+    return n["rolle"] == "spielleitung" and not n.get("schreibt") and not n.get("ruf")
+
+
+def probe_offen(p: dict) -> bool:
+    """Noch nicht gewürfelt – oder misslungen und die Figur kann den Wurf noch wiederholen."""
+    return not p.get("erledigt") or bool(p.get("wiederholen"))
+
+
+def _alte_probe(p: dict) -> None:
+    """Probe aus einer Fassung vor „der Server kennt alle Werte“: Titel nachtragen; was sich nicht würfeln lässt, gilt
+    als erledigt."""
+    if p.get("titel"):
+        return
+    p["titel"] = (regeln.FERTIGKEIT_NAMEN.get(p.get("fertigkeit")) or regeln.RETTUNG_NAMEN.get(p.get("rettung"))
+                  or p.get("fertigkeit_text") or "Probe")
+    if not p.get("charakter_id") or not (p.get("fertigkeit") or p.get("rettung")):
+        p.setdefault("erledigt", "alt")
 
 
 ARCHIV_ID = re.compile(r"^[0-9a-f]{12}$")  # Kennung einer Kampagne (secrets.token_hex(6))
@@ -251,6 +306,8 @@ class Kampagne:
                 n["text"] = anzeigetext(n["text"])
                 for p in n.get("proben", []):
                     p.setdefault("erledigt", "alt")  # ob schon gewürfelt wurde, ist nicht mehr feststellbar
+            for p in n.get("proben", []):
+                _alte_probe(p)
         self.d["zusammengefasst"] = min(self.d["zusammengefasst"], len(self.d["verlauf"]))
         self.datenbank = datenbank or Datenbank.oeffnen(Path(ordner) / "dicetogether.db")
         self.protokoll = Protokoll(self.datenbank)
@@ -283,7 +340,7 @@ class Kampagne:
     def kopf(self) -> dict:
         with self.lock:
             return {**{k: self.d[k] for k in ("id", "name", "hintergrund", "zusammenfassung", "fakten", "plan", "regie",
-                                              "hitze")}, "module": zusatz.module_bereinigen(self.d["module"])}
+                                              "hitze", "status")}, "module": zusatz.module_bereinigen(self.d["module"])}
 
     @property
     def module(self) -> frozenset[str]:
@@ -543,6 +600,14 @@ class Kampagne:
             self._protokollieren(self.protokoll.fertig, self.d["id"], self._sitzung_nr(), n)
             return n
 
+    def ergaenzen(self, nid: str, **felder) -> None:
+        """Zusatzangaben an einen Eintrag hängen."""
+        with self.lock:
+            if (i := self._offen_finden(nid)) is not None:
+                self.d["verlauf"][i].update(felder)
+                self._schreiben()
+                self._protokollieren(self.protokoll.mehr_setzen, self.d["id"], self.d["verlauf"][i])
+
     def entfernen(self, nid: str) -> bool:
         """Offenen (noch nicht zusammengefassten) Eintrag entfernen."""
         with self.lock:
@@ -550,6 +615,8 @@ class Kampagne:
             if i is None:
                 return False
             n = self.d["verlauf"].pop(i)
+            if (alt := self.d["status_rueck"]) and alt["nid"] == nid:
+                self.d["status"], self.d["status_rueck"] = alt["status"], None
             rueck = self.d["gedaechtnis_rueck"]
             if rueck and rueck["nid"] == nid:  # neu erzählt: was diese Antwort notiert hatte, gilt nicht mehr
                 self._protokollieren(self.gedaechtnis.rueckgaengig, self.d["id"], rueck["aenderungen"])
@@ -562,7 +629,7 @@ class Kampagne:
         """Erzähltext einer fertigen, noch offenen Antwort der Spielleitung ändern (None: gibt es so nicht)."""
         with self.lock:
             i = self._offen_finden(nid)
-            if i is None or self.d["verlauf"][i]["rolle"] != "spielleitung" or self.d["verlauf"][i].get("schreibt"):
+            if i is None or not ist_erzaehlung(self.d["verlauf"][i]):
                 return None
             self.d["verlauf"][i] = n = self.d["verlauf"][i] | {"text": text}
             self._schreiben()
@@ -601,27 +668,107 @@ class Kampagne:
         """Für „neu erzählen“: der letzte Eintrag, wenn er eine fertige, noch offene Antwort der Spielleitung ist."""
         with self.lock:
             v = self.d["verlauf"]
-            if len(v) > self.d["zusammengefasst"] and v[-1]["rolle"] == "spielleitung" and not v[-1].get("schreibt"):
+            if (len(v) > self.d["zusammengefasst"] and v[-1]["rolle"] == "spielleitung" and not v[-1].get("schreibt")
+                    and v[-1].get("ruf") != "sl"):  # was die Spielleitung selbst verlangt hat, bleibt
                 return v[-1]
             return None
 
-    def probe_abhaken(self, wurf: dict, ausser: str | None = None) -> tuple[dict | None, bool]:
-        """Passt der Wurf zu einer offenen Probe der letzten fertigen Antwort, wird sie abgehakt (`ausser`: die
-        Antwort, die gerade neu erzählt wird – sie verschwindet gleich). Ergebnis: (geänderte Antwort oder None,
-        sind jetzt alle Proben dieser Antwort erledigt?)"""
+    # ---------------------------------------------------------------- Verlangte Proben
+
+    def _seit_erzaehlung(self) -> list[dict]:
+        """Die letzte Erzählung und alles danach (nur mit self.lock; die Einträge selbst, keine Kopien). Auch eine, die
+        gerade erst geschrieben wird: Was davor verlangt wurde, gilt dann nicht mehr."""
+        v = self.d["verlauf"]
+        for i in range(len(v) - 1, -1, -1):
+            if ist_erzaehlung(v[i]) or v[i].get("schreibt"):
+                return v[i:]
+        return list(v)
+
+    def proben(self) -> list[dict]:
+        """Alle Proben, die gerade gelten (Kopien) – aus der letzten Erzählung und den Würfelaufrufen danach."""
         with self.lock:
-            v = self.d["verlauf"]
-            sl = next((n for n in reversed(v[self.d["zusammengefasst"]:])
-                       if n["rolle"] == "spielleitung" and not n.get("schreibt") and n["id"] != ausser), None)
-            if not sl:
-                return None, False
-            p = next((p for p in sl.get("proben", []) if not p.get("erledigt") and probe_passt(p, wurf)), None)
-            if not p:
-                return None, False
-            p["erledigt"] = wurf["id"]
+            return [{**p, "nid": n["id"]} for n in self._seit_erzaehlung() for p in n.get("proben", [])]
+
+    def proben_offen(self) -> list[dict]:
+        return [p for p in self.proben() if probe_offen(p)]
+
+    def ki_wartet(self) -> bool:
+        """Will die KI nach den Würfen weitererzählen? Nicht, wenn nur die (echte) Spielleitung etwas verlangt hat."""
+        with self.lock:
+            return any(n.get("proben") and n.get("ruf") != "sl" for n in self._seit_erzaehlung())
+
+    def tisch_gewuerfelt(self) -> set[tuple]:
+        """Was der Tisch seit der letzten Erzählung schon für Nebenfiguren gewürfelt hat (probe_schluessel)."""
+        with self.lock:
+            return {tuple(n["wurf"]["verlangt"]) for n in self._seit_erzaehlung() if (n.get("wurf") or {}).get("verlangt")}
+
+    def aktionen_neu(self, ohne: str | None = None, geprueft: str | None = None) -> dict | None:
+        """Spieler-Aktionen, die noch niemand auf Proben geprüft hat: {"bis": Kennung der jüngsten, "nur": None oder –
+        wurde seit der letzten Erzählung schon einmal geprüft – die Figuren, die danach noch etwas getan haben}. `ohne`: diesen
+        Würfelaufruf nicht mitzählen (er wird neu geprüft); `geprueft`: bis hier ergab eine Prüfung keine Würfe."""
+        with self.lock:
+            seit = [n for n in self._seit_erzaehlung() if n["id"] != ohne]
+            marken = {n["bis"] for n in seit if n.get("ruf") == "ki"} | {geprueft}
+            bis = next((i + 1 for i in range(len(seit) - 1, -1, -1) if seit[i]["id"] in marken), 0)
+            seit = seit[bis:]
+            neu = [n for n in seit if n["rolle"] == "spieler" and n.get("charakter_id") and not n.get("eingetragen")]
+            return {"bis": neu[-1]["id"], "nur": {n["charakter_id"] for n in neu} if bis else None} if neu else None
+
+    def probe_aendern(self, pid: str, **felder) -> dict | None:
+        """Geltende Probe ändern (Wert None = Feld löschen). Ergebnis: der geänderte Eintrag."""
+        with self.lock:
+            for n in self._seit_erzaehlung():
+                p = next((p for p in n.get("proben", []) if p["id"] == pid), None)
+                if p is None:
+                    continue
+                for k, w in felder.items():
+                    if w is None:
+                        p.pop(k, None)
+                    else:
+                        p[k] = w
+                self._schreiben()
+                self._protokollieren(self.protokoll.mehr_setzen, self.d["id"], n)
+                return n
+            return None
+
+    # ---------------------------------------------------------------- Zustände
+
+    def status_liste(self, ohne_antwort: str | None = None) -> list[dict]:
+        """Die gemeldeten Zustände. `ohne_antwort`: so, wie sie vor dieser Antwort waren (sie wird neu erzählt)."""
+        with self.lock:
+            rueck = self.d["status_rueck"]
+            return list(rueck["status"] if ohne_antwort and rueck and rueck["nid"] == ohne_antwort else self.d["status"])
+
+    def status_setzen(self, neue: list[dict], nid: str | None = None, davor: list[dict] | None = None) -> list[dict]:
+        """Gemeldete Zustände übernehmen; „normal“ & Co. beendet einen. `nid`: Antwort, aus der sie stammen –
+        wird sie neu erzählt, gilt wieder `davor` (Standard: der jetzige Stand).
+        Ergebnis: nur, was sich wirklich geändert hat."""
+        geaendert = []
+        with self.lock:
+            self.d["status_rueck"] = {"nid": nid, "status": list(self.d["status"] if davor is None else davor)} if nid else None
+            stand = {_norm(x["name"]): x for x in self.d["status"]}
+            for x in neue:
+                k, vorher = _norm(x["name"]), stand.get(_norm(x["name"]))
+                if _norm(x["zustand"]) in STATUS_ENDE:
+                    if stand.pop(k, None):
+                        geaendert.append({**x, "zustand": "normal", "text": ""})
+                elif not vorher or _norm(vorher["zustand"]) != _norm(x["zustand"]):
+                    stand.pop(k, None)  # frisch Gemeldetes nach hinten – bei zu vielen fällt das älteste weg
+                    stand[k] = x
+                    geaendert.append(x)
+                elif vorher["text"] != x["text"]:  # nur die Erklärung ist neu: merken, aber nicht noch einmal melden
+                    stand[k] = x
+            self.d["status"] = list(stand.values())[-MAX_STATUS:]
             self._schreiben()
-            self._protokollieren(self.protokoll.mehr_setzen, self.d["id"], sl)
-            return sl, all(q.get("erledigt") for q in sl["proben"])
+        return geaendert
+
+    def status_behalten(self, namen: list[str]) -> None:
+        """Szenenwechsel: nur die Zustände dieser (Spieler-)Figuren gelten weiter."""
+        with self.lock:
+            da = {_norm(n) for n in namen}
+            self.d["status"] = [x for x in self.d["status"] if _norm(x["name"]) in da]
+            self.d["status_rueck"] = None
+            self._schreiben()
 
     def offene(self) -> list[dict]:
         with self.lock:
@@ -649,6 +796,7 @@ class Kampagne:
 # ---------------------------------------------------------------- Kontext für die KI
 
 _norm = regeln.norm
+STATUS_ENDE = {"", "normal", "wieder normal", "ok", "okay", "keiner", "keine", "beendet", "vorbei", "fit", "unverletzt"}
 
 
 def _namen(liste: list[dict]) -> str:
@@ -694,6 +842,8 @@ def wurf_text(w: dict) -> str:
         text += ", Erfolg" if w["erfolg"] else ", Fehlschlag"
     if w.get("schaden") and w.get("erfolg") is not False:
         text += f", Schaden {w['schaden']['summe']}"
+    if w.get("grund"):
+        text += f" (es ging um: {w['grund']})"
     if w.get("folge"):
         text += f" – {w['folge']}"
     return text
@@ -702,16 +852,28 @@ def wurf_text(w: dict) -> str:
 def zeile(e: dict) -> str:
     """Ein Verlaufseintrag als Textzeile (für die KI und für die Zusammenfassung)."""
     if e["rolle"] == "wurf":
-        return e["text"] + (" (angeforderte Probe)" if e.get("fuer_probe") else "")
+        return e["text"]
     if e.get("eingetragen"):  # Inventar-Buchungen des Tisches – sonst bucht die KI sie gern noch einmal
         return f"(Am Tisch eingetragen – erledigt: {'; '.join(e['text'].splitlines())})"
     return f"{e['name']}: {e['text']}"
 
 
+def proben_stand(e: dict) -> str:
+    """Was die KI über die Proben dieses Eintrags wissen muss, das nicht schon als Würfelergebnis im Verlauf steht."""
+    zeilen = []
+    for p in e.get("proben", []):
+        was = f"{p['charakter_name']}, {p['titel']}" + (f" ({p['grund']})" if p.get("grund") else "")
+        if p.get("erledigt") == "erlassen":
+            zeilen.append(f"Tisch: (Keine Probe nötig: {was})")
+        elif not p.get("erledigt"):
+            zeilen.append(f"Tisch: (Verlangt, aber nicht gewürfelt: {was} – lass den Ausgang offen.)")
+    return "\n".join(zeilen)
+
+
 def system_bauen(kampagne: dict) -> str:
     """Nur was sich selten ändert – so kann Ollama den Anfang des Prompts zwischen zwei Antworten wiederverwenden."""
     module = zusatz.aktiv(kampagne.get("module"))
-    teile = [SYSTEM.format(fertigkeiten=", ".join(n for _, n, _ in regeln.FERTIGKEITEN)), regelwerk.REGELN_KURZ.strip(),
+    teile = [SYSTEM.format(schwierigkeiten=SCHWIERIGKEITEN, fertigkeiten=", ".join(n for _, n, _ in regeln.FERTIGKEITEN)), regelwerk.REGELN_KURZ.strip(),
              "## Preisliste\n" + regelwerk.preisliste()]
     if zusatz_text := zusatz.regeln_text(module):
         teile.append(zusatz_text)
@@ -739,6 +901,9 @@ def stand_bauen(kampagne: dict, charaktere: list[dict], szene: dict, kampf: str 
         teile.append(f"## Hitze der Gruppe\n{hitze} – {zusatz.hitze_text(hitze)}")
     if charaktere:
         teile.append("## Spielerfiguren\n" + "\n".join(figur_kurz(c) for c in charaktere))
+    if kampagne.get("status"):
+        teile.append("## Zustand\n" + "\n".join(f"- {x['name']}: {x['zustand']}" + (f" ({x['text']})" if x["text"] else "")
+                                                for x in kampagne["status"]))
     if szene.get("titel") or szene.get("untertitel"):
         teile.append(f"## Aktuelle Szene\n{szene.get('titel', '')} – {szene.get('untertitel', '')}".strip(" –"))
     if kampf:
@@ -754,7 +919,13 @@ def nachrichten_bauen(kampagne: dict, offene: list[dict], charaktere: list[dict]
     for e in offene:
         if e.get("schreibt"):
             continue
-        if e["rolle"] == "spielleitung":
+        if e.get("ruf"):  # Würfelaufruf: die Ergebnisse stehen als eigene Einträge dahinter – hier nur, was fehlt
+            if text := proben_stand(e):
+                if chat[-1]["role"] == "user":
+                    chat[-1]["content"] += "\n" + text
+                else:
+                    chat.append({"role": "user", "content": text})
+        elif e["rolle"] == "spielleitung":
             funde = "; ".join(f"{f['name']} – " + (f"genommen von {f['genommen']}" if f["genommen"] else "liegt noch da")
                               for f in e.get("funde", []))
             chat.append({"role": "assistant", "content": e["text"] + (f"\n\n(Fundstücke: {funde})" if funde else "")})
@@ -781,8 +952,9 @@ def nachrichten_bauen(kampagne: dict, offene: list[dict], charaktere: list[dict]
 # ---------------------------------------------------------------- Antwort auswerten
 
 # die Gedächtnis-Arten (NSC, ORT, …, ENTSCHEIDUNG) kommen aus gedaechtnis.TYPEN
-STEUERZEILE = re.compile(r"^[ \t>*_-]*\[\s*(PROBE|RETTUNG|FAKT|" + "|".join(map(str.upper, gedaechtnis_mod.TYPEN))
-                         + r"|ERLEDIGT|SZENE|GEGNER|ANGRIFF|SCHADEN|KAMPF|GEGENSTAND|ABGEBEN|GELD|FUND|BENUTZEN|HITZE)\b\s*:?\s*(.*?)\s*\][ \t*_]*$", re.I | re.M)
+# Hinter der Klammer darf noch eine Erklärung in runden Klammern stehen – manche Modelle hängen sie trotz Verbot an
+STEUERZEILE = re.compile(r"^[ \t>*_-]*\[\s*(PROBE|RETTUNG|WURF|STATUS|FAKT|" + "|".join(map(str.upper, gedaechtnis_mod.TYPEN))
+                         + r"|ERLEDIGT|SZENE|GEGNER|ANGRIFF|SCHADEN|KAMPF|GEGENSTAND|ABGEBEN|GELD|FUND|BENUTZEN|HITZE)\b\s*:?\s*(.*?)\s*\][ \t*_]*(?:\(([^\n]*)\))?[ \t*_]*$", re.I | re.M)
 WURFZEILE = re.compile(r"^[ \t>*_-]*(\[\s*Wurf\b|Würfelergebnis – )[^\n]*$", re.I | re.M)  # Echo der Würfe
 HALBE_STEUERZEILE = re.compile(r"\n?[ \t>*_-]*\[[^\]\n]*$")  # beim Streaming: „[PRO…“ am Ende
 # Markdown-Überschriften: die Erzählung braucht keine – Modelle geben aber gern unsere Kontext-Köpfe mit aus („## Kampf“)
@@ -848,17 +1020,124 @@ def fertigkeit_finden(name: str) -> str | None:
 
 
 def aufforderung(proben: list[dict]) -> str:
-    """Gesprochene Würfelaufforderung, z. B. „Kira, würfle auf Schleichen.“"""
-    return " ".join(f"{p['charakter_name'] or 'Bitte'}, " + (f"würfle auf {p['fertigkeit_text']}." if p["art"] == "probe"
-                                                             else "würfle einen Rettungswurf.") for p in proben)
+    """Würfelaufforderung zum Lesen und Hören, z. B. „Kira, würfle auf Schleichen gegen 8.“"""
+    was = {"probe": lambda p: f"würfle auf {p['titel']} gegen {p['ziel']}.",
+           "rettung": lambda p: f"würfle einen Rettungswurf: {p['titel']}.",
+           "frei": lambda p: f"würfle {p['formel']}" + (f" für {p['grund']}." if p.get("grund") else ".")}
+    return " ".join(f"{p['charakter_name']}, {was[p['art']](p)}" for p in proben)
 
 
-def ohne_wiederholung(proben: list[dict], vorige: dict | None) -> list[dict]:
-    """Proben weglassen, die die vorige Antwort schon verlangt hat und die inzwischen gewürfelt sind –
+def status_ansage(neue: list[dict]) -> str:
+    return " ".join(f"{x['name']}: {'wieder normal' if x['zustand'] == 'normal' else x['zustand']}." for x in neue)
+
+
+ALLE_FIGUREN = {"alle", "gruppe", "die gruppe", "jeder", "alle figuren"}
+SCHWIERIGKEIT = (6, 16)  # 6 einfach … 14 fast unmöglich; mehr nur, wenn es weit hergeholt ist
+
+
+def probe_bauen(art: str, figur: dict | str, was: str = "", ziel=None, umstaende: int = 0, grund: str = "",
+                attribut: str = "", zielschuss: bool = False, formel: str = "") -> dict | None:
+    """Eine verlangte Probe, fertig für den Würfelknopf. `figur`: Bogen oder Name einer Nebenfigur; `was`: Fertigkeit
+    bzw. Rettungswurf, so wie Mensch oder KI sie nennen („Schießen (GES)“, „Ausweichen“). None: nicht zu gebrauchen."""
+    c = figur if isinstance(figur, dict) else None
+    klammer = " ".join(re.findall(r"\(([^)]*)\)", was))
+    was = " ".join(re.sub(r"\([^)]*\)", " ", was).split())[:60]
+    attribut = next(iter(regeln.attribute_aus(attribut) or regeln.attribute_aus(klammer)), "")
+    grenze = regeln.UMSTAENDE_HOECHSTENS
+    p = {"id": secrets.token_hex(4), "art": art, "charakter_id": c["id"] if c else None,
+         "charakter_name": c["name"] if c else str(figur)[:60], "umstaende": max(-grenze, min(grenze, umstaende)),
+         "grund": " ".join(grund.split()).strip(" .")[:160]}
+    if art == "frei":
+        formel = formel.strip()[:12]
+        try:
+            regeln.formel_lesen(formel)
+        except ValueError:
+            return None
+        return {**p, "formel": formel, "titel": formel, "umstaende": 0}
+    fertigkeit = fertigkeit_finden(was) if art == "probe" else None
+    rettung = RETTUNG_SYNONYME.get((_norm(was).split() or [""])[0])
+    if fertigkeit:
+        ziel = ziel if isinstance(ziel, int) and ziel > 0 else 8
+        p |= {"fertigkeit": fertigkeit, "titel": regeln.FERTIGKEIT_NAMEN[fertigkeit],
+              "attribut": regeln.probe_attribut(fertigkeit, attribut),
+              "ziel": max(SCHWIERIGKEIT[0], min(SCHWIERIGKEIT[1], ziel)),
+              "zielschuss": fertigkeit == "schiessen" and (zielschuss or "zielschuss" in _norm(klammer))}
+        if c:
+            anzahl, warum = regeln.probe_wuerfel(c, fertigkeit, p["zielschuss"])
+            p |= {"zuschlaege": [{"name": n, "wert": w} for n, w in
+                                 regeln.probe_zuschlaege(c, p["attribut"], fertigkeit, p["umstaende"]) if w],
+                  "hinweis": regeln.wuerfel_hinweis(anzahl, warum)}
+    elif rettung:  # auch „Probe auf Ausweichen“ – das ist nach dem Regelwerk ein Rettungswurf
+        p |= {"art": "rettung", "rettung": rettung, "titel": regeln.RETTUNG_NAMEN[rettung],
+              "ziel": regeln.abgeleitet(c)["rettung"][rettung] if c else regeln.NSC_RETTUNG,
+              "zuschlaege": [{"name": "Umstände", "wert": p["umstaende"]}] if p["umstaende"] else []}
+    else:
+        return None
+    return p
+
+
+def proben_bauen(art: str, name: str, charaktere: list[dict], was: str = "", **mehr) -> list[dict]:
+    """Wie probe_bauen, aber die Figur kommt als Name: Spielerfigur, „Gruppe“ (alle) oder Nebenfigur."""
+    c = figur_finden(name, charaktere)
+    if c is None and not name.strip():
+        c = charaktere[0] if len(charaktere) == 1 else None
+        if c is None:
+            return []
+    figuren = [c] if c else charaktere if _norm(name) in ALLE_FIGUREN else [name.strip()]
+    proben = [p for f in figuren if (p := probe_bauen(art, f, was, **mehr))]
+    if not proben:
+        log.warning("Verlangte Probe nicht verstanden: %s %s %s", art, name, was)
+    return proben
+
+
+def probe_als_zeile(p: dict) -> str:
+    """Die Probe als Steuerzeile – so kann die Spielleitung sie im Freigabe-Modus lesen und ändern."""
+    umstaende = regeln.zeichen(p["umstaende"])
+    if p["art"] == "rettung":
+        return f"[RETTUNG {p['charakter_name']} | {p['titel']} | {umstaende} | {p['grund']}]"
+    if p["art"] == "frei":
+        return f"[WURF {p['charakter_name']} | {p['formel']} | {p['grund']}]"
+    kurz = next((x[1] for x in regeln.ATTRIBUTE if x[0] == p["attribut"]), "")
+    return (f"[PROBE {p['charakter_name']} | {p['titel']} ({kurz}{', Zielschuss' if p['zielschuss'] else ''}) | {p['ziel']} "
+            f"| {umstaende} | {p['grund']}]")
+
+
+def pruefung_auswerten(roh: str, charaktere: list[dict], nur: set[str] | None = None) -> list[dict]:
+    """Antwort der KI auf PRUEFEN → verlangte Proben, höchstens eine je Figur (ValueError: kein brauchbares JSON).
+    `nur`: Fertigkeitsproben nur für diese Spielerfiguren – die übrigen sind schon geprüft."""
+    daten = json_aus_text(ohne_denken(roh))
+    if not isinstance(daten.get("aktionen"), list):
+        raise ValueError("Liste „aktionen“ fehlt.")
+    zahl = lambda x: int(x) if isinstance(x, (int, float)) else 0
+    proben: list[dict] = []
+    for a in daten["aktionen"]:
+        if not isinstance(a, dict) or a.get("wurf") not in ("probe", "rettung"):
+            continue
+        text = {k: str(a.get(k) or "") for k in ("figur", "fertigkeit", "attribut", "rettung", "grund", "aktion")}
+        art = a["wurf"]
+        for p in proben_bauen(art, text["figur"], charaktere, text["rettung" if art == "rettung" else "fertigkeit"]
+                              or text["rettung"], ziel=zahl(a.get("schwierigkeit")), umstaende=zahl(a.get("umstaende")),
+                              grund=text["grund"] or text["aktion"], attribut=text["attribut"],
+                              zielschuss=a.get("zielschuss") is True):
+            wer = p["charakter_id"] or _norm(p["charakter_name"])
+            doppelt = any((x["charakter_id"] or _norm(x["charakter_name"])) == wer for x in proben)
+            if not doppelt and not (nur is not None and p["charakter_id"] and p["art"] == "probe"
+                                    and p["charakter_id"] not in nur):
+                proben.append(p)
+    return proben
+
+
+def probe_schluessel(p: dict) -> tuple:
+    """Wer würfelt worauf – daran erkennt der Tisch dieselbe Probe wieder (freie Würfe auch am Anlass)."""
+    was = p.get("fertigkeit") or p.get("rettung") or f"{p.get('formel')} {_norm(p.get('grund') or '')}"
+    return p["art"], p["charakter_id"] or _norm(p["charakter_name"]), was
+
+
+def ohne_wiederholung(proben: list[dict], vorige: list[dict]) -> list[dict]:
+    """Proben weglassen, die seit der vorigen Erzählung schon verlangt wurden (`vorige`) und gewürfelt sind –
     Sicherheitsnetz, falls das Modell trotz Hinweis noch einmal dasselbe anfordert."""
-    schluessel = lambda p: (p["art"], p["charakter_id"], p.get("fertigkeit") or p.get("rettung"))
-    erledigt = {schluessel(p) for p in (vorige or {}).get("proben", []) if p.get("erledigt")}
-    return [p for p in proben if schluessel(p) not in erledigt]
+    erledigt = {probe_schluessel(p) for p in vorige if p.get("erledigt")}
+    return [p for p in proben if probe_schluessel(p) not in erledigt]
 
 
 def _zahl(text: str, standard: int) -> int:
@@ -867,10 +1146,10 @@ def _zahl(text: str, standard: int) -> int:
 
 
 def auswerten(roh: str, charaktere: list[dict]) -> dict:
-    """Trennt Erzähltext und Steuerzeilen. Ergebnis: text, proben, fakten, szene, kampf, inventar (Befehle für
+    """Trennt Erzähltext und Steuerzeilen. Ergebnis: text, proben, status, fakten, szene, kampf, inventar (Befehle für
     den Tisch), funde und gedaechtnis (Einträge fürs Langzeitgedächtnis)."""
-    proben, fakten, szene, kampf, inventar, funde, gedaechtnis = [], [], None, [], [], [], []
-    for art, inhalt in STEUERZEILE.findall(ohne_denken(roh)):
+    proben, fakten, szene, kampf, inventar, funde, gedaechtnis, status = [], [], None, [], [], [], [], []
+    for art, inhalt, zusatztext in STEUERZEILE.findall(ohne_denken(roh)):
         teile = [t.strip() for t in inhalt.split("|")] + [""] * 5
         figur, zweites, drittes = teile[:3]
         art = art.upper()
@@ -913,19 +1192,21 @@ def auswerten(roh: str, charaktere: list[dict]) -> dict:
         elif art == "SZENE":
             szene = {"titel": figur[:120], "untertitel": zweites[:120]}
         elif art in ("PROBE", "RETTUNG"):
-            c = figur_finden(figur, charaktere)
-            p = {"id": secrets.token_hex(4), "art": art.lower(), "charakter_id": c["id"] if c else None,
-                 "charakter_name": c["name"] if c else figur[:60]}
             if art == "PROBE":
-                m = re.search(r"\d+", drittes)
-                p.update(fertigkeit=fertigkeit_finden(zweites), fertigkeit_text=zweites[:60],
-                         ziel=max(2, min(20, int(m.group()))) if m else 8)
+                umstaende, grund, mehr = teile[3], teile[4], {"ziel": _zahl(drittes, 8)}
             else:
-                p["rettung"] = RETTUNG_SYNONYME.get(_norm(zweites).split(" ")[0])
-            proben.append(p)
+                umstaende, grund, mehr = drittes, teile[3], {}
+            proben += proben_bauen(art.lower(), figur, charaktere, zweites, umstaende=_zahl(umstaende.replace("−", "-"), 0),
+                                   grund=grund or zusatztext, **mehr)
+        elif art == "WURF" and figur and zweites:
+            proben += proben_bauen("frei", figur, charaktere, formel=zweites, grund=drittes or zusatztext)
+        elif art == "STATUS" and figur and len(status) < MAX_STATUS:
+            c = figur_finden(figur, charaktere)
+            status.append({"name": c["name"] if c else figur[:60], "zustand": zweites[:60],
+                           "text": " ".join(" ".join(teile[2:]).split() or zusatztext.split())[:160]})
     inventar = [b for i, b in enumerate(inventar) if not i or b != inventar[i - 1]]  # direkt wiederholte Zeile
     return {"text": anzeigetext(roh), "proben": proben, "fakten": fakten, "szene": szene, "kampf": kampf,
-            "inventar": inventar, "funde": funde, "gedaechtnis": gedaechtnis}
+            "inventar": inventar, "funde": funde, "gedaechtnis": gedaechtnis, "status": status}
 
 
 def zuletzt_gebucht(offene: list[dict]) -> list[dict]:
@@ -933,7 +1214,7 @@ def zuletzt_gebucht(offene: list[dict]) -> list[dict]:
     auch Knopfdrücke wie „Mitnehmen“ oder „Benutzen“)."""
     befehle: list[dict] = []
     for e in reversed(offene):
-        if e["rolle"] == "spielleitung" and not e.get("schreibt"):
+        if ist_erzaehlung(e):
             break
         if e.get("eingetragen"):
             befehle = e.get("befehle", []) + befehle
@@ -950,8 +1231,14 @@ class Spielleiter:
                  kampf_befehle: Callable[[list[dict]], Awaitable[None]] | None = None, vorleser=None,
                  szene_wechseln: Callable[[str, str], Awaitable[dict]] | None = None,
                  inventar_befehle: Callable[[list[dict]], Awaitable[None]] | None = None,
-                 beim_start: Callable[[], Awaitable[None]] | None = None, freigabe: Callable[[], bool] = lambda: False):
-        """`kampf_stand`: Kampfstand als Text für den Kontext; `kampf_befehle`: führt Kampf-Steuerzeilen am Tisch aus;
+                 beim_start: Callable[[], Awaitable[None]] | None = None, freigabe: Callable[[], bool] = lambda: False,
+                 kampf_lage: Callable[[], str] | None = None, spielerfigur: Callable[[dict], bool] = lambda c: True,
+                 wurf_melden: Callable[[dict], Awaitable[None]] | None = None, wartet: Callable[[], bool] | None = None,
+                 nach_lauf: Callable[[], None] | None = None):
+        """`kampf_stand`: Kampfstand als Text für die Erzählung, `kampf_lage`: derselbe nur zum Nachsehen (Probenprüfung);
+        `spielerfigur`: würfelt ein Spieler für diese Figur? sonst der Tisch; `wurf_melden`: Wurf des Tisches
+        veröffentlichen; `wartet`: muss noch jemand würfeln, der auch da ist? `nach_lauf`: nach jeder gelungenen Antwort
+        oder Prüfung und wenn noch eine gewünscht ist – entscheidet, ob es gleich weitergeht; `kampf_befehle`: führt Kampf-Steuerzeilen am Tisch aus;
         `vorleser`: vertont fertige Absätze (stimme.Vorleser); `szene_wechseln`: Szene setzen + verteilen (+ Szenenbild) – ohne: nur setzen und verteilen;
         `beim_start`: läuft, sobald eine Antwort beginnt (neue Gruppenrunde); `freigabe`: True = jede Antwort erst der
         Spielleitung als Entwurf zeigen und auf ihre Entscheidung warten."""
@@ -960,12 +1247,15 @@ class Spielleiter:
         self.szene_wechseln = szene_wechseln or self._szene_setzen
         self.inventar_befehle = inventar_befehle  # trägt [GEGENSTAND]/[ABGEBEN]/[GELD] in die Bögen ein
         self.beim_start, self.freigabe = beim_start, freigabe
+        self.kampf_lage, self.spielerfigur = kampf_lage or kampf_stand, spielerfigur
+        self.wurf_melden = wurf_melden or self.wurf_eingegangen
+        self.wartet, self.nach_lauf = wartet or (lambda: bool(kampagne.proben_offen())), nach_lauf or self._nachlauf
         self.entwurf: dict | None = None  # Antwort, die auf die Freigabe der Spielleitung wartet
         self._entscheidung: asyncio.Future | None = None
         self.status = "bereit"
         self._aufgabe: asyncio.Task | None = None
-        self._nochmal = False
-        self._ersetzt: str | None = None  # id der Antwort, die gerade neu erzählt wird
+        self._geprueft: str | None = None  # letzte Aktion, deren Prüfung keine Würfe ergab – bricht die Erzählung ab, nicht noch einmal prüfen
+        self._nochmal = False  # jemand will (noch) eine Antwort – nach der laufenden bzw. nach den Würfen
 
     @property
     def beschaeftigt(self) -> bool:
@@ -975,8 +1265,8 @@ class Spielleiter:
         self.status = status
         await self.senden({"typ": "sl_status", "status": status, "modell": self.llm.name})
 
-    def antworten(self, neu: bool = False, warteschlange: bool = False) -> None:
-        """Antwort starten. Mit `warteschlange` wird, falls gerade geschrieben wird, direkt danach noch einmal
+    def antworten(self, neu: bool = False, warteschlange: bool = False, ohne_pruefung: bool = False) -> None:
+        """Antwort starten – davor werden neue Aktionen auf Proben geprüft (`ohne_pruefung`: gleich erzählen). Mit `warteschlange` wird, falls gerade geschrieben wird, direkt danach noch einmal
         geantwortet (z. B. wenn ein Spieler während der Erzählung etwas schreibt)."""
         if self.beschaeftigt:
             if warteschlange and not neu:
@@ -987,8 +1277,16 @@ class Spielleiter:
         if neu and not alt:  # sonst würde stillschweigend eine zusätzliche Antwort angehängt
             raise Ungueltig("Neu erzählen geht nur, solange nach der letzten Antwort noch niemand geschrieben "
                             "oder gewürfelt hat.")
-        self._ersetzt = alt["id"] if alt else None
-        self._aufgabe = asyncio.create_task(self._lauf(alt))
+        self._nochmal = False  # diese Antwort ist die gewünschte
+        self._aufgabe = asyncio.create_task(self._lauf(alt, pruefen=not ohne_pruefung))
+
+    def vormerken(self) -> None:
+        """Jemand will eine Antwort, aber erst wird gewürfelt – danach kommt sie von selbst."""
+        self._nochmal = True
+
+    @property
+    def vorgemerkt(self) -> bool:
+        return self._nochmal
 
     def abbrechen(self) -> None:
         self._nochmal = False
@@ -1012,9 +1310,9 @@ class Spielleiter:
         if self.entwurf and not self._entscheidung.done():
             self._entscheidung.set_result(("senden", self.entwurf["roh"]))
 
-    async def _freigabe_abwarten(self, nid: str, roh: str) -> tuple[str, str]:
+    async def _freigabe_abwarten(self, nid: str, roh: str, **mehr) -> tuple[str, str]:
         """Entwurf der Spielleitung zeigen und auf ihre Entscheidung warten → (aktion, text)."""
-        self.entwurf = {"id": nid, "roh": ohne_denken(roh).strip(), "fertig": True}
+        self.entwurf = {"id": nid, "roh": ohne_denken(roh).strip(), "fertig": True, **mehr}
         self._entscheidung = asyncio.get_running_loop().create_future()
         await self.senden({"typ": "sl_entwurf", **self.entwurf})
         await self._status("wartet auf Freigabe")
@@ -1025,35 +1323,132 @@ class Spielleiter:
             await self.senden({"typ": "sl_entwurf_weg", "id": nid})
 
     def _nachlauf(self) -> None:
-        if not self.beschaeftigt:
+        if self._nochmal and not self.beschaeftigt and not self.wartet():
             self.antworten()
 
-    async def wurf_eingegangen(self, wurf: dict, weiter: bool = False) -> None:
-        """Würfe gehören zur Erzählung (sobald sie begonnen hat): in den Verlauf, passende Probe abhaken; mit
-        `weiter` erzählt die Spielleitung weiter, sobald alle Proben ihrer letzten Antwort erledigt sind."""
-        if not self.kampagne.begonnen():
-            return
-        sl, alle = self.kampagne.probe_abhaken(wurf, ausser=self._ersetzt if self.beschaeftigt else None)
-        e = self.kampagne.anhaengen("wurf", wurf.get("charakter_name") or "Tisch", wurf_text(wurf), wurf=wurf,
-                                    fuer_probe=sl is not None)
-        await self.senden({"typ": "erzaehlung", "nachricht": e})
-        if sl:  # eigenes Ereignis: die alte Erzählung soll nicht noch einmal erscheinen
-            await self.senden({"typ": "sl_proben", "id": sl["id"], "proben": sl["proben"]})
-        if alle and weiter:
-            self.antworten(warteschlange=True)
+    async def wurf_eingegangen(self, wurf: dict) -> None:
+        """Würfe gehören zur Erzählung, sobald sie begonnen hat."""
+        if self.kampagne.begonnen():
+            e = self.kampagne.anhaengen("wurf", wurf.get("charakter_name") or "Tisch", wurf_text(wurf), wurf=wurf)
+            await self.senden({"typ": "erzaehlung", "nachricht": e})
 
-    async def _lauf(self, alt: dict | None) -> None:
-        """`alt`: bei „neu erzählen“ die zu ersetzende Antwort – sie bleibt stehen, bis die neue fertig ist."""
+    # ---------------------------------------------------------------- Proben
+
+    async def proben_senden(self) -> None:
+        """Welche Proben gerade gelten – danach richten sich alle Würfelknöpfe."""
+        await self.senden({"typ": "proben", "proben": self.kampagne.proben()})
+
+    async def probe_aendern(self, pid: str, **felder) -> None:
+        if self.kampagne.probe_aendern(pid, **felder):
+            await self.proben_senden()
+
+    async def proben_verlangen(self, proben: list[dict], ruf: str, text: str = "", **mehr) -> None:
+        """Würfelaufruf an den Tisch: im Verlauf, als Knöpfe und vorgelesen. `ruf`: "ki" oder "sl" (echte
+        Spielleitung). Für Nebenfiguren (und Figuren der Spielleitung) würfelt der Tisch sofort."""
+        spieler = [p for p in proben if self._spieler_wuerfelt(p)]
+        if spieler:
+            text = text or aufforderung(spieler)
+            n = self.kampagne.anhaengen("spielleitung", "Spielleitung", text, proben=spieler, ruf=ruf, **mehr)
+            await self.senden({"typ": "sl_nachricht", "nachricht": n})
+            await self.proben_senden()
+            if self.vorleser:
+                self.vorleser.absatz(n["id"], 0, aufforderung(spieler))
+        await self._tisch_wuerfelt(proben)
+
+    def _spieler_wuerfelt(self, p: dict) -> bool:
+        c = self.speicher.holen(p["charakter_id"]) if p["charakter_id"] else None
+        return c is not None and self.spielerfigur(c)
+
+    async def _tisch_wuerfelt(self, proben: list[dict]) -> None:
+        for p in proben:
+            if not self._spieler_wuerfelt(p):
+                wurf = regeln.wurf_verlangt(self.speicher.holen(p["charakter_id"] or ""), p)
+                await self.wurf_melden({**wurf, "verlangt": list(probe_schluessel(p))})
+
+    async def _pruefen(self, nur: set[str] | None, ohne: str | None = None) -> list[dict]:
+        """Die KI alle neuen Aktionen zusammen prüfen lassen: Wer muss worauf würfeln? `ohne`: Würfelaufruf, der gerade
+        neu geprüft wird."""
+        charaktere, kopf = self.speicher.liste(), self.kampagne.kopf() | {"regie": ""}
+        offene = [n for n in self.kampagne.offene() if n["id"] != ohne]
+        chat = nachrichten_bauen(kopf, offene, charaktere, dict(self.speicher.szene), self.kampf_lage(),
+                                 self.kampagne.gedaechtnis_liste())
+        hinweise = [f"- {c['name']} ({regeln.FERTIGKEIT_NAMEN[h['fertigkeit']]}): {h['text']}"
+                    for c in charaktere for h in regeln.probe_hinweise(c)["eigen"]]
+        hinweise += [f"- {regeln.FERTIGKEIT_NAMEN[h['fertigkeit']]}: {h['text']}"
+                     for c in charaktere for h in regeln.probe_hinweise(c)["patient"]]
+        if hinweise:
+            chat[-1]["content"] += "\n\n## Boni, die nur in passender Lage zählen (bei umstaende mitrechnen)\n" + "\n".join(hinweise)
+        chat[-1]["content"] += "\n\n" + PRUEFEN + zusatz.pruefen_text(self.kampagne.module)
+        for _ in range(2):
+            try:
+                proben = pruefung_auswerten(await self.llm.chat(chat, temperatur=0.2, format=pruef_schema()), charaktere, nur)
+                break
+            except ValueError as e:
+                log.warning("Probenprüfung unbrauchbar: %s", e)
+        else:
+            return []  # lieber ohne Probe weitererzählen als gar nicht
+        # seit der letzten Erzählung schon verlangt: Rettungswürfe und Nebenfiguren kein zweites Mal
+        schon = self.kampagne.tisch_gewuerfelt() | {probe_schluessel(p) for p in self.kampagne.proben() if p["nid"] != ohne}
+        return [p for p in proben if probe_schluessel(p) not in schon
+                or (p["art"] == "probe" and self._spieler_wuerfelt(p))]
+
+    async def _proben_klaeren(self, alt: dict | None = None) -> bool:
+        """Vor dem Erzählen: Braucht eine der neuen Aktionen eine Probe? True: Es wird gewürfelt, erzählt wird später.
+        `alt`: Würfelaufruf, der neu geprüft wird – er bleibt stehen, bis das Ergebnis da ist."""
+        geprueft, ohne = None, alt and alt["id"]
+        while (neu := self.kampagne.aktionen_neu(ohne, None if ohne else self._geprueft)) and neu["bis"] != geprueft:  # auch, was während der Prüfung dazukam
+            await self._status("prüft Proben")
+            proben, text = await self._pruefen(neu["nur"], ohne), ""
+            geprueft = neu["bis"]
+            while proben and self.freigabe():
+                ansage = aufforderung(list(filter(self._spieler_wuerfelt, proben)))  # den Rest würfelt der Tisch verdeckt
+                aktion, roh = await self._freigabe_abwarten(
+                    "proben", "\n".join([ansage, "", *map(probe_als_zeile, proben)]).strip(), art="proben")
+                await self._status("prüft Proben")
+                if aktion == "neu":
+                    proben = await self._pruefen(neu["nur"], ohne)
+                    continue
+                erg = auswerten(roh, self.speicher.liste()) if aktion == "senden" else {"proben": [], "text": ""}
+                # unveränderte Ansage neu bilden: Die Spielleitung kann in den Steuerzeilen die Schwierigkeit geändert haben
+                proben, text = erg["proben"], "" if erg["text"] == ansage else erg["text"]
+                break
+            if ohne:
+                if any(p["nid"] == ohne and p.get("erledigt") for p in self.kampagne.proben()):
+                    return True  # inzwischen wurde dafür schon gewürfelt: Der alte Aufruf gilt
+                if self.kampagne.entfernen(ohne):
+                    await self.senden({"typ": "sl_entfernt", "id": ohne})
+                    await self.proben_senden()
+                ohne = None
+            if any(map(self._spieler_wuerfelt, proben)):
+                await self.proben_verlangen(proben, "ki", text, bis=geprueft)
+                if self.wartet():
+                    return True  # sonst ist niemand da, der würfeln könnte: Der Ausgang bleibt offen
+            else:
+                await self._tisch_wuerfelt(proben)
+                self._geprueft = geprueft
+        return False
+
+    async def _lauf(self, alt: dict | None, pruefen: bool = True) -> None:
+        """Proben klären, dann erzählen. `alt`: bei „neu erzählen“ die zu ersetzende Antwort – sie bleibt stehen, bis die neue fertig ist."""
         nid = secrets.token_hex(6)
+        platz = None
+        gelungen = False
         gespeichert = False  # danach darf die Antwort bei einem späteren Fehler nicht mehr verschwinden
         try:
+            ruf = alt if alt and alt.get("ruf") else None  # „neu“ bei einem Würfelaufruf: noch einmal prüfen
+            alt = None if ruf else alt
+            if pruefen and not alt and await self._proben_klaeren(ruf):
+                gelungen = True
+                return
             await self._status("schreibt")
             if self.beim_start:
                 await self.beim_start()
-            pruefen = self.freigabe()  # Entwurf erst der Spielleitung zeigen (Spieler sehen nur „…“)
+            mit_freigabe = self.freigabe()  # Entwurf erst der Spielleitung zeigen (Spieler sehen nur „…“)
             offene = [n for n in self.kampagne.offene() if not alt or n["id"] != alt["id"]]
+            verlangt = self.kampagne.proben()
             platz = self.kampagne.anhaengen("spielleitung", "Spielleitung", "", id=nid, schreibt=True)  # Platz reservieren
             await self.senden({"typ": "erzaehlung", "nachricht": platz})
+            await self.proben_senden()  # ab hier gilt nichts früher Verlangtes mehr
             vorgelesen = 0
 
             def vorlesen(text: str, fertig: bool) -> None:
@@ -1069,7 +1464,7 @@ class Spielleiter:
                 jetzt = asyncio.get_running_loop().time()
                 if jetzt - bei_text.zuletzt > 0.15:
                     bei_text.zuletzt = jetzt
-                    if pruefen:  # nur die Spielleitung liest mit – roh, mit Steuerzeilen
+                    if mit_freigabe:  # nur die Spielleitung liest mit – roh, mit Steuerzeilen
                         await self.senden({"typ": "sl_entwurf", "id": nid, "roh": ohne_denken(text), "fertig": False})
                         return
                     anzeige = anzeigetext(text, streaming=True)
@@ -1079,10 +1474,11 @@ class Spielleiter:
 
             while True:  # „Neu schreiben“ im Freigabe-Modus: frisch bauen (neue Regie greift), gleicher Platz, gleiches `alt`
                 charaktere, kopf = self.speicher.liste(), self.kampagne.kopf()
+                kopf["status"] = self.kampagne.status_liste(alt["id"] if alt else None)
                 chat = nachrichten_bauen(kopf, offene, charaktere, dict(self.speicher.szene), self.kampf_stand(),
                                          self.kampagne.gedaechtnis_liste(alt["id"] if alt else None))
                 roh = await self.llm.chat(chat, bei_text)
-                if not (pruefen and self.freigabe()):  # inzwischen ausgeschaltet: direkt senden
+                if not (mit_freigabe and self.freigabe()):  # inzwischen ausgeschaltet: direkt senden
                     break
                 aktion, roh = await self._freigabe_abwarten(nid, roh)
                 if aktion == "verwerfen":
@@ -1100,29 +1496,42 @@ class Spielleiter:
                     self._nochmal = False  # wer währenddessen um eine Antwort gebeten hat, bekommt genau diese
                 await self._status("schreibt")
             erg = auswerten(roh, charaktere)
-            vorige = next((n for n in reversed(offene) if n["rolle"] == "spielleitung"), None)
+            proben = ohne_wiederholung(erg["proben"], [p for p in verlangt if not alt or p["nid"] != alt["id"]])
             zurueck = False  # neu erzählt: ihr Gedächtnis-Anteil ist zurückgenommen – die Spielleitung bekommt den Stand
             if alt and self.kampagne.entfernen(alt["id"]):
                 await self.senden({"typ": "sl_entfernt", "id": alt["id"]})
                 zurueck = True
-            n = self.kampagne.ersetzen(nid, text=erg["text"] or "…", proben=ohne_wiederholung(erg["proben"], vorige),
+            n = self.kampagne.ersetzen(nid, text=erg["text"] or "…", proben=list(filter(self._spieler_wuerfelt, proben)),
                                        **({"funde": erg["funde"]} if erg["funde"] else {}))
             if n is None:
                 if zurueck:
                     await self.senden({"typ": "gedaechtnis", "eintraege": self.kampagne.gedaechtnis_liste()})
                 return
-            gespeichert = True
+            gespeichert = gelungen = True
             await self.senden({"typ": "sl_nachricht", "nachricht": n})
+            await self.proben_senden()
             vorlesen(n["text"], fertig=True)
             if self.vorleser and n["proben"]:  # die Aufforderung immer auch hören – falls die KI sie nicht ausspricht
                 self.vorleser.absatz(nid, vorgelesen, aufforderung(n["proben"]))
+                vorgelesen += 1
             # (nicht kurz schreiben: alle müssen laufen)
             if self.kampagne.fakten_hinzu(erg["fakten"]) | self.kampagne.regie_erledigt(kopf["regie"]):
                 await self.senden({"typ": "kampagne", "kampagne": self.kampagne.kopf()})
             if self.kampagne.gedaechtnis_eintragen(erg["gedaechtnis"], nid) or zurueck:
                 await self.senden({"typ": "gedaechtnis", "eintraege": self.kampagne.gedaechtnis_liste()})
+            zustaende_davor = self.kampagne.status_liste()
             if erg["szene"]:
                 await self.szene_wechseln(erg["szene"]["titel"], erg["szene"]["untertitel"])
+            neu = []
+            if erg["status"] or erg["szene"]:  # nach dem Szenenwechsel: der räumt alte Zustände auf
+                neu = self.kampagne.status_setzen(erg["status"], nid, zustaende_davor)
+                await self.senden({"typ": "status", "status": self.kampagne.status_liste()})
+            if neu:  # im Text und vorgelesen nur, was sich geändert hat – alles zusammen zeigt die Übersicht
+                self.kampagne.ergaenzen(nid, zustaende=neu)
+                await self.senden({"typ": "sl_zustaende", "id": nid, "zustaende": neu})
+                if self.vorleser:
+                    self.vorleser.absatz(nid, vorgelesen, status_ansage(neu))
+            await self._tisch_wuerfelt(proben)  # Nebenfiguren – die Ergebnisse stehen hinter der Antwort
             gebucht = zuletzt_gebucht(offene)  # die KI wiederholt sich gern – schon Gebuchtes nicht noch einmal
             inventar = [b for b in erg["inventar"] if b not in gebucht]
             if inventar and self.inventar_befehle:  # landet als Tisch-Zeile hinter der Antwort im Verlauf
@@ -1134,22 +1543,22 @@ class Spielleiter:
                 await self._status("fasst zusammen")
                 await self.zusammenfassen()
         except asyncio.CancelledError:
-            self._nochmal = False
+            self._nochmal = gelungen = False
         except Exception as e:
             if not isinstance(e, SpielleiterFehler):
                 log.exception("Spielleitung fehlgeschlagen")
             await self.senden({"typ": "sl_fehler", "text": str(e) if isinstance(e, SpielleiterFehler)
                                else "Die Spielleitung ist gestolpert – Details im Server-Log."})
         finally:
-            if not gespeichert:
+            if platz and not gespeichert:
                 self.kampagne.entfernen(nid)
                 await self.senden({"typ": "sl_entfernt", "id": nid})
                 if self.vorleser:
                     await self.vorleser.abbrechen(nid)
+                await self.proben_senden()  # ohne diese Antwort gilt wieder, was davor verlangt war
             await self._status("bereit")
-            if self._nochmal:
-                self._nochmal = False
-                asyncio.get_running_loop().call_soon(self._nachlauf)
+            if gelungen or self._nochmal:  # stehen noch Würfe aus, bleibt der Wunsch vorgemerkt
+                asyncio.get_running_loop().call_soon(self.nach_lauf)
 
     async def _szene_setzen(self, titel: str, untertitel: str) -> dict:
         szene = self.speicher.szene_setzen(titel, untertitel)

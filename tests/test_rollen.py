@@ -52,7 +52,9 @@ def test_spielleitung_handelt_nicht_fuer_figuren(tisch):
 
 def test_spieler_handelt_nur_mit_eigener_figur(tisch):
     sl, mira, kira = tisch
-    assert mira.post("/api/wuerfe", json={"art": "probe", "charakter_id": kira["id"], "fertigkeit": "schiessen"}).status_code == 201
+    for daten in ({"art": "probe", "fertigkeit": "schiessen"}, {"art": "rettung", "rettung": "glueck"}, {"art": "frei", "formel": "1W20"}):
+        r = mira.post("/api/wuerfe", json={"charakter_id": kira["id"], **daten})  # gewürfelt wird nur, was verlangt ist
+        assert r.status_code == 403 and "verlangt" in r.json()["fehler"]
     assert mira.patch(f"/api/charaktere/{kira['id']}", json={"pfad": "attribute.ges", "wert": 18}).status_code == 403
     # das Spielleitungs-Konto spielt im eigenen Tab mit seiner eigenen Figur – nicht mit Kira
     nova = sl.post("/api/charaktere", json={"name": "Nova"}, headers=SPIELER).json()

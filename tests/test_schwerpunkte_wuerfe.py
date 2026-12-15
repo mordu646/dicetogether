@@ -221,7 +221,7 @@ def test_sinnesprozessor_bei_bemerken_hoechstens_plus_2():
 
 def test_probe_hinweise_eigen_und_als_patient():
     c = figur(cyberware=cyber("medanzeige", "ohr_filter"))
-    h = regeln.abgeleitet(c)["probe_hinweise"]
+    h = regeln.probe_hinweise(c)
     assert [x["fertigkeit"] for x in h["eigen"]] == ["bemerken"]
     assert h["patient"] == [{"fertigkeit": "heilen", "text": "+2 auf Heilen-Würfe an Proxy (Med-Anzeige)"}]
 

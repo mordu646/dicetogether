@@ -24,7 +24,8 @@ provider, no cloud. Everything stays with you.
   skills, gear and cyberware. Rolls are made openly, visible to everyone.
 - **Digital character sheet:** the table calculates hit points, armor, saving throws and attack values
   automatically. If something changes, e.g. new cyberware, all values update instantly.
-- **Roll with one click:** the table rolls checks, attacks including damage and saving throws by the rules. Every
+- **Roll with one click:** when the game master asks for a check, a button appears for that character with the
+  difficulty and every bonus and penalty from the sheet. Attacks including damage are rolled by the table too. Every
   roll goes into the dice log that everyone can see.
 - **Rule check:** the table checks every sheet against the rulebook and shows mistakes with an explanation and the
   matching page in the rulebook.
@@ -144,8 +145,9 @@ There you create the **game master**. The game master then creates players in Di
 
 ## AI game master
 
-Tab **"Erzählung"** (Story): the language model narrates, asks for checks (buttons to roll) and keeps a campaign
-memory. **Combat:** the AI creates enemies and lets them attack – the table rolls initiative, attacks and damage.
+Tab **"Erzählung"** (Story): once everyone has written what their characters do, the language model first decides
+who has to roll for what (buttons in the dice area and in the text). It only continues the story when all results are
+in. It also keeps a campaign memory. **Combat:** the AI creates enemies and lets them attack – the table rolls initiative, attacks and damage.
 **Voice:** checkbox "🗣 Stimme" (game master only) – the story is read aloud locally.
 **Scene images:** checkbox "🖼 Bilder" – a mood image from ComfyUI on every scene change (collected in the
 "Galerie").

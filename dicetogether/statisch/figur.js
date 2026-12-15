@@ -181,13 +181,20 @@ function gruppeZeichnen() {
   const box = $("#gruppe");
   const figuren = [...zustand.charaktere.values()].sort((a, b) => Number(darf(b)) - Number(darf(a)) || nachName(a, b));
   const kennung = JSON.stringify([figuren.map((c) => [c.id, c.name, c.lp, c.besitzer, c.wirkungen]),
-    erz.runde, kampfStand.aktiv, kampfStand.am_zug, kampfStand.runde, [...zustand.konten]]);
+    erz.runde, kampfStand.aktiv, kampfStand.am_zug, kampfStand.runde, [...zustand.konten], prob.status, [...prob.geltend.values()]]);
   if (kennung === fig.gruppenKennung) return;
   fig.gruppenKennung = kennung;
   box.hidden = !figuren.length;
   const dabei = new Map((erz.runde?.dabei || []).map((d) => [d.id, d]));
   const fertig = erz.runde?.dabei.filter((d) => d.fertig).length || 0;
   const kopf = erz.runde?.an && dabei.size ? `Runde: ${fertig} von ${dabei.size} fertig` : "";
+  const schluessel = (name) => (name || "").toLowerCase();
+  const zustandVon = (name) => prob.status.find((x) => schluessel(x.name) === schluessel(name));
+  const namen = new Set(figuren.map((c) => schluessel(c.name)));
+  const zustandText = (x) => el("div", { class: "info zustand" }, `📌 ${x.zustand}${x.text ? ` – ${x.text}` : ""}`,
+    istSl() ? el("button", { class: "mini leise", type: "button", text: "✕", title: "Zustand beenden",
+      onclick: () => api("PUT", "/api/status", { name: x.name, zustand: "" }).catch(fehlerMelden) }) : null);
+  const offeneProbe = (c) => [...prob.geltend.values()].find((p) => p.charakter_id === c.id && probeOffen(p));
   box.replaceChildren(el("h2", {}, el("span", { text: "👥 Gruppe" }), el("span", { class: "klein kopf-info", text: kopf })),
     el("div", { class: "gruppe" }, figuren.map((c) => {
       const d = dabei.get(c.besitzer);
@@ -197,14 +204,18 @@ function gruppeZeichnen() {
         !d && zustand.konten.has(c.besitzer) ? "nicht verbunden" : "",
         ...c.wirkungen.map((x) => `💊 ${x.name}`),
       ].filter(Boolean);
+      const p = offeneProbe(c), z = zustandVon(c.name);
       return el("div", { class: `g ${darf(c) ? "ich" : ""} ${c.lp.aktuell <= 0 ? "unten" : ""}` },
         el("span", { class: `punkt ${d ? "" : "weg"}`, title: d ? "verbunden" : "nicht verbunden" }),
         el("span", { class: "n" }, c.name || "Ohne Namen",
           el("span", { class: "klein", text: ` · ${darf(c) ? "du" : zustand.konten.get(c.besitzer) || c.spieler || "—"}` })),
         el("span", { class: "lp", text: `${c.lp.aktuell}/${c.lp.max}` }),
         lpBalken(c.lp),
-        info.length ? el("div", { class: "info", text: info.join(" · ") }) : null);
-    })));
+        info.length ? el("div", { class: "info", text: info.join(" · ") }) : null,
+        z ? zustandText(z) : null,
+        p ? el("div", { class: "info probe-offen", text: `🎲 muss würfeln: ${probeWofuer[p.art](p)}` }) : null);
+    }), prob.status.filter((x) => !namen.has(schluessel(x.name))).map((x) => el("div", { class: "g" },  // Nebenfiguren
+      el("span", { class: "punkt weg" }), el("span", { class: "n", text: x.name }), el("span"), zustandText(x)))));
 }
 
 // ---------------------------------------------------------------- Würfelprotokoll (zuklappbar)

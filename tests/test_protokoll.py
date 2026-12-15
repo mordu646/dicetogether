@@ -122,7 +122,7 @@ def test_zusatzfelder_werden_nachgezogen(tmp_path):
     k.anhaengen("spielleitung", "Spielleitung", "Würfelt!", proben=[
         {"id": "a", "art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"}],
         funde=[{"id": "f1", "name": "Pistole", "genommen": ""}])
-    k.probe_abhaken({"id": "w1", "art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"})
+    k.probe_aendern("a", erledigt="w1")
     k.fund_markieren("Kira", fid="f1")
     mehr = k.protokoll.liste(k.kennung[0])[0]["mehr"]
     assert mehr["proben"][0]["erledigt"] == "w1" and mehr["funde"][0]["genommen"] == "Kira"

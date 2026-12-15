@@ -212,6 +212,8 @@ SCHEMA = Objekt({
     "wirkungen": Liste(zeile(name=Text(60), solange=Text(200), dauer=Text(10), rest=Zahl(0, 99),
                              ende_lp=Zahl(-99, 99), ende_belastung=Zahl(0, 99, 0.0, komma=True), je_runde=Text(20)),
                        maximal=12),
+    # was in dieser Szene schon verbraucht ist („wiederholen:meisterhaft“ …) – der Szenenwechsel leert es
+    "szene_genutzt": Liste(Text(80), maximal=60),
     "griffbereit": Liste(zeile(name=Text(), last=Zahl(0, 99))),
     "verstaut": Liste(zeile(name=Text(), last=Zahl(0, 99))),
     "geld": Zahl(-10**9, 10**9, 500),

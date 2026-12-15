@@ -85,13 +85,14 @@ def test_stimme_an_und_absaetze_werden_vertont(tisch):
     assert sl.put("/api/einstellungen", json={"stimme": True}).json().items() >= {"stimme": True, "stimme_verfuegbar": True}.items()
     with sl.websocket_connect("/live") as ws:  # (gleicher Client wie die Anfrage – eine Ereignisschleife)
         assert ws.receive_json()["einstellungen"]["stimme"] is True
+        mira.app.state.speicher.anlegen("Kira", besitzer=mira.get("/api/anmeldung").json()["ich"]["id"])
         sl.post("/api/spielleitung")
         n = bis_bereit(ws)
         while not sum(x["typ"] == "sl_audio" for x in n) == 3:  # Vertonung läuft nach der Antwort noch weiter
             n.append(ws.receive_json())
     audio = [x for x in n if x["typ"] == "sl_audio"]
     assert [x["nr"] for x in audio] == [0, 1, 2]
-    assert sl.app.state.vorleser_test.texte[-1] == "Kira, würfle auf Bemerken."  # Aufforderung immer gesprochen
+    assert sl.app.state.vorleser_test.texte[-1] == "Kira, würfle auf Bemerken gegen 8."  # Aufforderung immer gesprochen
     r = mira.get(audio[1]["url"])
     assert r.status_code == 200 and r.headers["content-type"] == "audio/wav" and r.content == b"RIFFEin Schatten bewegt sich."
     assert TestClient(sl.app).get(audio[1]["url"]).status_code == 401  # ohne Anmeldung nicht

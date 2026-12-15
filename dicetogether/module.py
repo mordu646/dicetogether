@@ -76,6 +76,11 @@ def strafe_wurf(hitze: int, rng: random.Random | None = None) -> dict:
 
 # ---------------------------------------------------------------- Für die KI
 
+def pruefen_text(module: frozenset[str]) -> str:
+    """Was die KI beim Prüfen der Aktionen auf Proben wegen eingeschalteter Zusatzregeln zusätzlich beachten muss."""
+    return ""
+
+
 def regeln_text(module: frozenset[str]) -> str:
     """Kurzfassung der eingeschalteten Zusatzregeln für die KI-Spielleitung (eigene Worte)."""
     teile = []

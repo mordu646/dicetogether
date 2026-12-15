@@ -210,7 +210,6 @@ function tabFertigkeiten() {
     el("div", { class: "fertigkeiten" },
       zustand.regeln.fertigkeiten.map(([k, name]) => el("div", { class: "fertigkeit" },
         feld(name, `fertigkeiten.${k}`, "select", { optionen: STUFEN, leerIstNull: true }),
-        darf(aktuell()) ? el("button", { class: "mini", title: `${name}-Probe würfeln`, text: "🎲", onclick: () => probeWuerfeln(k) }) : null,
         steigernKnopf("fertigkeit", k),
         el("div", { class: "beschreibung", text: zustand.regeln.fertigkeit_text?.[k] || "" })))));
 }
@@ -494,82 +493,36 @@ const eigeneAuswahl = () => (darf(aktuell()) ? zustand.auswahl : null);  // die 
 const wuerfeln = (daten) => api("POST", "/api/wuerfe", daten).catch(fehlerMelden);
 const zahlOderNull = (id) => $(id).value || null;
 
-function probeWuerfeln(fertigkeit) {
-  // Attribut leer = der Server nimmt das naheliegende der Fertigkeit
-  wuerfeln({ art: "probe", charakter_id: zustand.auswahl, fertigkeit, attribut: $("#w-attribut").value,
-    bonus: Number($("#w-bonus").value || 0), ziel: zahlOderNull("#w-ziel"),
-    zielschuss: fertigkeit === "schiessen" && Boolean($("#w-zielschuss")?.checked) });
-}
-
 function angriffWuerfeln(waffe) {
-  wuerfeln({ art: "angriff", charakter_id: zustand.auswahl, waffe, bonus: Number($("#w-bonus").value || 0),
+  wuerfeln({ art: "angriff", charakter_id: zustand.auswahl, waffe,
     ziel: zahlOderNull("#w-rk"), ziel_gegner: $("#w-ziel-gegner").value || null });
 }
 
-// Die Würfelbox wird einmal gebaut; bei Änderungen am Charakter wird nur der Teil mit Name,
-// Rettungswürfen und Waffen neu gefüllt – Bonus, Schwierigkeit, RK usw. bleiben stehen
+// Die Würfelbox wird je Rolle einmal gebaut; bei Änderungen am Charakter werden nur Name und Waffen neu gefüllt –
+// Ziel und RK bleiben stehen. Proben würfeln Spieler nicht von sich aus: Die verlangten stehen darüber (proben.js).
 function wurfboxBauen() {
-  const r = zustand.regeln;
-  const optionen = (liste) => liste.map(([w, t]) => el("option", { value: w, text: t }));
-  $("#wurfbox").replaceChildren(
+  $("#wurfbox").dataset.rolle = istSl() ? "sl" : "spieler";
+  $("#wurfbox").replaceChildren(...(istSl() ? wurfboxLeitung() : [
+    el("p", { class: "klein", text: "Schreib, was deine Figur tut. Braucht es eine Probe, erscheint hier der Knopf dafür." }),
     el("div", { id: "w-mit-charakter" },
-      el("p", { class: "fuer", id: "w-fuer" }),
-      el("div", { class: "paar" },
-        el("label", { class: "feld" }, el("span", { text: "Bonus/Malus" }), el("input", { id: "w-bonus", type: "number", value: 0, min: -20, max: 20 })),
-        el("label", { class: "feld" }, el("span", { text: "Schwierigkeit" }), el("select", { id: "w-ziel" },
-          optionen([["", "–"], ["6", "6 leicht"], ["8", "8 normal"], ["10", "10 schwer"], ["12", "12 sehr schwer"], ["14", "14 fast unmöglich"]])))),
-      el("h3", { text: "Fertigkeitsprobe (2W6)" }),
-      el("div", { class: "paar" },
-        el("select", { id: "w-fertigkeit", "aria-label": "Fertigkeit", onchange: probeHinweiseZeigen }, optionen(r.fertigkeiten)),
-        el("select", { id: "w-attribut", "aria-label": "Attribut" }, optionen([["", "Attr.: auto"], ...r.attribute]))),
-      el("label", { class: "feld haken", id: "w-zielschuss-feld", hidden: true },
-        el("input", { id: "w-zielschuss", type: "checkbox" }),
-        el("span", { text: "Hinrichtungsschuss oder Zielschießen (Scharfes Auge: 3W6)" })),
-      el("div", { class: "detail", id: "w-probe-hinweis" }),
-      el("button", { class: "knopf voll", text: "Probe würfeln", onclick: () => probeWuerfeln($("#w-fertigkeit").value) }),
-      el("h3", { text: "Rettungswurf (W20)" }),
-      el("div", { class: "rettung", id: "w-rettung" }),
-      el("h3", { text: "Angriff (W20)" }),
+      el("h3", {}, "Angriff (W20) ", el("span", { class: "klein", id: "w-fuer" })),
       el("label", { class: "feld" }, el("span", { text: "Ziel" }), el("select", { id: "w-ziel-gegner", onchange: zielAuswahlAktualisieren })),
       el("label", { class: "feld" }, el("span", { text: "RK des Ziels (optional)" }), el("input", { id: "w-rk", type: "number", min: 0, max: 40 })),
-      el("div", { class: "rettung", id: "w-waffen" })),
-    el("h3", { text: "Freier Wurf" }),
-    el("form", { class: "frei", onsubmit: (e) => {
-      e.preventDefault();
-      wuerfeln({ art: "frei", formel: $("#w-formel").value, titel: $("#w-titel").value, charakter_id: eigeneAuswahl() });
-    } },
-    el("input", { id: "w-formel", value: "2W6", maxlength: 12, "aria-label": "Würfelformel", placeholder: "z. B. 3W6+2" }),
-    el("input", { id: "w-titel", maxlength: 60, placeholder: "wofür? (optional)", "aria-label": "Wofür" }),
-    el("button", { type: "submit", text: "Würfeln" }),
-    el("div", { class: "schnell" }, ["W4", "W6", "2W6", "W8", "W10", "W12", "W20"].map((f) => el("button", {
-      type: "button", class: "mini", text: f, onclick: () => wuerfeln({ art: "frei", formel: f, charakter_id: eigeneAuswahl() }),
-    })))),
-  );
-}
-
-// Cyberware-Boni, die nur in bestimmten Lagen gelten (Hören, Werkzeughand, Behandlung einer Figur mit Med-Anzeige):
-// nur als Hinweis – passt die Lage, trägt man den Bonus selbst unter „Bonus/Malus“ ein
-function probeHinweiseZeigen() {
-  const c = aktuell(), f = $("#w-fertigkeit")?.value, ziel = $("#w-probe-hinweis");
-  if (!c || !ziel) return;
-  $("#w-zielschuss-feld").hidden = !(c.werte.scharfes_auge && f === "schiessen");
-  const passt = (h) => h.fertigkeit === f;
-  const andere = [...zustand.charaktere.values()].filter((x) => x.id !== c.id);
-  const texte = [...c.werte.probe_hinweise.eigen.filter(passt),
-    ...andere.flatMap((x) => x.werte.probe_hinweise.patient.filter(passt))].map((h) => `💡 ${h.text}`);
-  ziel.textContent = texte.length ? `${texte.join(" · ")} – passt es, unter „Bonus/Malus“ eintragen.` : "";
+      el("div", { class: "waffen-knoepfe", id: "w-waffen" }))]));
 }
 
 function wurfboxAktualisieren() {
+  if (!zustand.ich) return;
+  if ($("#wurfbox").dataset.rolle !== (istSl() ? "sl" : "spieler")) {
+    wurfboxBauen();
+    if (istSl()) verlangenFigurenAktualisieren();
+    else zielAuswahlAktualisieren();
+  }
+  if (istSl()) return;
   const c = darf(aktuell()) ? aktuell() : null;
   $("#w-mit-charakter").hidden = !c;
   if (!c) return;
   $("#w-fuer").textContent = `für ${c.name || "Ohne Namen"}`;
-  probeHinweiseZeigen();
-  $("#w-rettung").replaceChildren(...zustand.regeln.rettungswuerfe.map(([k, n]) => el("button", {
-    class: "mini", text: `${n} ${c.werte.rettung[k]}+`,
-    onclick: () => wuerfeln({ art: "rettung", charakter_id: c.id, rettung: k, bonus: Number($("#w-bonus").value || 0) }),
-  })));
   const sperre = handelnSperre(c);  // Hauptaktion, Gegnerzug, 0 LP (figur.js) – der Server prüft dasselbe
   $("#w-waffen").replaceChildren(...c.waffen.flatMap((w, i) => (w.name
     ? [el("button", { class: "mini", text: `🎯 ${w.name} ${zeichen(c.werte.waffen_angriff[i])}`, disabled: Boolean(sperre),
@@ -603,6 +556,7 @@ function protokollEintragen(w) {
 
 function nachricht(n) {
   tischNachricht(n);
+  probenNachricht(n); // verlangte Proben und Zustände – vor der Erzählung, die sie mitzeichnet (proben.js)
   erzaehlungNachricht(n); // Erzählung mit KI-Spielleitung (erzaehlung.js)
   kampfNachricht(n); // Kampf-Tracker (kampf.js)
   galerieNachricht(n); // Galerie (galerie.js)
@@ -780,7 +734,6 @@ async function start() {
   $("#rolle-waehlen").addEventListener("click", () => { sessionStorage.removeItem(MODUS); location.reload(); });
   zustand.regeln = regeln;
   zustand.auswahl = localStorage.getItem("dicetogether-auswahl") || null;
-  wurfboxBauen();
   kampfBauen();
   protokollKlappeEinrichten();  // figur.js
   kontenEinrichten();

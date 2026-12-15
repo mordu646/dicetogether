@@ -239,8 +239,8 @@ def cyber_eintraege(c: dict) -> list[dict]:
 
 
 def probe_hinweise(c: dict) -> dict:
-    """Cyberware-Boni, die nur in bestimmten Lagen gelten – der Probe-Dialog zeigt sie an, eingetragen werden sie
-    von Hand als Bonus. „eigen“: für die Proben dieser Figur, „patient“: für alle, die diese Figur behandeln."""
+    """Cyberware-Boni, die nur in bestimmten Lagen gelten – die Spielleitung liest sie beim Prüfen der Aktionen und
+    rechnet sie bei den Umständen mit ein. „eigen“: für die Proben dieser Figur, „patient“: für alle, die diese Figur behandeln."""
     teile = cyber_eintraege(c)
     return {"eigen": [{"fertigkeit": x["probe"][0], "text": x["probe"][1]} for x in teile if x.get("probe")],
             "patient": [{"fertigkeit": x["patient"][0], "text": x["patient"][1].format(name=c["name"])}
@@ -293,9 +293,7 @@ def abgeleitet(c: dict) -> dict:
         "ep_naechste_stufe": ep_fuer_stufe(stufe + 1) if stufe < MAX_STUFE else None,
         "cyber_wartung": round(wartung),
         "bogen_hinweise": bogen_hinweise(c),
-        "probe_hinweise": probe_hinweise(c),
         "wunderkind_vorzug": hat_vorzug(c, "wunderkind"),
-        "scharfes_auge": schwerpunkt_stufe(c, "scharfes_auge") > 0,
     }
     werte["waffen_angriff"] = [sum(z for _, z in angriff_zuschlaege(c, w, werte)) for w in c["waffen"]]
     return werte
@@ -371,29 +369,96 @@ def _ergebnis(art: str, titel: str, wuerfel: list[int], zuschlaege: list[tuple[s
     }
 
 
+SCHWIERIGKEITEN = [(6, "einfach"), (8, "fordernd"), (10, "schwer"), (12, "sehr schwer"), (14, "fast unmöglich")]
+UMSTAENDE_HOECHSTENS = 2  # Regelwerk: gute oder schlechte Umstände geben einer Probe höchstens +2 oder −2
+NSC_RETTUNG = 15         # Rettungswurf einer Nebenfigur (Regelwerk: 15, stärkere besser – die nennt die Umstände)
+
+
+def probe_attribut(fertigkeit: str, attribut: str = "") -> str:
+    """Gewähltes Attribut der Probe, sonst das naheliegende der Fertigkeit."""
+    return attribut if attribut in ATTRIBUT_NAMEN else STANDARD_ATTRIBUT.get(fertigkeit, "")
+
+
+def wiederholung(c: dict, wurf: dict) -> tuple[str, str] | None:
+    """(Schlüssel, Name) der Fähigkeit, mit der die Figur diesen misslungenen Wurf einmal pro Szene wiederholen darf –
+    None, wenn keine passt oder sie in dieser Szene schon benutzt ist (`szene_genutzt`)."""
+    f = wurf.get("fertigkeit")
+    if wurf.get("art") != "probe" or wurf.get("erfolg") is not False:
+        return None
+    for key, name, passt in (
+            ("phantom", "Phantom", f == "schleichen" and hat_vorzug(c, "phantom")),
+            ("fahrass", "Fahr-Ass", f == "fahren" and schwerpunkt_stufe(c, "fahrass") >= 1),
+            ("herumtreiber", "Herumtreiber", f in ("fahren", "ueberleben") and schwerpunkt_stufe(c, "herumtreiber") >= 2),
+            ("meisterhaft", "Meisterhaft", f not in KAMPF_FERTIGKEITEN and hat_vorzug(c, "meisterhaft"))):
+        if passt and f"wiederholen:{key}" not in c.get("szene_genutzt", []):
+            return key, name
+    return None
+
+
+def wurf_nsc(name: str, art: str, was: str, ziel: int | None, bonus: int = 0, rng: random.Random | None = None) -> dict:
+    """Probe (2W6 + Umstände) oder Rettungswurf (W20) einer Nebenfigur – die würfelt der Tisch."""
+    rng = rng or random.SystemRandom()
+    if art == "rettung":
+        e = _ergebnis(art, f"Rettungswurf {was}", _wuerfel(1, 20, rng), [("Umstände", bonus)], None, ziel=NSC_RETTUNG)
+        e["erfolg"] = _rettung_gelungen(e)
+    else:
+        e = _ergebnis(art, was, _wuerfel(2, 6, rng), [("Umstände", bonus)], None, ziel=ziel)
+        e["erfolg"] = e["summe"] >= ziel
+    return {**e, "charakter_name": name}
+
+
+def _rettung_gelungen(e: dict) -> bool:
+    """W20 ≥ Zielwert; 1 misslingt, 20 gelingt immer."""
+    return e["wuerfel"][0] != 1 and (e["wuerfel"][0] == 20 or e["summe"] >= e["ziel"])
+
+
+def probe_zuschlaege(c: dict, attribut: str, fertigkeit: str, bonus: int = 0) -> list[tuple[str, int]]:
+    """Alles Plus und Minus einer Probe aus dem Bogen, dazu die Umstände (`bonus`), über die die Spielleitung entscheidet."""
+    stufe = c["fertigkeiten"][fertigkeit]
+    mod = attribut_mods(c)[attribut]
+    sinne = sum(x.get("sinne", 0) for x in cyber_eintraege(c)) if (fertigkeit, attribut) == ("bemerken", "wei") else 0
+    return [
+        (ATTRIBUT_NAMEN[attribut], mod),
+        ("Sinnesprozessor", max(min(mod + sinne, SINNE_HOECHSTENS) - mod, 0)),  # nie unter den eigenen Modifikator
+        (FERTIGKEIT_NAMEN[fertigkeit] if stufe is not None else "ungeübt", stufe if stufe is not None else -1),
+        ("Umstände", bonus),
+    ]
+
+
+def wurf_verlangt(c: dict | None, p: dict, rng: random.Random | None = None) -> dict:
+    """Den Wurf zu einer verlangten Probe `p` ausführen – alle Werte kommen aus der Probe und dem Bogen. Ohne Bogen
+    (Nebenfigur) würfelt der Tisch nur mit den Umständen."""
+    if p["art"] == "frei":
+        wurf = wurf_frei(p["formel"], p.get("grund", ""), c, rng)
+    elif c is None:
+        wurf = wurf_nsc(p["charakter_name"], p["art"], p["titel"], p.get("ziel"), p.get("umstaende", 0), rng)
+    elif p["art"] == "rettung":
+        wurf = wurf_rettung(c, p["rettung"], p.get("umstaende", 0), rng)
+    else:
+        wurf = wurf_probe(c, p.get("attribut", ""), p["fertigkeit"], p.get("umstaende", 0), p["ziel"], rng,
+                          zielschuss=bool(p.get("zielschuss")))
+    wurf["charakter_name"] = wurf["charakter_name"] or p["charakter_name"]
+    return {**wurf, "grund": p.get("grund", "") if p["art"] != "frei" else "", "probe": p["id"]}
+
+
+def wuerfel_hinweis(anzahl: int, grund: str) -> str:
+    return f"{anzahl}W6, die zwei besten zählen ({grund})" if anzahl > 2 else ""
+
+
 def wurf_probe(c: dict, attribut: str, fertigkeit: str, bonus: int = 0, schwierigkeit: int | None = None,
                rng: random.Random | None = None, zielschuss: bool = False) -> dict:
     """Fertigkeitsprobe: 2W6 + Attributmodifikator + Fertigkeitsstufe (ohne Fertigkeit −1); Spezialist, Heiler und
     Scharfes Auge (`zielschuss`: Hinrichtungsschuss oder Zielschießen) würfeln mehr W6, die zwei besten zählen.
     Ohne Attribut gilt das naheliegende der Fertigkeit."""
     rng = rng or random.SystemRandom()
-    attribut = attribut or STANDARD_ATTRIBUT.get(fertigkeit, "")
+    attribut = attribut or probe_attribut(fertigkeit)
     if attribut not in ATTRIBUT_NAMEN or fertigkeit not in FERTIGKEIT_NAMEN:
         raise ValueError("Unbekanntes Attribut oder unbekannte Fertigkeit.")
-    stufe = c["fertigkeiten"][fertigkeit]
-    mod = attribut_mods(c)[attribut]
-    sinne = sum(x.get("sinne", 0) for x in cyber_eintraege(c)) if (fertigkeit, attribut) == ("bemerken", "wei") else 0
-    zuschlaege = [
-        (ATTRIBUT_NAMEN[attribut], mod),
-        ("Sinnesprozessor", max(min(mod + sinne, SINNE_HOECHSTENS) - mod, 0)),  # nie unter den eigenen Modifikator
-        (FERTIGKEIT_NAMEN[fertigkeit] if stufe is not None else "ungeübt", stufe if stufe is not None else -1),
-        ("Bonus", bonus),
-    ]
+    zuschlaege = probe_zuschlaege(c, attribut, fertigkeit, bonus)
     anzahl, grund = probe_wuerfel(c, fertigkeit, zielschuss)
     alle = _wuerfel(anzahl, 6, rng)
     wuerfel = sorted(alle, reverse=True)[:2] if anzahl > 2 else alle  # Spezialist/Heiler: die zwei besten zählen
-    mehr = {"weg": sorted(alle)[: anzahl - 2], "hinweis": f"{anzahl}W6, die zwei besten zählen ({grund})"} \
-        if anzahl > 2 else {}
+    mehr = {"weg": sorted(alle)[: anzahl - 2], "hinweis": wuerfel_hinweis(anzahl, grund)} if anzahl > 2 else {}
     e = _ergebnis("probe", f"{FERTIGKEIT_NAMEN[fertigkeit]} ({ATTRIBUT_NAMEN[attribut]})",
                   wuerfel, zuschlaege, c, ziel=schwierigkeit, fertigkeit=fertigkeit, **mehr)
     if schwierigkeit is not None:
@@ -401,15 +466,14 @@ def wurf_probe(c: dict, attribut: str, fertigkeit: str, bonus: int = 0, schwieri
     return e
 
 
-def wurf_angriff(c: dict, waffe_nr: int, bonus: int = 0, rk: int | None = None,
-                 rng: random.Random | None = None) -> dict:
+def wurf_angriff(c: dict, waffe_nr: int, rk: int | None = None, rng: random.Random | None = None) -> dict:
     """Angriff: W20 + Angriffsbonus + Kampffertigkeit (ohne −2) + Attributmodifikator, dazu Schaden und Trauma."""
     rng = rng or random.SystemRandom()
     if not isinstance(waffe_nr, int) or not 0 <= waffe_nr < len(c["waffen"]):
         raise ValueError("Diese Waffe gibt es auf dem Bogen nicht.")
     w = c["waffen"][waffe_nr]
     werte = abgeleitet(c)
-    zuschlaege = angriff_zuschlaege(c, w, werte) + [("Bonus", bonus)]
+    zuschlaege = angriff_zuschlaege(c, w, werte)
     treffer = _wuerfel(1, 20, rng)
     e = _ergebnis("angriff", f"Angriff: {w['name'] or 'Waffe'}", treffer, zuschlaege, c, ziel=rk)
     if treffer[0] == 1:
@@ -440,14 +504,13 @@ def wurf_angriff(c: dict, waffe_nr: int, bonus: int = 0, rk: int | None = None,
 
 
 def wurf_rettung(c: dict, art: str, bonus: int = 0, rng: random.Random | None = None) -> dict:
-    """Rettungswurf: W20 ≥ Zielwert; 1 misslingt, 20 gelingt immer."""
+    """Rettungswurf mit den Werten aus dem Bogen (siehe _rettung_gelungen)."""
     rng = rng or random.SystemRandom()
     if art not in RETTUNG_NAMEN:
         raise ValueError("Unbekannter Rettungswurf.")
     ziel = abgeleitet(c)["rettung"][art]
-    w = _wuerfel(1, 20, rng)
-    e = _ergebnis("rettung", f"Rettungswurf {RETTUNG_NAMEN[art]}", w, [("Bonus", bonus)], c, ziel=ziel, rettung=art)
-    e["erfolg"] = w[0] != 1 and (w[0] == 20 or e["summe"] >= ziel)
+    e = _ergebnis("rettung", f"Rettungswurf {RETTUNG_NAMEN[art]}", _wuerfel(1, 20, rng), [("Umstände", bonus)], c, ziel=ziel, rettung=art)
+    e["erfolg"] = _rettung_gelungen(e)
     return e
 
 

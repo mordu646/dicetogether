@@ -90,8 +90,7 @@ body.rolle-sl .platz { display: none; }
 
 .wuerfel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem; position: sticky; top: 4.2rem;
            max-height: calc(100vh - 5.2rem); overflow-y: auto; }
-.wurfbox .fuer { margin: 0 0 .4rem; color: var(--gelb); font-weight: 600; }
-.wurfbox .rettung, .schnell { display: flex; flex-wrap: wrap; gap: .3rem; }
+.wurfbox .waffen-knoepfe, .schnell { display: flex; flex-wrap: wrap; gap: .3rem; }
 .frei { display: grid; grid-template-columns: 6rem 1fr auto; gap: .3rem; }
 .frei .schnell { grid-column: 1 / -1; }
 .protokoll { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
@@ -140,14 +139,25 @@ body.rolle-sl .platz { display: none; }
 .erz.wurfzeile b { color: var(--cyan); }
 .erz.wurfzeile.ok b { color: var(--gruen); }
 .erz.wurfzeile.nein b { color: var(--rot); }
-.erz .proben { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; align-items: center; }
-.erz .probe { border-color: var(--pink); }
-.erz .proben.offen { padding: .6rem .7rem; border: 1px solid var(--pink); border-radius: 6px; background: rgba(255, 45, 149, .08);
-  animation: probe-puls 1.6s ease-in-out infinite; }
-.erz .proben.offen .proben-kopf { flex-basis: 100%; font-weight: 600; color: var(--pink); }
-.erz .proben.offen .probe:not(:disabled) { font-size: 1rem; padding: .45rem .9rem; background: var(--pink); color: #fff; }
+.erz .proben { display: grid; gap: .35rem; margin-top: .5rem; }
+.erz .proben.offen { padding: .6rem .7rem; border: 1px solid var(--pink); border-radius: 6px; background: rgba(255, 45, 149, .08); }
+.erz .zustaende { margin-top: .4rem; }
+.verlangt-box { margin-bottom: .8rem; display: grid; gap: .45rem; padding: .6rem .7rem; border: 1px solid var(--pink); border-radius: 6px;
+  background: rgba(255, 45, 149, .08); animation: probe-puls 1.6s ease-in-out infinite; }
+.verlangt-box[hidden] { display: none; }
+.verlangt-box h2 { margin: 0; color: var(--pink); }
+.verlangt { display: grid; gap: .15rem; }
+.verlangt:not(.offen) { opacity: .65; }
+.verlangt.meine.offen > b { color: var(--gelb); }
+.verlangt .rechnung { color: var(--cyan); }
+.verlangt-tun { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.verlangt-tun .knopf.voll { flex: 1; width: auto; background: var(--pink); color: #fff; border-color: var(--pink); }
+.verlangen { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .45rem; }
+.verlangen .feld { margin: 0; min-width: 0; }
+.verlangen .feld select, .verlangen .feld input { width: 100%; }
+.verlangen > input, .verlangen > button { grid-column: 1 / -1; }
 @keyframes probe-puls { 50% { box-shadow: 0 0 14px rgba(255, 45, 149, .45); } }
-.erz .probe.erledigt, .erz .probe:disabled { opacity: .55; cursor: default; border-color: var(--linie); }
+@media (prefers-reduced-motion: reduce) { .verlangt-box { animation: none; } }
 .erz-verlauf .hinweis { margin: 2rem auto; max-width: 30rem; }
 .erz-eingabe { display: grid; grid-template-columns: 14rem 1fr; gap: .5rem; align-items: start; }
 .erz-eingabe textarea { grid-row: span 2; }
@@ -236,6 +246,8 @@ details.fteil > summary .klein { text-transform: none; letter-spacing: 0; margin
 .gruppe .balken, .gruppe .info { grid-column: 2 / -1; }
 .gruppe .balken { height: .45rem; }
 .gruppe .info { font-size: .7rem; color: var(--leise); }
+.gruppe .info.zustand { color: var(--cyan); }
+.gruppe .info.probe-offen { color: var(--pink); }
 .gruppe .g.ich .n { color: var(--gelb); }
 .gruppe .g.unten .lp, .gruppe .g.unten .info { color: var(--rot); }
 details.protokoll-klapp { margin-top: .8rem; }

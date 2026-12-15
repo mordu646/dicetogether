@@ -125,8 +125,10 @@ def test_spieler_bearbeitet_nur_eigene_figuren(runde):
     assert mira.patch(f"/api/charaktere/{eigene['id']}", json={"pfad": "besitzer", "wert": "x"}).status_code == 400
     assert mira.delete(f"/api/charaktere/{npc['id']}").status_code == 403
     assert mira.get(f"/api/charaktere/{npc['id']}/pdf").status_code == 403
-    assert mira.post("/api/wuerfe", json={"art": "frei", "formel": "W6", "charakter_id": npc["id"]}, headers=SPIELER).status_code == 403
-    assert mira.post("/api/wuerfe", json={"art": "frei", "formel": "W6", "charakter_id": eigene["id"]}, headers=SPIELER).status_code == 201
+    assert mira.patch(f"/api/charaktere/{eigene['id']}", json={"pfad": "waffen.0.name", "wert": "Messer"}).status_code == 204
+    angriff = {"art": "angriff", "waffe": 0, "charakter_id": npc["id"]}
+    assert mira.post("/api/wuerfe", json=angriff, headers=SPIELER).status_code == 403
+    assert mira.post("/api/wuerfe", json=angriff | {"charakter_id": eigene["id"]}, headers=SPIELER).status_code == 201
     # Spielleitung darf alles und weist zu
     assert sl.patch(f"/api/charaktere/{eigene['id']}", json={"pfad": "lp.aktuell", "wert": 3}).status_code == 204
     assert mira.put(f"/api/charaktere/{npc['id']}/besitzer", json={"konto_id": mira_konto["id"]}).status_code == 403
