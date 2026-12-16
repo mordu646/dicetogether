@@ -287,6 +287,8 @@ def test_erschaffung_naturbelassen_zaehlt_schon_beim_lp_wurf():
     for falsch in (None, "", "glueck", ["kon"]):
         with pytest.raises(Ungueltig, match="Attribut wählen"):
             erschaffung.bauen(dict(daten, naturbelassen=falsch), erschaffung.neuer_stand())
+    c = erschaffung.bauen(daten, erschaffung.neuer_stand())  # Seite von vor dem Update: kennt die Frage nicht
+    assert c["schwerpunkte"][0]["wahl"] == "" and "Naturbelassen" in regeln.bogen_hinweise(c)[0]
     c = erschaffung.bauen(dict(daten, naturbelassen="kon"), erschaffung.neuer_stand())
     assert c["schwerpunkte"][0]["wahl"] == "KON" and regeln.bogen_hinweise(c) == []
     assert erschaffung.lebenspunkte(c, rng=FesteWuerfel(4))["summe"] == 5  # KON 12 (+0) und +1 durch Naturbelassen

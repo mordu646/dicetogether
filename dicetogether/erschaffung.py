@@ -210,7 +210,7 @@ def bauen(daten: dict, stand: dict) -> dict:
             raise Ungueltig(f"{sp['name']} hat nur {len(sp['stufen'])} Stufe(n).")
     spezialist = _spezialist(daten.get("spezialist"), stufen.get("spezialist", 0))
     sp_wahl = {}  # Schwerpunkt → Spalte „Wahl“ im Bogen; steht schon vor dem LP-Wurf fest (KON)
-    if "naturbelassen" in stufen:
+    if "naturbelassen" in stufen and "naturbelassen" in daten:  # fehlt auf Seiten von vor dem Update – dann mahnt der Bogen
         sp_wahl["naturbelassen"] = next((kurz for k, kurz, _ in regeln.ATTRIBUTE if k == daten.get("naturbelassen")), None)
         if sp_wahl["naturbelassen"] is None:
             raise Ungueltig("„Naturbelassen“: bitte das Attribut wählen, dessen Modifikator um 1 steigt.")
