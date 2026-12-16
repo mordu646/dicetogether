@@ -705,7 +705,8 @@ class Kampagne:
 
     def aktionen_neu(self, ohne: str | None = None, geprueft: str | None = None) -> dict | None:
         """Spieler-Aktionen, die noch niemand auf Proben geprüft hat: {"bis": Kennung der jüngsten, "nur": None oder –
-        wurde seit der letzten Erzählung schon einmal geprüft – die Figuren, die danach noch etwas getan haben}. `ohne`: diesen
+        wurde seit der letzten Erzählung schon einmal geprüft – die Figuren, die danach noch etwas getan haben, "taten":
+        die neuen Zeilen „Figur: Text“}. `ohne`: diesen
         Würfelaufruf nicht mitzählen (er wird neu geprüft); `geprueft`: bis hier ergab eine Prüfung keine Würfe."""
         with self.lock:
             seit = [n for n in self._seit_erzaehlung() if n["id"] != ohne]
@@ -713,7 +714,8 @@ class Kampagne:
             bis = next((i + 1 for i in range(len(seit) - 1, -1, -1) if seit[i]["id"] in marken), 0)
             seit = seit[bis:]
             neu = [n for n in seit if n["rolle"] == "spieler" and n.get("charakter_id") and not n.get("eingetragen")]
-            return {"bis": neu[-1]["id"], "nur": {n["charakter_id"] for n in neu} if bis else None} if neu else None
+            return {"bis": neu[-1]["id"], "nur": {n["charakter_id"] for n in neu} if bis else None,
+                    "taten": [zeile(n) for n in neu]} if neu else None
 
     def probe_aendern(self, pid: str, **felder) -> dict | None:
         """Geltende Probe ändern (Wert None = Feld löschen). Ergebnis: der geänderte Eintrag."""
@@ -1366,9 +1368,10 @@ class Spielleiter:
                 wurf = regeln.wurf_verlangt(self.speicher.holen(p["charakter_id"] or ""), p)
                 await self.wurf_melden({**wurf, "verlangt": list(probe_schluessel(p))})
 
-    async def _pruefen(self, nur: set[str] | None, ohne: str | None = None) -> list[dict]:
-        """Die KI alle neuen Aktionen zusammen prüfen lassen: Wer muss worauf würfeln? `ohne`: Würfelaufruf, der gerade
-        neu geprüft wird."""
+    async def _pruefen(self, neu: dict, ohne: str | None = None) -> list[dict]:
+        """Die KI alle neuen Aktionen (`neu`: aktionen_neu) zusammen prüfen lassen: Wer muss worauf würfeln? `ohne`:
+        Würfelaufruf, der gerade neu geprüft wird."""
+        nur = neu["nur"]
         charaktere, kopf = self.speicher.liste(), self.kampagne.kopf() | {"regie": ""}
         offene = [n for n in self.kampagne.offene() if n["id"] != ohne]
         chat = nachrichten_bauen(kopf, offene, charaktere, dict(self.speicher.szene), self.kampf_lage(),
@@ -1380,6 +1383,9 @@ class Spielleiter:
         if hinweise:
             chat[-1]["content"] += "\n\n## Boni, die nur in passender Lage zählen (bei umstaende mitrechnen)\n" + "\n".join(hinweise)
         chat[-1]["content"] += "\n\n" + PRUEFEN + zusatz.pruefen_text(self.kampagne.module)
+        # ausdrücklich nennen: Nach einigen Runden prüft das Modell sonst gern die Tat von vorhin noch einmal
+        chat[-1]["content"] += ("\n## Diese Taten prüfst du jetzt – nur sie, jede genau so, wie sie hier steht. Alles davor ist "
+                                "erledigt.\n" + "\n".join(f"- {t}" for t in neu["taten"]))
         for _ in range(2):
             try:
                 proben = pruefung_auswerten(await self.llm.chat(chat, temperatur=0.2, format=pruef_schema()), charaktere, nur)
@@ -1399,7 +1405,7 @@ class Spielleiter:
         geprueft, ohne = None, alt and alt["id"]
         while (neu := self.kampagne.aktionen_neu(ohne, None if ohne else self._geprueft)) and neu["bis"] != geprueft:  # auch, was während der Prüfung dazukam
             await self._status("prüft Proben")
-            proben, text = await self._pruefen(neu["nur"], ohne), ""
+            proben, text = await self._pruefen(neu, ohne), ""
             geprueft = neu["bis"]
             while proben and self.freigabe():
                 ansage = aufforderung(list(filter(self._spieler_wuerfelt, proben)))  # den Rest würfelt der Tisch verdeckt
@@ -1407,7 +1413,7 @@ class Spielleiter:
                     "proben", "\n".join([ansage, "", *map(probe_als_zeile, proben)]).strip(), art="proben")
                 await self._status("prüft Proben")
                 if aktion == "neu":
-                    proben = await self._pruefen(neu["nur"], ohne)
+                    proben = await self._pruefen(neu, ohne)
                     continue
                 erg = auswerten(roh, self.speicher.liste()) if aktion == "senden" else {"proben": [], "text": ""}
                 # unveränderte Ansage neu bilden: Die Spielleitung kann in den Steuerzeilen die Schwierigkeit geändert haben
