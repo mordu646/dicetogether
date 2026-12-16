@@ -209,10 +209,10 @@ def bauen(daten: dict, stand: dict) -> dict:
         if n > len(sp["stufen"]) and not sp.get("mehrfach"):
             raise Ungueltig(f"{sp['name']} hat nur {len(sp['stufen'])} Stufe(n).")
     spezialist = _spezialist(daten.get("spezialist"), stufen.get("spezialist", 0))
-    sp_wahl = {}  # Schwerpunkt → Spalte „Wahl“ im Bogen; steht schon vor dem LP-Wurf fest (KON)
+    natur = ""  # Attribut für „Naturbelassen“ – steht schon vor dem LP-Wurf fest (KON)
     if "naturbelassen" in stufen and "naturbelassen" in daten:  # fehlt auf Seiten von vor dem Update – dann mahnt der Bogen
-        sp_wahl["naturbelassen"] = next((kurz for k, kurz, _ in regeln.ATTRIBUTE if k == daten.get("naturbelassen")), None)
-        if sp_wahl["naturbelassen"] is None:
+        natur = next((kurz for k, kurz, _ in regeln.ATTRIBUTE if k == daten["naturbelassen"]), "")
+        if not natur:
             raise Ungueltig("„Naturbelassen“: bitte das Attribut wählen, dessen Modifikator um 1 steigt.")
 
     fert_in = _dict(daten.get("fertigkeiten"), "Fertigkeiten")
@@ -235,7 +235,7 @@ def bauen(daten: dict, stand: dict) -> dict:
     c.update(
         attribute=attribute, fertigkeiten=fertigkeiten, hintergrund=hg["name"],
         vorzuege=[rw.VORZUG_NACH_KEY[v]["name"] for v in vorzuege] + [""] * (3 - len(vorzuege)),
-        schwerpunkte=[{"name": rw.SCHWERPUNKT_NACH_KEY[k]["name"], "stufe": min(n, 2), "wahl": sp_wahl.get(k, "")}
+        schwerpunkte=[{"name": rw.SCHWERPUNKT_NACH_KEY[k]["name"], "stufe": min(n, 2), "wahl": natur if k == "naturbelassen" else ""}
                       for k, n in stufen.items() if k != "spezialist"]
         + [{"name": rw.SCHWERPUNKT_NACH_KEY["spezialist"]["name"], "stufe": n, "wahl": f or ""}
            for f, n in spezialist.items()],

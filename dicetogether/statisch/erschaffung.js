@@ -97,7 +97,7 @@ function berechnen() {
     stufen[s] = (stufen[s] || 0) + 1;
     if (s === "spezialist") { // dieselbe Fertigkeit noch einmal = Stufe 2, ohne Bonusfertigkeit
       const i = stufen[s] - 1, wahlen = spezialistWahlen();
-      if (!wahlen[i] || wahlen.indexOf(wahlen[i]) === i) picks.push({ f: "fertigkeit", quelle: sp.name, wahl: spezialistKey(i), nurNichtKampf: true });
+      if (!wahlen[i] || wahlen.indexOf(wahlen[i]) === i) picks.push({ f: "fertigkeit", quelle: sp.name, wahl: spezialistKey(i) });
       return;
     }
     (sp.fertigkeiten[Math.min(stufen[s], sp.fertigkeiten.length) - 1] || []).forEach((f, j) =>
@@ -237,10 +237,10 @@ function schrittHintergrund() {
   return el("div", {}, teile);
 }
 
-function bonusWahl(schluessel, token, nurNichtKampf = false) {
+function bonusWahl(schluessel, token) {
   if (!token || !(token === "kampf" || token === "fertigkeit" || token.includes("|"))) return null;
   const opt = token === "kampf" ? kampfFert() : token.includes("|") ? token.split("|").map((k) => [k, fertName(k)])
-    : alleFert().filter(([k]) => !nurNichtKampf || !zustand.regeln.kampf_fertigkeiten.includes(k));
+    : alleFert();
   return auswahl(opt, E.vorzugWahl[schluessel], (v) => { E.vorzugWahl[schluessel] = v; }, tr("Bonusfertigkeit …", "Bonus skill …"));
 }
 
@@ -310,7 +310,7 @@ function schrittFertigkeiten(b) {
       auswahl(alleFert(), E.bonus, (v) => { E.bonus = v; })),
     el("p", {}, el("b", { text: tr("Fertigkeiten: ", "Skills: ") }), zeilen || "–"),
     b.offen.map((p) => el("div", { class: "paar" }, el("span", { class: "fehlertext", text: `${tr("Noch offen", "Still open")} – ${p.quelle}: ${tokenText(p.f)}` }),
-      bonusWahl(p.wahl, p.f, p.nurNichtKampf))),
+      bonusWahl(p.wahl, p.f))),
     b.ueberlauf.map((u) => el("div", { class: "paar" },
       el("span", { class: "fehlertext", text: tr(`${u.quelle}: ${fertName(u.f)} ist schon auf 1 – stattdessen:`, `${u.quelle}: ${fertName(u.f)} is already at 1 – instead:`) }),
       auswahl(alleFert().filter(([k]) => b.fert[k] !== 1), E.ersatz[u.wahl], (v) => { E.ersatz[u.wahl] = v; }))));
