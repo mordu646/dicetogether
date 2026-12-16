@@ -1353,6 +1353,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         await status_senden()
         await nachtrag_verwerfen()
         await verteiler.senden({"typ": "kampagne_name", "name": kopf["name"]})
+        await zusatz_senden()  # Hitze und Zusatzregeln fangen neu an
         await verteiler.senden({"typ": "archiv"})
         await verteiler.senden({"typ": "sitzung", "sitzung": kampagne.sitzung_stand()})
         await runde_neu()
