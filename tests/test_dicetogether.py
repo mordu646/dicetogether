@@ -136,8 +136,9 @@ def test_ablauf_mit_live_verbindung(client):
         assert ws.receive_json()["charakter"]["attribute"]["ges"] == 14
         r = client.patch(f"/api/charaktere/{c['id']}", json={"pfad": "geld", "wert": 500})
         assert r.status_code == 204
-        n = ws.receive_json()["charakter"]
-        assert n["geld"] == 500 and "mods" in n["werte"]
+        n = ws.receive_json()
+        assert n["von_hand"] is True  # getippt, kein Spielereignis
+        assert n["charakter"]["geld"] == 500 and "mods" in n["charakter"]["werte"]
         wurf = client.post("/api/wuerfe", json={"art": "frei", "formel": "2W6"}).json()
         n = ws.receive_json()
         assert n["typ"] == "wurf" and n["wurf"]["id"] == wurf["id"]
