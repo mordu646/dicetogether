@@ -57,6 +57,10 @@ async function erschaffungStarten() {
 
 // ---------------------------------------------------------------- Berechnung aus dem Zustand
 
+// „Spezialist“ geht mehrfach: je Wahl eine Fertigkeit, zweimal dieselbe = Stufe 2 (wie auf dem Server)
+const spezialistKey = (i) => `sp_spezialist_${i + 1}_0`;
+const spezialistWahlen = () => E.schwerpunkte.filter((s) => s === "spezialist").map((_, i) => E.vorzugWahl[spezialistKey(i)] || "");
+
 function berechnen() {
   const grund = {}, steig = {};
   for (const [k] of attribute()) {
@@ -91,8 +95,13 @@ function berechnen() {
     const sp = KAT.schwerpunkte.find((x) => x.key === s);
     if (!sp) return;
     stufen[s] = (stufen[s] || 0) + 1;
+    if (s === "spezialist") { // dieselbe Fertigkeit noch einmal = Stufe 2, ohne Bonusfertigkeit
+      const i = stufen[s] - 1, wahlen = spezialistWahlen();
+      if (!wahlen[i] || wahlen.indexOf(wahlen[i]) === i) picks.push({ f: "fertigkeit", quelle: sp.name, wahl: spezialistKey(i), nurNichtKampf: true });
+      return;
+    }
     (sp.fertigkeiten[Math.min(stufen[s], sp.fertigkeiten.length) - 1] || []).forEach((f, j) =>
-      picks.push({ f, quelle: sp.name, wahl: `sp_${s}_${stufen[s]}_${j}`, nurNichtKampf: s === "spezialist" }));
+      picks.push({ f, quelle: sp.name, wahl: `sp_${s}_${stufen[s]}_${j}` }));
   });
   if (E.bonus) picks.push({ f: E.bonus, quelle: tr("Bonusfertigkeit", "Bonus skill"), wahl: "bonus" });
   // Wahlen auflösen (kampf/fertigkeit/„a|b“), dann Stufen zählen – mehr als Stufe 1 geht zum Start nicht
@@ -257,6 +266,20 @@ function schrittVorzuege(b) {
     })));
 }
 
+function spezialistWahl(i) {
+  const andere = spezialistWahlen().filter((_, j) => j !== i);
+  const mal = (k) => andere.filter((x) => x === k).length;
+  const opt = alleFert().filter(([k]) => !zustand.regeln.kampf_fertigkeiten.includes(k) && mal(k) < 2)
+    .map(([k, n]) => [k, mal(k) ? `${n} (${tr("zusammen Stufe 2", "level 2 together")})` : n]);
+  return auswahl(opt, E.vorzugWahl[spezialistKey(i)], (v) => { E.vorzugWahl[spezialistKey(i)] = v; E.ersatz = {}; }, tr("Fertigkeit …", "Skill …"));
+}
+
+function naturWahl() { // der Modifikator zählt schon beim LP-Wurf; höchstens +3 (das hat „Wunderkind“ schon)
+  const voll = E.vorzuege.includes("wunderkind") ? E.vorzugWahl.wunderkind_attr : "";
+  return auswahl(attribute().map(([k, , n]) => [k, `${n} +1${k === voll ? tr(" (schon +3 – ohne Wirkung)", " (already +3 – no effect)") : ""}`]),
+    E.vorzugWahl.natur_attr, (v) => { E.vorzugWahl.natur_attr = v; }, tr("Modifikator …", "Modifier …"));
+}
+
 function schrittSchwerpunkt(b) {
   const zahl = (k) => E.schwerpunkte.filter((s) => s === k).length;
   return el("div", {},
@@ -270,10 +293,13 @@ function schrittSchwerpunkt(b) {
             el("button", { class: "mini", text: "+", title: tr("Stufe dazu", "Add a level"),
               onclick: () => { E.schwerpunkte.push(s.key); E.ersatz = {}; zeichnen(); } }),
             n ? el("button", { class: "mini leise", text: `− (${n})`, onclick: () => {
-              E.schwerpunkte.splice(E.schwerpunkte.lastIndexOf(s.key), 1); E.ersatz = {}; zeichnen(); } }) : null)),
+              E.schwerpunkte.splice(E.schwerpunkte.lastIndexOf(s.key), 1); E.ersatz = {};
+              if (s.key === "spezialist") delete E.vorzugWahl[spezialistKey(n - 1)];
+              zeichnen(); } }) : null)),
         s.stufen.map((t, i) => el("div", { class: "klein", text: `${tr("Stufe", "Level")} ${i + 1}: ${t}` })),
-        [...Array(n)].flatMap((_, stufe) => (s.fertigkeiten[Math.min(stufe + 1, s.fertigkeiten.length) - 1] || [])
-          .map((f, j) => bonusWahl(`sp_${s.key}_${stufe + 1}_${j}`, f, s.key === "spezialist"))));
+        n && s.key === "naturbelassen" ? naturWahl() : null,
+        [...Array(n)].flatMap((_, stufe) => (s.key === "spezialist" ? [spezialistWahl(stufe)]
+          : (s.fertigkeiten[Math.min(stufe + 1, s.fertigkeiten.length) - 1] || []).map((f, j) => bonusWahl(`sp_${s.key}_${stufe + 1}_${j}`, f)))));
     })));
 }
 
@@ -393,6 +419,7 @@ function fehlt(b) {
       return E.vorzuege.includes("wunderkind") && !E.vorzugWahl.wunderkind_attr ? tr("Bitte das Attribut für „Wunderkind“ wählen.", "Please choose the attribute for “Prodigy”.") : "";
     case "Schwerpunkt":
       if (E.schwerpunkte.length !== b.fokusSoll) return tr(`Bitte genau ${b.fokusSoll} Schwerpunkt-Stufe(n) wählen.`, `Please choose exactly ${b.fokusSoll} focus level(s).`);
+      if (E.schwerpunkte.includes("naturbelassen") && !E.vorzugWahl.natur_attr) return tr("Bitte das Attribut für „Naturbelassen“ wählen.", "Please choose the attribute for “All Natural”.");
       return b.offen.some((p) => p.wahl.startsWith("sp_")) ? tr("Bitte die Fertigkeit des Schwerpunkts wählen.", "Please choose the skill of your focus.") : "";
     case "Fertigkeiten": return b.offen.length || b.ueberlauf.length ? tr("Bitte die offenen Fertigkeiten auswählen.", "Please choose the open skills.") : "";
     case "Ausrüstung": return E.ausr === "paket" && !E.paket ? tr("Bitte ein Startpaket wählen.", "Please choose a starting package.") : "";
@@ -412,7 +439,7 @@ async function erstellen(b) {
   const daten = { name: E.name.trim(), ziele: E.ziele, hintergrund: E.hg, hintergrund_art: E.hgArt, methode: E.methode,
     grundwerte: b.grund, steigerungen: b.steig, wunderkind: E.vorzugWahl.wunderkind_attr || null, fertigkeiten: b.fert,
     vorzuege: E.vorzuege, schwerpunkte: E.schwerpunkte.map((key) => ({ key })),
-    spezialist: E.schwerpunkte.includes("spezialist") ? E.vorzugWahl.sp_spezialist_1_0 || "" : "",  // würfelt mit 3W6
+    spezialist: spezialistWahlen(), naturbelassen: E.vorzugWahl.natur_attr || null,
     ausruestung: E.ausr === "paket" ? { paket: E.paket } : { einkauf: E.einkauf, startteil: E.startteil || null },
     cyberware: cyberErlaubt() ? E.cyber : [] };
   const c = await api("POST", "/api/charaktere/erschaffen", daten);

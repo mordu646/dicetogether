@@ -2,6 +2,13 @@
 
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
+## Noch nicht veröffentlicht
+
+- Charaktererschaffung, „Naturbelassen“: Das Attribut wird gleich abgefragt. Wer Konstitution wählt, bekommt das +1
+  damit schon auf die Lebenspunkte zum Start.
+- Charaktererschaffung, „Spezialist“ mehrfach: Jede Wahl hat ihre eigene Fertigkeit, mit Bonusfertigkeit und 3W6. Zweimal
+  dieselbe Fertigkeit ist Stufe 2 (4W6).
+
 ## 0.7.0 – 15.12.2026: Würfelsystem neu, Schwerpunkte, Englisch
 
 **Ablauf einer Runde**

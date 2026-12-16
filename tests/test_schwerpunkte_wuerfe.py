@@ -249,6 +249,49 @@ def test_erschaffung_speichert_spezialist_und_wunderkind(app_bauen):
         assert all(s["wahl"] == "" for s in r.json()["schwerpunkte"])
 
 
+def test_erschaffung_spezialist_zweimal():
+    from dicetogether import erschaffung
+    from dicetogether.speicher import Ungueltig
+    from test_regelwerk import GANGER
+    daten = dict(GANGER, vorzuege=["treffsicher", "fokussiert"], schwerpunkte=[{"key": "spezialist"}] * 2)
+    bauen = lambda spezialist, **fert: erschaffung.bauen(
+        dict(daten, spezialist=spezialist, fertigkeiten={"schiessen": 1, "kontakte": 0, "ueberleben": 0, "bemerken": 0, **fert}),
+        erschaffung.neuer_stand())
+    zeilen = lambda c: [(s["wahl"], s["stufe"]) for s in c["schwerpunkte"]]
+    # zwei Fertigkeiten: zwei Zeilen auf Stufe 1 und zwei Bonusfertigkeiten
+    c = bauen(["schleichen", "reden"], schleichen=0, reden=0)
+    assert zeilen(c) == [("schleichen", 1), ("reden", 1)]
+    assert [regeln.probe_wuerfel(c, f)[0] for f in ("schleichen", "reden", "kontakte")] == [3, 3, 2]
+    # dieselbe noch einmal: Stufe 2 (4W6), aber keine zweite Bonusfertigkeit
+    for wahl in (["schleichen", "schleichen"], "schleichen"):  # der einzelne Name kommt von Seiten vor dem Update
+        c = bauen(wahl, schleichen=0)
+        assert zeilen(c) == [("schleichen", 2)] and regeln.probe_wuerfel(c, "schleichen")[0] == 4
+        with pytest.raises(Ungueltig, match="Zu viele Fertigkeiten"):
+            bauen(wahl, schleichen=0, reden=0)
+    with pytest.raises(Ungueltig, match="für jede Wahl"):
+        bauen(["schleichen"], schleichen=0)
+    with pytest.raises(Ungueltig, match="Nicht-Kampffertigkeit"):
+        bauen(["schleichen", "schiessen"], schleichen=0)
+    dreimal = dict(daten, vorzuege=["fokussiert"] * 2, schwerpunkte=[{"key": "spezialist"}] * 3,
+                   spezialist=["schleichen"] * 3, fertigkeiten={"schleichen": 0})
+    with pytest.raises(Ungueltig, match="nur bis Stufe 2"):
+        erschaffung.bauen(dreimal, erschaffung.neuer_stand())
+
+
+def test_erschaffung_naturbelassen_zaehlt_schon_beim_lp_wurf():
+    from dicetogether import erschaffung
+    from dicetogether.speicher import Ungueltig
+    from test_regelwerk import GANGER
+    from test_kampf import FesteWuerfel
+    daten = dict(GANGER, vorzuege=["treffsicher", "gebildet"], schwerpunkte=[{"key": "naturbelassen"}])
+    for falsch in (None, "", "glueck", ["kon"]):
+        with pytest.raises(Ungueltig, match="Attribut wählen"):
+            erschaffung.bauen(dict(daten, naturbelassen=falsch), erschaffung.neuer_stand())
+    c = erschaffung.bauen(dict(daten, naturbelassen="kon"), erschaffung.neuer_stand())
+    assert c["schwerpunkte"][0]["wahl"] == "KON" and regeln.bogen_hinweise(c) == []
+    assert erschaffung.lebenspunkte(c, rng=FesteWuerfel(4))["summe"] == 5  # KON 12 (+0) und +1 durch Naturbelassen
+
+
 def test_zaeh_auch_unter_englischem_namen():
     from dicetogether import inventar, pruefung
     c = figur(vorzuege=["Hard To Kill", "", ""])

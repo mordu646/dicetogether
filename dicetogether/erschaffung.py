@@ -9,6 +9,7 @@ Die einzelnen Fertigkeitswahlen setzt der Browser zusammen; hier wird nur geprü
 from __future__ import annotations
 
 import random
+from collections import Counter
 
 from . import inventar, regeln, regelwerk as rw
 from .speicher import Ungueltig, neuer_charakter
@@ -147,6 +148,20 @@ def _ausruestung(c: dict, daten: dict) -> dict:
     return c
 
 
+def _spezialist(wert, anzahl: int) -> dict[str | None, int]:
+    """Fertigkeit → Stufe aus den Wahlen für „Spezialist“: dieselbe Fertigkeit noch einmal = Stufe 2, eine andere = der
+    Schwerpunkt ein weiteres Mal. Ein einzelner Name (Seiten von vor dem Update) gilt für alle Wahlen; None = offen."""
+    wahlen = wert if isinstance(wert, list) else [wert] * anzahl
+    if not anzahl:
+        return {}
+    if len(wahlen) != anzahl:
+        raise Ungueltig("Spezialist: bitte für jede Wahl eine Fertigkeit angeben.")
+    stufen = Counter(regeln.fertigkeit_aus(str(w or "")) for w in wahlen)
+    if max(stufen.values()) > 2:
+        raise Ungueltig("Spezialist geht je Fertigkeit nur bis Stufe 2.")
+    return dict(stufen)
+
+
 def bauen(daten: dict, stand: dict) -> dict:
     """Bogen aus der Auswahl im Browser bauen und dabei gegen die Regeln und die gemerkten Würfe (`stand`) prüfen.
     Lebenspunkte würfelt danach der Aufrufer (lebenspunkte). Wirft Ungueltig mit verständlicher Meldung."""
@@ -193,6 +208,12 @@ def bauen(daten: dict, stand: dict) -> dict:
         sp = rw.SCHWERPUNKT_NACH_KEY[key]
         if n > len(sp["stufen"]) and not sp.get("mehrfach"):
             raise Ungueltig(f"{sp['name']} hat nur {len(sp['stufen'])} Stufe(n).")
+    spezialist = _spezialist(daten.get("spezialist"), stufen.get("spezialist", 0))
+    sp_wahl = {}  # Schwerpunkt → Spalte „Wahl“ im Bogen; steht schon vor dem LP-Wurf fest (KON)
+    if "naturbelassen" in stufen:
+        sp_wahl["naturbelassen"] = next((kurz for k, kurz, _ in regeln.ATTRIBUTE if k == daten.get("naturbelassen")), None)
+        if sp_wahl["naturbelassen"] is None:
+            raise Ungueltig("„Naturbelassen“: bitte das Attribut wählen, dessen Modifikator um 1 steigt.")
 
     fert_in = _dict(daten.get("fertigkeiten"), "Fertigkeiten")
     if set(fert_in) - set(regeln.FERTIGKEIT_NAMEN):
@@ -203,23 +224,25 @@ def bauen(daten: dict, stand: dict) -> dict:
             fertigkeiten[k] = _zahl(stufe, 0, 1, f"{regeln.FERTIGKEIT_NAMEN[k]} (zum Start höchstens Stufe 1)")
     punkte = sum(s + 1 for s in fertigkeiten.values() if s is not None)
     erlaubt = _fertigkeitspunkte(hg_art, stand, vorzuege, stufen)
+    erlaubt += max(len(spezialist) - 1, 0)  # jede weitere Spezialist-Fertigkeit ist wieder eine Bonusfertigkeit
     if punkte > erlaubt:
         raise Ungueltig(f"Zu viele Fertigkeiten: die Auswahl gibt {erlaubt} Punkte her, eingetragen sind {punkte}.")
+
+    if any(f in regeln.KAMPF_FERTIGKEITEN or fertigkeiten[f] is None for f in spezialist if f):
+        raise Ungueltig("Spezialist: bitte eine Nicht-Kampffertigkeit wählen, die die Figur auch hat.")
 
     c = neuer_charakter(str(daten.get("name") or "Neuer Charakter")[:80])
     c.update(
         attribute=attribute, fertigkeiten=fertigkeiten, hintergrund=hg["name"],
         vorzuege=[rw.VORZUG_NACH_KEY[v]["name"] for v in vorzuege] + [""] * (3 - len(vorzuege)),
-        schwerpunkte=[{"name": rw.SCHWERPUNKT_NACH_KEY[k]["name"], "stufe": min(n, 2)} for k, n in stufen.items()],
+        schwerpunkte=[{"name": rw.SCHWERPUNKT_NACH_KEY[k]["name"], "stufe": min(n, 2), "wahl": sp_wahl.get(k, "")}
+                      for k, n in stufen.items() if k != "spezialist"]
+        + [{"name": rw.SCHWERPUNKT_NACH_KEY["spezialist"]["name"], "stufe": n, "wahl": f or ""}
+           for f, n in spezialist.items()],
         auf_ziel="treffsicher" in vorzuege, ziele=str(daten.get("ziele") or "")[:2000],
         wunderkind=daten["wunderkind"] if "wunderkind" in vorzuege else "",
         aussenseiter=aus,
     )
-    spezialist = regeln.fertigkeit_aus(str(daten.get("spezialist") or "")) if "spezialist" in stufen else None
-    if spezialist in regeln.KAMPF_FERTIGKEITEN or (spezialist and fertigkeiten[spezialist] is None):
-        raise Ungueltig("Spezialist: bitte eine Nicht-Kampffertigkeit wählen, die die Figur auch hat.")
-    for s in regeln.schwerpunkt_zeilen(c, "spezialist") if spezialist else []:  # würfelt dann mit 3W6 bzw. 4W6
-        s["wahl"] = spezialist
     c["ruestung"] = inventar.ruestung_fuer(c)  # „Zäh“ gilt auch ohne gekaufte Rüstung
     c = _ausruestung(c, _dict(daten.get("ausruestung"), "Ausrüstung"))
     c = _extras(c, vorzuege, stufen)
