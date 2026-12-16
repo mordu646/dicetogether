@@ -171,7 +171,7 @@ all LAN devices come from there too – they could then fake their address and b
 
 ## Goals for version 1.0
 
-Current version: **0.7.0** ([changelog, in German](CHANGELOG.md)). By 1.0, Dicetogether should …
+Current version: **0.7.1** ([changelog, in German](CHANGELOG.md)). By 1.0, Dicetogether should …
 
 - 🌍 **also run in English** – a second interface language next to German.
 - 📱 **work well on tablets and phones** – sheets and dice on small screens, too.

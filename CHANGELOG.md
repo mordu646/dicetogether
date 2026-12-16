@@ -2,7 +2,7 @@
 
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
-## Noch nicht veröffentlicht
+## 0.7.1 – 16.12.2026: Korrekturen bei der Erschaffung
 
 - Charaktererschaffung, „Naturbelassen“: Das Attribut wird gleich abgefragt. Wer Konstitution wählt, bekommt das +1
   damit schon auf die Lebenspunkte zum Start.

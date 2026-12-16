@@ -167,7 +167,7 @@ auch alle LAN-Geräte von dort – sie könnten dann ihre Adresse fälschen und 
 
 ## Ziele für Version 1.0
 
-Aktuelle Version: **0.7.0** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
+Aktuelle Version: **0.7.1** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
 
 - 🌍 **auch auf Englisch** laufen – zweite Oberflächensprache neben Deutsch.
 - 📱 **auf Tablet und Handy** gut bedienbar sein – Bögen und Würfel auch auf kleinen Bildschirmen.
