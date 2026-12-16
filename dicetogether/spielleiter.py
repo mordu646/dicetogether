@@ -62,7 +62,10 @@ alles noch einmal. Trifft die Gruppe eine echte Weichenstellung (Verrat, Bündni
 angreift), notiere sie mit [ENTSCHEIDUNG …] samt ihren Folgen. Unter „## Gedächtnis“ steht, was davon gerade passt.
 - Gib allen Figuren Raum; wer länger nichts getan hat, wird angesprochen.
 - Die Welt ist hart: Fehlschläge haben Folgen, aber die Geschichte geht immer weiter.
-- Zeilen von „Tisch“ sind Hinweise der echten Spielleitung oder der Gruppe – befolge sie.
+- Zeilen von „Tisch“ sind Hinweise der echten Spielleitung oder der Gruppe – befolge sie stillschweigend.
+- Alles außer den Steuerzeilen wird der Gruppe vorgelesen: Beginne sofort mit der Szene. Schreib nie Kommentare, \
+Auswertungen oder Anmerkungen in Klammern an den Tisch, weder am Anfang noch am Ende. Widersprechen sich Angaben, \
+gilt das Neueste – ohne es zu erwähnen.
 
 Würfel:
 - Du würfelst nie selbst und erfindest keine Würfelergebnisse.
@@ -931,7 +934,7 @@ def nachrichten_bauen(kampagne: dict, offene: list[dict], charaktere: list[dict]
         elif e["rolle"] == "spielleitung":
             funde = "; ".join(f"{f['name']} – " + (f"genommen von {f['genommen']}" if f["genommen"] else "liegt noch da")
                               for f in e.get("funde", []))
-            chat.append({"role": "assistant", "content": e["text"] + (f"\n\n(Fundstücke: {funde})" if funde else "")})
+            chat.append({"role": "assistant", "content": anzeigetext(e["text"]) + (f"\n\n(Fundstücke: {funde})" if funde else "")})
         elif e.get("eingetragen") and chat[-1]["role"] == "assistant":  # gehört zur eigenen Antwort – so erkennt die
             chat[-1]["content"] += "\n\n" + zeile(e)                     # KI sie als erledigt und bucht nicht doppelt
         elif chat[-1]["role"] == "user":
@@ -964,6 +967,11 @@ HALBE_STEUERZEILE = re.compile(r"\n?[ \t>*_-]*\[[^\]\n]*$")  # beim Streaming: �
 # „## Kampf“, „##Kampf“ – aber nicht „#3“ oder ein Hashtag wie „#Widerstand“
 UEBERSCHRIFT = re.compile(r"^[ \t]*(?:#{1,6}[ \t]|#{2,6}(?=[^\W\d_])).*$", re.M)
 
+# Kommentare der KI an den Tisch („(Tisch, die Faktenliste …)“) und nachgeplapperte Notizen – immer am Zeilenanfang
+KOMMENTAR = re.compile(r"^[ \t>*_]*[(\[][ \t*_]*(?:Tisch[ \t*_]*[,:]|(?:Hinweis|Anmerkung)[ \t*_]*:|(?:Hinweis|Anmerkung|Notiz|Frage)[ \t]+(?:an|für)[ \t]+"
+                       r"(?:den[ \t]+Tisch|die[ \t]+Spielleitung)[ \t*_]*:|Am Tisch eingetragen\b)[ \t*_]*", re.I | re.M)
+HALBER_KOMMENTAR = re.compile(r"^[ \t>*_]*\([^)\n]{0,45}\Z", re.M)  # beim Streaming: könnte noch einer werden
+
 # Wörter, die Modelle gern statt unserer Fertigkeitsnamen benutzen
 FERTIGKEIT_SYNONYME = {
     "hacken": "programmieren", "hacking": "programmieren", "computer": "programmieren", "technik": "reparieren",
@@ -985,13 +993,34 @@ def ohne_denken(roh: str) -> str:
     return re.sub(r"<think>.*?(</think>|$)", "", roh, flags=re.S)
 
 
+def ohne_kommentare(text: str) -> tuple[str, str]:
+    """Kommentare an den Tisch herausnehmen – bis zu ihrer schließenden Klammer, höchstens bis zum Ende des Absatzes.
+    → (Rest, Inhalt des ersten Kommentars)"""
+    inhalt = ""
+    while m := KOMMENTAR.search(text):
+        absatz = text.find("\n\n", m.end())
+        absatz = innen = ende = len(text) if absatz < 0 else absatz
+        tiefe = 1
+        for i in range(m.end(), absatz):
+            tiefe += (text[i] in "([") - (text[i] in ")]")
+            if not tiefe:
+                innen, ende = i, i + 1
+                break
+        inhalt = inhalt or text[m.end():innen].strip()
+        text = text[:m.start()] + text[ende:].lstrip(" \t*_")
+    return text, inhalt
+
+
 def anzeigetext(roh: str, streaming: bool = False) -> str:
-    """Erzähltext ohne Steuerzeilen, Würfel-Echo und Markdown-Sternchen – die einzige Stelle, die das Format kennt.
-    Beim Streaming fällt außerdem eine halb geschriebene „[…“-Zeile am Ende weg."""
+    """Erzähltext ohne Steuerzeilen, Würfel-Echo, Kommentare an den Tisch und Markdown-Sternchen – die einzige Stelle,
+    die das Format kennt. Beim Streaming fällt außerdem weg, was am Ende erst halb geschrieben ist („[…“, „(Tis…“)."""
     text = ohne_denken(roh)
     text = UEBERSCHRIFT.sub("", WURFZEILE.sub("", STEUERZEILE.sub("", text)))
     if streaming:
-        text = HALBE_STEUERZEILE.sub("", text)
+        text = HALBER_KOMMENTAR.sub("", HALBE_STEUERZEILE.sub("", text))
+    text, kommentar = ohne_kommentare(text)
+    if not streaming and not text.strip():
+        text = kommentar  # die ganze Antwort steckte in der Klammer: lieber zeigen als eine leere Antwort
     text = re.sub(r"\*\*?", "", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 

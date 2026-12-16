@@ -7,6 +7,8 @@ Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „
 - Neues Abenteuer: Die Hitze steht sofort wieder auf 0, nicht erst nach dem Neuladen der Seite.
 - Proben: In längeren Szenen prüfte die KI manchmal die Tat von vorhin statt der neuen. Sie bekommt die neuen Taten jetzt
   ausdrücklich genannt.
+- Erzählung: Kommentare der KI an den Tisch („(Tisch, die Faktenliste …)“) fallen weg. Sie werden weder angezeigt noch
+  vorgelesen.
 
 ## 0.7.1 – 16.12.2026: Korrekturen bei der Erschaffung
 
