@@ -194,9 +194,12 @@ function tabUebersicht() {
     ),
     el("div", {},
       kasten("Vorzüge", [0, 1, 2].map((i) => el("div", {}, eingabe(`vorzuege.${i}`, "text", { platzhalter: `${i + 1}. Vorzug` }),
-        el("div", { class: "beschreibung", "data-beschreibung": `vorzug.${i}` })))),
+        el("div", { class: "beschreibung", "data-beschreibung": `vorzug.${i}` }))),
+        el("div", { "data-wunderkind": "" }, feld("Wunderkind: das 18er-Attribut (+3)", "wunderkind", "select",
+          { optionen: [["", "–"], ...r.attribute.filter(([k]) => k !== "kon").map(([k, , name]) => [k, name])] }))),
       kasten("Schwerpunkte", liste("schwerpunkte", [
-        { feld: "name", titel: "Name" }, { feld: "stufe", titel: "St.", art: "number", min: 1, max: 2, klasse: "schmal" }]),
+        { feld: "name", titel: "Name" }, { feld: "stufe", titel: "St.", art: "number", min: 1, max: 2, klasse: "schmal" },
+        { feld: "wahl", titel: "Wahl", klasse: "mittel", platzhalter: "Fertigkeit/Attribut" }]),
         el("div", { class: "beschreibung", "data-beschreibung": "schwerpunkte" })),
     ),
   );
@@ -207,7 +210,6 @@ function tabFertigkeiten() {
     el("div", { class: "fertigkeiten" },
       zustand.regeln.fertigkeiten.map(([k, name]) => el("div", { class: "fertigkeit" },
         feld(name, `fertigkeiten.${k}`, "select", { optionen: STUFEN, leerIstNull: true }),
-        darf(aktuell()) ? el("button", { class: "mini", title: `${name}-Probe würfeln`, text: "🎲", onclick: () => probeWuerfeln(k) }) : null,
         steigernKnopf("fertigkeit", k),
         el("div", { class: "beschreibung", text: zustand.regeln.fertigkeit_text?.[k] || "" })))));
 }
@@ -243,26 +245,28 @@ function stufeZeigen(c) {
       e.replaceChildren(...c.schwerpunkte.filter((s) => s.name).map((s) => {
         const t = finden(r.schwerpunkte, s.name);
         return el("p", {}, el("b", { text: `${s.name}: ` }), t ? t[1].slice(0, s.stufe).map((x, i) => `Stufe ${i + 1}: ${x}`).join(" ") : "eigener Schwerpunkt");
-      }));
+      }), ...c.werte.bogen_hinweise.map((h) => el("p", { class: "warnung", text: `⚠ ${h}` })));
     } else {
       const t = finden(r.vorzuege, c.vorzuege[Number(was.split(".")[1])]);
       e.textContent = t ? t[1] : "";
     }
   });
+  const wk = $("#bogen [data-wunderkind]");
+  if (wk) wk.hidden = !c.werte.wunderkind_vorzug && !c.wunderkind;
   const ep = $("#bogen [data-ep-kasten]");
   if (!ep) return;
   const ziel = c.werte.ep_naechste_stufe, bereit = ziel != null && c.ep >= ziel;
   const letzte = sitzungStand.letzte?.ep?.find((x) => x.charakter_id === c.id);
   const balken = el("div", { class: "ep-balken" }, el("i"));
   balken.firstChild.style.width = `${ziel ? Math.min(100, (c.ep / ziel) * 100) : 100}%`;
-  ep.replaceChildren(
+  ep.replaceChildren(...[  // ohne filter schriebe replaceChildren „null“ als Text hinein
     el("div", { class: "ep-zahl" }, el("b", { text: `${c.ep} EP` }), el("span", { text: ziel != null ? ` / ${ziel} für Stufe ${c.stufe + 1}` : " – Höchststufe" })),
     balken,
     letzte ? el("div", { class: "klein ep-zuletzt", text: `Zuletzt: +${letzte.ep} EP in Sitzung ${sitzungStand.letzte.nr}${letzte.grund ? ` – ${letzte.grund}` : ""}` }) : null,
     c.fertigkeitspunkte ? el("div", { class: "klein", text: `📈 ${c.fertigkeitspunkte} Fertigkeitspunkte offen – im Reiter „Fertigkeiten“ oder mit ＋ an den Attributen verteilen.` }) : null,
     bereit && darf(c) ? el("button", { class: "knopf aufstieg", type: "button", text: `⬆ Stufe ${c.stufe + 1} aufsteigen`,
       onclick: (ev) => { ev.currentTarget.disabled = true; api("POST", `/api/charaktere/${c.id}/aufstieg`).then((x) => melden(x.text)).catch(fehlerMelden); } })
-      : el("div", { class: "klein", text: ziel != null ? `Noch ${Math.max(0, ziel - c.ep)} EP bis zum Aufstieg.` : "" }));
+      : el("div", { class: "klein", text: ziel != null ? `Noch ${Math.max(0, ziel - c.ep)} EP bis zum Aufstieg.` : "" })].filter(Boolean));
 }
 
 function tabKampf() {
@@ -489,63 +493,36 @@ const eigeneAuswahl = () => (darf(aktuell()) ? zustand.auswahl : null);  // die 
 const wuerfeln = (daten) => api("POST", "/api/wuerfe", daten).catch(fehlerMelden);
 const zahlOderNull = (id) => $(id).value || null;
 
-function probeWuerfeln(fertigkeit) {
-  // Attribut leer = der Server nimmt das naheliegende der Fertigkeit
-  wuerfeln({ art: "probe", charakter_id: zustand.auswahl, fertigkeit, attribut: $("#w-attribut").value,
-    bonus: Number($("#w-bonus").value || 0), ziel: zahlOderNull("#w-ziel") });
-}
-
 function angriffWuerfeln(waffe) {
-  wuerfeln({ art: "angriff", charakter_id: zustand.auswahl, waffe, bonus: Number($("#w-bonus").value || 0),
+  wuerfeln({ art: "angriff", charakter_id: zustand.auswahl, waffe,
     ziel: zahlOderNull("#w-rk"), ziel_gegner: $("#w-ziel-gegner").value || null });
 }
 
-// Die Würfelbox wird einmal gebaut; bei Änderungen am Charakter wird nur der Teil mit Name,
-// Rettungswürfen und Waffen neu gefüllt – Bonus, Schwierigkeit, RK usw. bleiben stehen
+// Die Würfelbox wird je Rolle einmal gebaut; bei Änderungen am Charakter werden nur Name und Waffen neu gefüllt –
+// Ziel und RK bleiben stehen. Proben würfeln Spieler nicht von sich aus: Die verlangten stehen darüber (proben.js).
 function wurfboxBauen() {
-  const r = zustand.regeln;
-  const optionen = (liste) => liste.map(([w, t]) => el("option", { value: w, text: t }));
-  $("#wurfbox").replaceChildren(
+  $("#wurfbox").dataset.rolle = istSl() ? "sl" : "spieler";
+  $("#wurfbox").replaceChildren(...(istSl() ? wurfboxLeitung() : [
+    el("p", { class: "klein", text: "Schreib, was deine Figur tut. Braucht es eine Probe, erscheint hier der Knopf dafür." }),
     el("div", { id: "w-mit-charakter" },
-      el("p", { class: "fuer", id: "w-fuer" }),
-      el("div", { class: "paar" },
-        el("label", { class: "feld" }, el("span", { text: "Bonus/Malus" }), el("input", { id: "w-bonus", type: "number", value: 0, min: -20, max: 20 })),
-        el("label", { class: "feld" }, el("span", { text: "Schwierigkeit" }), el("select", { id: "w-ziel" },
-          optionen([["", "–"], ["6", "6 leicht"], ["8", "8 normal"], ["10", "10 schwer"], ["12", "12 sehr schwer"], ["14", "14 fast unmöglich"]])))),
-      el("h3", { text: "Fertigkeitsprobe (2W6)" }),
-      el("div", { class: "paar" },
-        el("select", { id: "w-fertigkeit", "aria-label": "Fertigkeit" }, optionen(r.fertigkeiten)),
-        el("select", { id: "w-attribut", "aria-label": "Attribut" }, optionen([["", "Attr.: auto"], ...r.attribute]))),
-      el("button", { class: "knopf voll", text: "Probe würfeln", onclick: () => probeWuerfeln($("#w-fertigkeit").value) }),
-      el("h3", { text: "Rettungswurf (W20)" }),
-      el("div", { class: "rettung", id: "w-rettung" }),
-      el("h3", { text: "Angriff (W20)" }),
+      el("h3", {}, "Angriff (W20) ", el("span", { class: "klein", id: "w-fuer" })),
       el("label", { class: "feld" }, el("span", { text: "Ziel" }), el("select", { id: "w-ziel-gegner", onchange: zielAuswahlAktualisieren })),
       el("label", { class: "feld" }, el("span", { text: "RK des Ziels (optional)" }), el("input", { id: "w-rk", type: "number", min: 0, max: 40 })),
-      el("div", { class: "rettung", id: "w-waffen" })),
-    el("h3", { text: "Freier Wurf" }),
-    el("form", { class: "frei", onsubmit: (e) => {
-      e.preventDefault();
-      wuerfeln({ art: "frei", formel: $("#w-formel").value, titel: $("#w-titel").value, charakter_id: eigeneAuswahl() });
-    } },
-    el("input", { id: "w-formel", value: "2W6", maxlength: 12, "aria-label": "Würfelformel", placeholder: "z. B. 3W6+2" }),
-    el("input", { id: "w-titel", maxlength: 60, placeholder: "wofür? (optional)", "aria-label": "Wofür" }),
-    el("button", { type: "submit", text: "Würfeln" }),
-    el("div", { class: "schnell" }, ["W4", "W6", "2W6", "W8", "W10", "W12", "W20"].map((f) => el("button", {
-      type: "button", class: "mini", text: f, onclick: () => wuerfeln({ art: "frei", formel: f, charakter_id: eigeneAuswahl() }),
-    })))),
-  );
+      el("div", { class: "waffen-knoepfe", id: "w-waffen" }))]));
 }
 
 function wurfboxAktualisieren() {
+  if (!zustand.ich) return;
+  if ($("#wurfbox").dataset.rolle !== (istSl() ? "sl" : "spieler")) {
+    wurfboxBauen();
+    if (istSl()) verlangenFigurenAktualisieren();
+    else zielAuswahlAktualisieren();
+  }
+  if (istSl()) return;
   const c = darf(aktuell()) ? aktuell() : null;
   $("#w-mit-charakter").hidden = !c;
   if (!c) return;
   $("#w-fuer").textContent = `für ${c.name || "Ohne Namen"}`;
-  $("#w-rettung").replaceChildren(...zustand.regeln.rettungswuerfe.map(([k, n]) => el("button", {
-    class: "mini", text: `${n} ${c.werte.rettung[k]}+`,
-    onclick: () => wuerfeln({ art: "rettung", charakter_id: c.id, rettung: k, bonus: Number($("#w-bonus").value || 0) }),
-  })));
   const sperre = handelnSperre(c);  // Hauptaktion, Gegnerzug, 0 LP (figur.js) – der Server prüft dasselbe
   $("#w-waffen").replaceChildren(...c.waffen.flatMap((w, i) => (w.name
     ? [el("button", { class: "mini", text: `🎯 ${w.name} ${zeichen(c.werte.waffen_angriff[i])}`, disabled: Boolean(sperre),
@@ -579,6 +556,7 @@ function protokollEintragen(w) {
 
 function nachricht(n) {
   tischNachricht(n);
+  probenNachricht(n); // verlangte Proben und Zustände – vor der Erzählung, die sie mitzeichnet (proben.js)
   erzaehlungNachricht(n); // Erzählung mit KI-Spielleitung (erzaehlung.js)
   kampfNachricht(n); // Kampf-Tracker (kampf.js)
   galerieNachricht(n); // Galerie (galerie.js)
@@ -597,6 +575,11 @@ function tischNachricht(n) {
     $("#ich-name").textContent = n.ich.name;
     $("#ich-rolle").textContent = istSl() ? "· 🎬 Spielleitung" : "· 🎲 Spieler";
     $("#rolle-waehlen").hidden = !n.ich.sl_konto;
+    if (n.ich.sprache) spracheSetzen(n.ich.sprache);
+    else if (!$("#dlg-sprache")?.open) spracheFragen(); // Konto ohne Sprache (vor der Sprachwahl angemeldet)
+    spracheAnzeigen();
+    if (n.ich.neues === $("#dlg-neues").dataset.stand) neuesZeigen();
+    else if (n.ich.neues) melden("Dicetogether wurde aktualisiert – bitte die Seite neu laden.");  // Tab von vor dem Update
     if (!istSl() && !$("#wiki").hidden) ansichtWechseln("bogen"); // das Wiki ist nur für die Spielleitung
     zustand.charaktere = new Map(n.charaktere.map((c) => [c.id, c]));
     $("#szene").titel.value = n.szene.titel;
@@ -660,7 +643,43 @@ async function kontenLaden() {
   }));
 }
 
+// Sprache: bisher sind nur Anmeldung und Charaktererstellung übersetzt – hier die Teile des Tisches, die dazu gehören
+function spracheAnzeigen() {
+  $("#sprache-knopf").textContent = SPRACHE === "en" ? "🌐 EN" : "🌐 DE";
+  $("#neu").textContent = tr("+ Neuer Charakter (geführt)", "+ New character (guided)");
+}
+
+function spracheFragen() {
+  let d = $("#dlg-sprache");
+  if (!d) {
+    d = el("dialog", { id: "dlg-sprache" });
+    // ✕ ohne Wahl: die angezeigte Sprache gilt – sonst fragte der Tisch bei jedem Neuverbinden wieder
+    d.addEventListener("close", () => { if (!zustand.ich.sprache) spracheSpeichern(SPRACHE).then(() => { zustand.ich.sprache = SPRACHE; }).catch(fehlerMelden); });
+    document.body.append(d);
+  }
+  d.replaceChildren(el("h2", {}, "Sprache · Language ", el("button", { class: "mini leise", text: "✕", onclick: () => d.close() })),
+    spracheWahl((s) => {
+      const vorher = zustand.ich.sprache;
+      zustand.ich.sprache = s;  // sofort: sonst speichert „close“ (Escape) die alte Sprache hinterher
+      spracheSpeichern(s).then(() => { spracheAnzeigen(); d.close(); })
+        .catch((e) => { zustand.ich.sprache = vorher; fehlerMelden(e); });
+    }));
+  d.showModal();
+}
+
+// „Was ist neu“ (#dlg-neues): einmal von selbst nach einer Neuerung, sonst über 📣. Schließen = gelesen.
+function neuesZeigen() {
+  const anderes = document.querySelector("dialog[open]:not(#dlg-neues)");
+  if (anderes) anderes.addEventListener("close", neuesZeigen, { once: true });  // eins nach dem anderen
+  else if (!$("#dlg-neues").open) $("#dlg-neues").showModal();
+}
+
 function kontenEinrichten() {
+  $("#neues-knopf").addEventListener("click", neuesZeigen);
+  $("#dlg-neues").addEventListener("close", () => {
+    if (zustand.ich.neues === $("#dlg-neues").dataset.stand) api("PUT", "/api/ich/neues").then(() => { zustand.ich.neues = null; }).catch(fehlerMelden);
+  });
+  $("#sprache-knopf").addEventListener("click", spracheFragen);
   document.querySelectorAll("dialog [data-schliessen]").forEach((b) => b.addEventListener("click", () => b.closest("dialog").close()));
   $("#spieler-knopf").addEventListener("click", () => { kontenLaden().catch(fehlerMelden); $("#dlg-spieler").showModal(); });
   $("#passwort-knopf").addEventListener("click", () => $("#dlg-passwort").showModal());
@@ -728,7 +747,6 @@ async function start() {
   $("#rolle-waehlen").addEventListener("click", () => { sessionStorage.removeItem(MODUS); location.reload(); });
   zustand.regeln = regeln;
   zustand.auswahl = localStorage.getItem("dicetogether-auswahl") || null;
-  wurfboxBauen();
   kampfBauen();
   protokollKlappeEinrichten();  // figur.js
   kontenEinrichten();

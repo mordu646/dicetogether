@@ -35,11 +35,12 @@ from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from . import erschaffung, gedaechtnis as gedaechtnis_mod, inventar, pdf, regeln, regelwerk
-from . import module as zusatz, pruefung
+from . import englisch, module as zusatz, pruefung
 from .datenbank import Datenbank, alte_datei_umziehen
 from .kampf import MAX_GEGNER, Kampf, kampf_text, namensschluessel
 from .konten import SITZUNG_TAGE, Konten
-from .spielleiter import Beschaeftigt, Kampagne, Ollama, Spielleiter, Sprachmodell, figur_finden, ohne_denken
+from .spielleiter import Beschaeftigt, Kampagne, Ollama, Spielleiter, Sprachmodell, figur_finden, ist_erzaehlung, ohne_denken
+from .spielleiter import probe_bauen, probe_offen
 from .spielleiter import zeile as sl_zeile
 from .speicher import FREITEXTE, NichtGefunden, Speicher, Text, Ungueltig, json_laden, json_schreiben
 from .bilder import STIL, ComfyUI, Szenenbilder
@@ -203,7 +204,8 @@ def konto(request: HTTPConnection) -> dict:
 
 # Nach der Erschaffung nur über Stufenaufstieg/Fertigkeitspunkte änderbar – Spieler nie direkt im Bogen (die
 # Spielleitung darf berichtigen)
-GESPERRT = {"attribute", "fertigkeiten", "stufe", "lp.max", "fertigkeitspunkte", "attribut_steigerungen", "aussenseiter"}
+GESPERRT = {"attribute", "fertigkeiten", "stufe", "lp.max", "fertigkeitspunkte", "attribut_steigerungen", "aussenseiter",
+            "szene_genutzt"}
 
 
 def ist_sl(request: HTTPConnection) -> bool:
@@ -281,7 +283,11 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                               kampf_befehle=lambda befehle: kampf_befehle(befehle),
                               vorleser=vorleser, szene_wechseln=lambda titel, untertitel: szene_wechseln(titel, untertitel),
                               inventar_befehle=lambda befehle: inventar_befehle(befehle),
-                              beim_start=lambda: runde_neu(), freigabe=lambda: einstellungen["freigabe"])
+                              beim_start=lambda: runde_neu(), freigabe=lambda: einstellungen["freigabe"],
+                              kampf_lage=lambda: kampf_text(kampf.stand()),
+                              spielerfigur=lambda c: spieler_wuerfelt(c),
+                              wurf_melden=lambda wurf: wurf_veroeffentlichen(wurf), wartet=lambda: wuerfe_stehen_aus(),
+                              nach_lauf=lambda: im_hintergrund(wuerfe_pruefen()))
     if comfy is None and os.environ.get("DICETOGETHER_COMFYUI"):
         comfy = ComfyUI(os.environ["DICETOGETHER_COMFYUI"], os.environ.get("DICETOGETHER_FLUX", "flux1-dev-fp8.safetensors"))
     szenenbilder = Szenenbilder(daten / "bilder", comfy, llm, verteiler.senden,
@@ -293,14 +299,28 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         szene = speicher.szene_setzen(titel, untertitel)
         await verteiler.senden({"typ": "szene", "szene": szene})
         if szene["titel"] != alt:  # nur ein echter Wechsel (kein korrigierter Untertitel, keine wiederholte Zeile)
-            await wirkungen_ablaufen("szene")  # Drogen & Co. „für eine Szene“ klingen ab
+            await neue_szene()
         if einstellungen["bilder"]:
             szenenbild(szene)
         return szene
 
+    async def neue_szene() -> None:
+        """Was „für eine Szene“ gilt, ist vorbei: Drogen & Co., Einmal-pro-Szene-Fähigkeiten, Zustände der Nebenfiguren."""
+        await wirkungen_ablaufen("szene")
+        kampagne.status_behalten([c["name"] for c in speicher.liste()])
+        await status_senden()
+
+    async def status_senden() -> None:
+        await verteiler.senden({"typ": "status", "status": kampagne.status_liste()})
+
+    def spieler_wuerfelt(c: dict) -> bool:
+        """Würfelt ein Mensch für diese Figur? Nicht bei Figuren ohne Spieler und denen der Spielleitung – außer sie
+        spielt sie gerade im eigenen Spieler-Tab."""
+        return (konten.holen(c["besitzer"]) or {}).get("rolle") == "spieler" or c["besitzer"] in wer_da_ist()
+
     def szenenbild(szene: dict) -> None:
         """Bild zur Szene anstoßen – mit den letzten Antworten der Spielleitung als Beschreibung."""
-        texte = [n["text"] for n in kampagne.offene() if n["rolle"] == "spielleitung"][-2:]
+        texte = [n["text"] for n in kampagne.offene() if ist_erzaehlung(n)][-2:]
         szenenbilder.anstossen(szene, "\n\n".join(texte))
 
     def einstellungen_oeffentlich() -> dict:
@@ -311,27 +331,55 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                 "diktat_verfuegbar": diktat.verfuegbar}
 
     # ---------------------------------------------------------------- Gruppenrunde
-    def runde_stand() -> dict:
-        return runde.stand(Runde.dabei(verteiler.verbindungen.values(), speicher.liste()), einstellungen["runde"])
+    def wer_da_ist() -> dict[str, str]:
+        """Verbundene Spieler mit Figur: Kennung → Name."""
+        return Runde.dabei(verteiler.verbindungen.values(), speicher.liste())
 
-    async def ki_erzaehlen(neu: bool = False, warteschlange: bool = False) -> None:
+    def runde_stand() -> dict:
+        return runde.stand(wer_da_ist(), einstellungen["runde"])
+
+    def wuerfe_stehen_aus() -> bool:
+        """Muss noch jemand würfeln, der auch da ist? Auf Proben von Abwesenden wartet die Runde nicht."""
+        da = wer_da_ist()
+        return any((c := speicher.holen(p["charakter_id"])) and c["besitzer"] in da for p in kampagne.proben_offen())
+
+    async def nach_den_wuerfen() -> None:
+        """Nur unter zug_sperre: Sind alle verlangten Proben gewürfelt, erzählt die KI von selbst weiter – auch, wenn nur
+        die Spielleitung etwas verlangt hatte und inzwischen jemand eine Antwort wollte."""
+        if spielleiter.beschaeftigt or wuerfe_stehen_aus():
+            return
+        # ohne einen einzigen Wurf nicht: Ist niemand zum Würfeln da, erzählte die KI sonst endlos weiter
+        if spielleiter.vorgemerkt or kampagne.ki_wartet() and any(p.get("erledigt") for p in kampagne.proben()):
+            await weiter_erzaehlen()
+
+    async def wuerfe_pruefen() -> None:
+        async with zug_sperre:
+            await nach_den_wuerfen()
+
+    async def weiter_erzaehlen() -> None:
+        """Nur unter zug_sperre: Haben alle ihren Kampfzug beendet, sind die Gegner dran – sonst erzählt die KI."""
+        stand = kampf.stand()
+        fertig = einstellungen["runde"] and runde.alle_fertig(wer_da_ist())
+        if fertig and stand["aktiv"] and stand["am_zug"] == "gruppe":
+            await gegner_zug()
+        else:  # ohne Kampf, oder die Gegner sind (noch) am Zug
+            await ki_erzaehlen()
+
+    async def ki_erzaehlen(neu: bool = False, warteschlange: bool = False, ohne_pruefung: bool = False) -> None:
         """KI erzählen lassen – nach einer beendeten Sitzung kommt vorher der Rückblick (nicht bei „neu erzählen“:
         der würde sonst zur letzten Antwort und es gäbe nichts mehr neu zu schreiben)."""
         if not neu and not spielleiter.beschaeftigt:
             await sitzung_beginnen()
-        spielleiter.antworten(neu=neu, warteschlange=warteschlange)
+        spielleiter.antworten(neu=neu, warteschlange=warteschlange, ohne_pruefung=ohne_pruefung)
 
     async def runde_pruefen() -> None:
         """Stand an alle; sind alle fertig (z. B. auch, weil der Letzte gegangen ist), erzählt die KI weiter."""
-        dabei = Runde.dabei(verteiler.verbindungen.values(), speicher.liste())
+        dabei = wer_da_ist()
         await verteiler.senden({"typ": "runde", "runde": runde.stand(dabei, einstellungen["runde"])})
         async with zug_sperre:  # zwei fast gleichzeitige „fertig“ dürfen die KI nicht zweimal anstoßen
-            if einstellungen["runde"] and runde.alle_fertig(dabei) and kampagne.begonnen() and not spielleiter.beschaeftigt:
-                stand = kampf.stand()
-                if stand["aktiv"] and stand["am_zug"] == "gruppe":  # alle haben ihren Kampfzug beendet → die Gegner
-                    await gegner_zug()
-                else:  # ohne Kampf, oder die Gegner sind (noch) am Zug: die KI erzählt
-                    await ki_erzaehlen()
+            if (einstellungen["runde"] and runde.alle_fertig(dabei) and kampagne.begonnen()
+                    and not spielleiter.beschaeftigt and not wuerfe_stehen_aus()):
+                await weiter_erzaehlen()
 
     zug_sperre = asyncio.Lock()
 
@@ -347,6 +395,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     async def runde_nach_trennen() -> None:
         await asyncio.sleep(trennen_pause)  # kommt er gleich wieder, zählt er weiter mit
         await runde_pruefen()
+        await wuerfe_pruefen()  # vielleicht fehlte nur noch sein Wurf
 
     async def runde_neu() -> None:
         runde.zuruecksetzen()
@@ -380,6 +429,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                 "szenenbild": szenenbilder.aktuell, "szenenbild_laeuft": szenenbilder.laeuft,
                 "kampagne_name": kampagne.kennung[1],
                 "spielleitung": {"status": spielleiter.status, "modell": llm.name}, "runde": runde_stand(),
+                "proben": kampagne.proben(), "status": kampagne.status_liste(),
                 "sitzung": kampagne.sitzung_stand(), "zusatz": zusatz_stand(),
                 "entwurf": spielleiter.entwurf if k["rolle"] == "sl" else None,
                 "gedaechtnis": kampagne.gedaechtnis_liste() if k["rolle"] == "sl" else None,
@@ -436,12 +486,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         pdfs.vormerken(c)
         await verteiler.senden({"typ": "charakter", "charakter": mit_werten(c)})
 
-    async def wurf_veroeffentlichen(wurf: dict, weiter: bool = False) -> None:
-        """Ins Protokoll, an alle, in die Erzählung (dort ggf. Probe abhaken und weitererzählen)."""
+    async def wurf_veroeffentlichen(wurf: dict) -> None:
+        """Ins Protokoll, an alle und in die Erzählung."""
         speicher.wurf_merken(wurf)
         await verteiler.senden({"typ": "wurf", "wurf": wurf})
         try:  # der Wurf ist gespeichert – ein Fehler hier darf nicht zum erneuten Würfeln verleiten
-            await spielleiter.wurf_eingegangen(wurf, weiter=weiter)
+            await spielleiter.wurf_eingegangen(wurf)
         except Exception:
             log.exception("Wurf konnte nicht in die Erzählung übernommen werden")
 
@@ -457,7 +507,10 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
     async def kampf_beginnen() -> None:
         gegnerzug_angefragt["runde"] = None  # gehört zu einem früheren Kampf
-        for wurf in kampf.beginnen(speicher.liste()):
+        alle = speicher.liste()
+        # Figuren abwesender Spieler zählen nicht mit (Wachsam, GES); die der Spielleitung schon
+        da = {k["id"] for k in verteiler.verbindungen.values()} | {k["id"] for k in konten.liste() if k["rolle"] == "sl"}
+        for wurf in kampf.beginnen([c for c in alle if c["besitzer"] in da] or alle):
             await wurf_veroeffentlichen(wurf)
         await kampf_senden()
         await runde_neu()  # „Zug beenden“ von vor dem Kampf zählt nicht als Kampfzug
@@ -483,6 +536,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         texte = []
         for c in speicher.liste():
             felder, zeilen, schaden = inventar.wirkungen_ticken(c, art)
+            if art == "szene" and c["szene_genutzt"]:
+                felder["szene_genutzt"] = []
             if felder:
                 try:
                     c = speicher.aendern_mehrere(c["id"], felder)
@@ -706,6 +761,18 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         await verteiler.trennen(k["id"])
         return sitzung_setzen(request, Response(status_code=204), k["id"])
 
+    @nur_angemeldet
+    async def api_ich_sprache(request: Request):
+        """Eigene Sprache der Oberfläche: {sprache: "de" | "en"}."""
+        k = konten.sprache_setzen(konto(request)["id"], (await json_body(request)).get("sprache"))
+        return JSONResponse({"sprache": k["sprache"]})
+
+    @nur_angemeldet
+    async def api_ich_neues(request: Request):
+        """„Was ist neu“ gelesen – erscheint bei diesem Konto erst mit den nächsten Neuerungen wieder von selbst."""
+        konten.neues_gelesen(konto(request)["id"])
+        return Response(status_code=204)
+
     # ---------------------------------------------------------------- Konten (Spielleitung)
     @nur_sl
     async def api_konten(request: Request):
@@ -758,6 +825,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
     async def api_regeln(_):
         return JSONResponse({"attribute": regeln.ATTRIBUTE, "fertigkeiten": regeln.FERTIGKEITEN,
+                             "schwierigkeiten": regeln.SCHWIERIGKEITEN,
                              "rettungswuerfe": [(k, n) for k, n, _ in regeln.RETTUNGSWUERFE],
                              "kampf_fertigkeiten": regeln.KAMPF_FERTIGKEITEN, "freitexte": FREITEXTE,
                              "fertigkeit_text": regeln.FERTIGKEIT_TEXT,
@@ -821,9 +889,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
     # ---------------------------------------------------------------- Regelwerk & Charaktererstellung
     @nur_angemeldet
-    async def api_regelwerk(_):
-        """Katalog für Erstellung und Bogen."""
-        return JSONResponse(regelwerk.katalog_json(), headers={"Cache-Control": "no-store"})
+    async def api_regelwerk(request: Request):
+        """Katalog für Erstellung und Bogen (?sprache=en: englisch, bisher nur für die Charaktererstellung)."""
+        kat = regelwerk.katalog_json()
+        if request.query_params.get("sprache") == "en":
+            kat = englisch.katalog(kat)
+        return JSONResponse(kat, headers={"Cache-Control": "no-store"})
 
     @nur_angemeldet
     async def api_regelwerk_pdf(_):
@@ -905,45 +976,121 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     # ---------------------------------------------------------------- Würfel & Szene
     @nur_angemeldet
     async def api_wurf(request: Request):
+        """Würfe, die niemand verlangen muss: {"art": "angriff", "charakter_id", "waffe", "ziel_gegner" oder "ziel"} für
+        Spieler, {"art": "frei", "formel", "titel"} nur für die Spielleitung. Proben: api_probe."""
         body = await json_body(request)
-        cid = body.get("charakter_id")
-        c = figur_handeln(request, cid) if cid else None
+        art = body.get("art")
+        if art == "frei" and ist_sl(request):  # bleibt im Würfelprotokoll – mit der Erzählung hat er nichts zu tun
+            try:
+                wurf = regeln.wurf_frei(str(body.get("formel", "")), str(body.get("titel", "")))
+            except ValueError as e:
+                return fehler(str(e))
+            await protokoll_wurf(wurf)
+            return JSONResponse(wurf, 201)
+        if art != "angriff":
+            return fehler("Gewürfelt wird, was die Spielleitung verlangt – schreib einfach, was deine Figur tut.", 403)
+        c = figur_handeln(request, body.get("charakter_id"))
         gegner = None
         try:
-            art = body.get("art")
-            bonus = int(body.get("bonus") or 0)
             ziel = body.get("ziel")
             ziel = int(ziel) if ziel not in (None, "") else None
-            if not -20 <= bonus <= 20 or (ziel is not None and not 0 <= ziel <= 40):
-                raise ValueError("Bonus oder Zielwert außerhalb des Bereichs.")
-            if art == "frei":
-                wurf = regeln.wurf_frei(str(body.get("formel", "")), str(body.get("titel", "")), c)
-            elif c is None:
-                raise ValueError("Für diesen Wurf bitte einen Charakter wählen.")
-            elif art == "probe":
-                wurf = regeln.wurf_probe(c, str(body.get("attribut") or ""), str(body.get("fertigkeit")), bonus, ziel)
-            elif art == "angriff":
-                gegner = kampf.gegner(str(body["ziel_gegner"])) if body.get("ziel_gegner") else None
-                if gegner and gegner["lp"] <= 0:
-                    raise ValueError(f"{gegner['name']} ist schon ausgeschaltet.")
-                with kampf.hauptaktion(c):  # Gegner am Zug, schon gehandelt, kampfunfähig
-                    wurf = regeln.wurf_angriff(c, int(body.get("waffe", -1)), bonus, gegner["rk"] if gegner else ziel)
-            elif art == "rettung":
-                wurf = regeln.wurf_rettung(c, str(body.get("rettung")), bonus)
-            else:
-                raise ValueError("Unbekannte Wurfart.")
+            if ziel is not None and not 0 <= ziel <= 40:
+                raise ValueError("Zielwert außerhalb des Bereichs.")
+            gegner = kampf.gegner(str(body["ziel_gegner"])) if body.get("ziel_gegner") else None
+            if gegner and gegner["lp"] <= 0:
+                raise ValueError(f"{gegner['name']} ist schon ausgeschaltet.")
+            with kampf.hauptaktion(c):  # Gegner am Zug, schon gehandelt, kampfunfähig
+                wurf = regeln.wurf_angriff(c, int(body.get("waffe", -1)), gegner["rk"] if gegner else ziel)
         except (TypeError, ValueError) as e:
             return fehler(str(e) or "Ungültige Angaben.")
-        if art == "angriff" and gegner:  # Treffer zieht dem Gegner die LP gleich ab
+        if gegner:  # Treffer zieht dem Gegner die LP gleich ab
             wurf["titel"] += f" → {gegner['name']}"
             if wurf.get("erfolg") and wurf.get("schaden"):
                 g = kampf.treffer(gegner["id"], wurf["schaden"]["summe"])
                 wurf["folge"] = regeln.lp_folge(g["name"], wurf["schaden"]["summe"], g["lp"], g["lp_max"])
-        if art == "angriff" and (gegner or kampf.stand()["aktiv"]):
+        if gegner or kampf.stand()["aktiv"]:
             await kampf_senden()  # Treffer und Hauptaktion in einem
-        # „weiter“: Spielleitung erzählt weiter, sobald alle angeforderten Proben gewürfelt sind
-        await wurf_veroeffentlichen(wurf, weiter=bool(body.get("weiter")))
+        await wurf_veroeffentlichen(wurf)
         return JSONResponse(wurf, 201)
+
+    @nur_sl
+    async def api_probe_verlangen(request: Request):
+        """Die Spielleitung verlangt selbst eine Probe: {"charakter_id", "art": "probe" | "rettung" | "frei", "was":
+        Fertigkeit bzw. Rettungswurf, "attribut", "ziel", "umstaende", "grund", "formel", "zielschuss"}."""
+        body = await json_body(request)
+        c = figur_holen(body.get("charakter_id"))
+        art = body.get("art")
+        if art not in ("probe", "rettung", "frei"):
+            raise Ungueltig("Unbekannte Wurfart.")
+        try:
+            ziel, umstaende = int(body.get("ziel") or 8), int(body.get("umstaende") or 0)
+        except (TypeError, ValueError):
+            raise Ungueltig("Schwierigkeit und Umstände bitte als Zahl.") from None
+        p = probe_bauen(art, c, str(body.get("was") or ""), ziel, umstaende, str(body.get("grund") or ""),
+                        str(body.get("attribut") or ""), body.get("zielschuss") is True, str(body.get("formel") or ""))
+        if p is None:
+            raise Ungueltig("Diese Würfelformel geht nicht – z. B. 1W6+2." if art == "frei" else "Das kann man nicht würfeln.")
+        await spielleiter.proben_verlangen([p], "sl")
+        return JSONResponse(p, 201)
+
+    @nur_angemeldet
+    async def api_probe(request: Request):
+        """POST {} – eine verlangte Probe würfeln (Werte, Schwierigkeit und Umstände kennt der Server);
+        {"wiederholen": true | false}: misslungenen Wurf mit einer Fähigkeit wiederholen oder so stehen lassen.
+        DELETE (Spielleitung): Probe erlassen."""
+        pid = request.path_params["pid"]
+        body = await json_body(request) if request.method == "POST" else {}
+        async with zug_sperre:  # der letzte Wurf stößt die Erzählung an – genau einmal
+            p = next((p for p in kampagne.proben() if p["id"] == pid), None)
+            if p is None:
+                raise Ungueltig("Diese Probe gilt nicht mehr – die Geschichte ist schon weiter.")
+            if not probe_offen(p):
+                raise Ungueltig("Diese Probe ist schon gewürfelt.")
+            if request.method == "DELETE":
+                if not ist_sl(request):
+                    raise Verboten("Das darf nur die Spielleitung.")
+                await spielleiter.probe_aendern(pid, wiederholen=None, erledigt=p.get("erledigt") or "erlassen")
+                wurf = None
+            else:
+                wurf = await probe_wuerfeln(figur_handeln(request, p["charakter_id"]), p, body.get("wiederholen"))
+            await nach_den_wuerfen()
+        await runde_pruefen()  # z. B. hatte nur die Spielleitung etwas verlangt und alle sind längst fertig
+        return JSONResponse(wurf, 201) if wurf else Response(status_code=204)
+
+    async def probe_wuerfeln(c: dict, p: dict, nochmal) -> dict | None:
+        """Verlangte Probe würfeln; `nochmal` entscheidet bei einem misslungenen Wurf über die Wiederholung."""
+        if p.get("wiederholen"):
+            if not isinstance(nochmal, bool):
+                raise Ungueltig("Wiederholen oder so lassen?")
+            if not nochmal:
+                await spielleiter.probe_aendern(p["id"], wiederholen=None)
+                return None
+            faehigkeit = p["wiederholen"]
+            c = speicher.aendern(c["id"], "szene_genutzt", [*c["szene_genutzt"], f"wiederholen:{faehigkeit['key']}"])
+            await geaendert(c)
+            for x in kampagne.proben():  # einmal pro Szene: anderen misslungenen Würfen nicht mehr anbieten
+                if x["id"] != p["id"] and x["charakter_id"] == c["id"] and (x.get("wiederholen") or {}).get("key") == faehigkeit["key"]:
+                    await spielleiter.probe_aendern(x["id"], wiederholen=None)
+        wurf = regeln.wurf_verlangt(c, p)
+        if p.get("wiederholen"):
+            wurf["folge"] = f"Wiederholung durch {faehigkeit['name']} – nur dieser Wurf zählt"
+        # nach der Wiederholung ist Schluss; sonst: Darf die Figur einen misslungenen Wurf wiederholen?
+        kann = None if p.get("wiederholen") else regeln.wiederholung(c, wurf)
+        await spielleiter.probe_aendern(p["id"], erledigt=wurf["id"], erfolg=wurf.get("erfolg"), summe=wurf["summe"],
+                                        wiederholen={"key": kann[0], "name": kann[1]} if kann else None)
+        await wurf_veroeffentlichen(wurf)
+        return wurf
+
+    @nur_sl
+    async def api_status(request: Request):
+        """PUT {"name", "zustand", "text"} – Zustand einer Figur setzen; „normal“ beendet ihn."""
+        body = await json_body(request)
+        name, zustand_, text = (Text(n).bereinigen(body.get(k) or "").strip() for k, n in (("name", 60), ("zustand", 60), ("text", 160)))
+        if not name:
+            raise Ungueltig("Für wen gilt der Zustand?")
+        kampagne.status_setzen([{"name": name, "zustand": zustand_ or "normal", "text": text}])
+        await status_senden()
+        return Response(status_code=204)
 
     # ---------------------------------------------------------------- Kampf-Steuerung (Spielleitung)
     @nur_sl
@@ -1202,6 +1349,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         await verteiler.senden({"typ": "erzaehlung_geleert"})
         await verteiler.senden({"typ": "kampagne", "kampagne": kopf})
         await verteiler.senden({"typ": "gedaechtnis", "eintraege": []})  # neues Abenteuer: noch nichts notiert
+        await spielleiter.proben_senden()
+        await status_senden()
         await nachtrag_verwerfen()
         await verteiler.senden({"typ": "kampagne_name", "name": kopf["name"]})
         await verteiler.senden({"typ": "archiv"})
@@ -1508,8 +1657,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         n = kampagne.anhaengen("spieler", c["name"] if c else "Tisch", text, charakter_id=c["id"] if c else None)
         await verteiler.senden({"typ": "erzaehlung", "nachricht": n})
         # In der Gruppenrunde wartet die KI auf „fertig“ von allen – nur die Spielleitung kann sie sofort antworten lassen
+        # (stehen noch Würfe aus, geht es danach von selbst weiter)
         if body.get("antworten") and (ist_sl(request) or not einstellungen["runde"]):
-            await ki_erzaehlen(warteschlange=True)  # schreibt sie gerade, antwortet sie direkt danach
+            if wuerfe_stehen_aus():
+                spielleiter.vormerken()
+            else:
+                await ki_erzaehlen(warteschlange=True)  # schreibt sie gerade, antwortet sie direkt danach
         return JSONResponse(n, 201)
 
     @nur_angemeldet
@@ -1573,6 +1726,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             return fehler("Die Spielleitung schreibt gerade.", 409)
         kampagne.verlauf_leeren()
         await verteiler.senden({"typ": "erzaehlung_geleert"})
+        await spielleiter.proben_senden()
         return Response(status_code=204)
 
     @nur_sl
@@ -1591,7 +1745,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                 await gegner_zug()
             return Response(status_code=202)
         try:
-            await ki_erzaehlen(neu=bool(body.get("neu")), warteschlange=bool(body.get("warteschlange")))
+            # stehen noch Würfe aus, will die Spielleitung ausdrücklich nicht darauf warten
+            await ki_erzaehlen(neu=bool(body.get("neu")), warteschlange=bool(body.get("warteschlange")),
+                               ohne_pruefung=not body.get("neu") and bool(kampagne.proben_offen()))
         except Beschaeftigt:
             return fehler("Die Spielleitung schreibt gerade.", 409)
         return Response(status_code=202)
@@ -1692,6 +1848,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         Route("/api/anmeldung", api_anmeldung, methods=["GET", "POST", "DELETE"]),
         Route("/api/anmeldung/einrichten", api_einrichten, methods=["POST"]),
         Route("/api/ich/passwort", api_ich_passwort, methods=["POST"]),
+        Route("/api/ich/sprache", api_ich_sprache, methods=["PUT"]),
+        Route("/api/ich/neues", api_ich_neues, methods=["PUT"]),
         Route("/api/konten", api_konten, methods=["GET", "POST"]),
         Route("/api/konten/{kid}", api_konto, methods=["PATCH", "DELETE"]),
         Route("/api/zustand", api_zustand),
@@ -1708,6 +1866,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         Route("/api/charaktere/{cid}/pdf", api_pdf),
         Route("/api/wuerfe", api_wurf, methods=["POST"]),
         Route("/api/wuerfe", api_protokoll_leeren, methods=["DELETE"]),
+        Route("/api/proben", api_probe_verlangen, methods=["POST"]),
+        Route("/api/proben/{pid}", api_probe, methods=["POST", "DELETE"]),
+        Route("/api/status", api_status, methods=["PUT"]),
         Route("/api/szene", api_szene, methods=["PUT"]),
         Route("/api/kampf", api_kampf, methods=["POST"]),
         Route("/api/kampf/gegner", api_gegner_neu, methods=["POST"]),

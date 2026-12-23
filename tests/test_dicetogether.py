@@ -138,12 +138,12 @@ def test_ablauf_mit_live_verbindung(client):
         assert r.status_code == 204
         n = ws.receive_json()["charakter"]
         assert n["geld"] == 500 and "mods" in n["werte"]
-        wurf = client.post("/api/wuerfe", json={"art": "probe", "charakter_id": c["id"], "attribut": "ges",
-                                                "fertigkeit": "schiessen", "ziel": "8"}, headers=SPIELER).json()
+        wurf = client.post("/api/wuerfe", json={"art": "frei", "formel": "2W6"}).json()
         n = ws.receive_json()
-        assert n["typ"] == "wurf" and n["wurf"]["id"] == wurf["id"] and "erfolg" in wurf
+        assert n["typ"] == "wurf" and n["wurf"]["id"] == wurf["id"]
         client.put("/api/szene", json={"titel": "Neonregen", "untertitel": "Hafen"})
         assert ws.receive_json()["szene"]["titel"] == "Neonregen"
+        assert ws.receive_json() == {"typ": "status", "status": []}  # neue Szene: alte Zustände aufgeräumt
         assert client.delete(f"/api/charaktere/{c['id']}").status_code == 204
         assert ws.receive_json() == {"typ": "geloescht", "id": c["id"]}
 
@@ -154,13 +154,13 @@ def test_api_fehler(client):
     assert client.patch(f"/api/charaktere/{c['id']}", json={"pfad": "id", "wert": "x"}).status_code == 400
     assert client.patch(f"/api/charaktere/{c['id']}", content=b"[1,2]",
                         headers={"content-type": "application/json"}).status_code == 400
-    for daten in ({"art": "probe"}, {"art": "frei", "formel": "99W6"}, {"art": "zauber", "charakter_id": c["id"]},
-                  {"art": "probe", "charakter_id": c["id"], "attribut": "x", "fertigkeit": "reden"},
-                  {"art": "frei", "formel": "W6", "bonus": "viel"}, {"art": "frei", "formel": "W6", "bonus": 99}):
+    angriff = {"art": "angriff", "charakter_id": c["id"], "waffe": 0}
+    for daten in (angriff | {"waffe": 99}, angriff | {"waffe": "x"}, angriff | {"ziel": 99}, angriff | {"ziel": "viel"}):
         r = client.post("/api/wuerfe", json=daten, headers=SPIELER)
         assert r.status_code == 400 and r.json()["fehler"], daten
-    assert client.post("/api/wuerfe", json={"art": "frei", "formel": "W6", "charakter_id": "weg"}, headers=SPIELER).status_code == 404
-    assert client.post("/api/wuerfe", json={"art": "frei", "formel": "W6"}, headers=SPIELER).status_code == 201
+    assert client.post("/api/wuerfe", json=angriff | {"charakter_id": "weg"}, headers=SPIELER).status_code == 404
+    assert client.post("/api/wuerfe", json={"art": "frei", "formel": "99W6"}).status_code == 400
+    assert client.post("/api/wuerfe", json={"art": "frei", "formel": "W6"}).status_code == 201
 
 
 def test_seiten_und_sicherheitskopf(client):

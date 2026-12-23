@@ -45,8 +45,12 @@ def test_finden_deutsch_englisch_und_im_satz():
 
 
 def test_waffen_zeile_nimmt_besseres_attribut():
-    c = {"attribute": {"str": 16, "ges": 9}}
+    c = {"attribute": {"str": 16, "ges": 9, "kon": 10, "int": 10, "wei": 10, "cha": 10}}
     assert rw.waffen_zeile(rw.NACH_KEY["messer"], c)["attribut"] == "str"
+    # Naturbelassen auf GES: GES 14 (+1) wird +2 und schlägt STÄ 16 (+1)
+    natur = {**c, "stufe": 1, "schwerpunkte": [{"name": "Naturbelassen", "stufe": 1, "wahl": "GES"}]}
+    natur["attribute"] = {**c["attribute"], "ges": 14}
+    assert rw.waffen_zeile(rw.NACH_KEY["messer"], natur)["attribut"] == "ges"
     assert rw.waffen_zeile(rw.NACH_KEY["leichte_pistole"], c)["attribut"] == "ges"
     assert rw.ruestung_wert(rw.NACH_KEY["panzerkleidung"])["trauma_schwelle"] == 7
 

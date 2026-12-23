@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/statisch/tisch.css">
 <script src="/statisch/gemeinsam.js" defer></script>
 <script src="/statisch/tisch.js" defer></script>
+<script src="/statisch/proben.js" defer></script>
 <script src="/statisch/erzaehlung.js" defer></script>
 <script src="/statisch/kampf.js" defer></script>
 <script src="/statisch/erschaffung.js" defer></script>
@@ -38,6 +39,8 @@
   <div class="ich" id="ich">
     <b id="ich-name"></b><span id="ich-rolle"></span>
     <button class="mini nur-sl" id="spieler-knopf">Spieler</button>
+    <button class="mini leise" id="neues-knopf" title="Was ist neu?" aria-label="Was ist neu?">📣</button>
+    <button class="mini leise" id="sprache-knopf" title="Sprache · Language">🌐 DE</button>
     <button class="mini leise" id="passwort-knopf">Passwort</button>
     <button class="mini leise" id="rolle-waehlen" hidden title="In diesem Tab leiten oder mitspielen?">Rolle wählen</button>
     <button class="mini leise" id="abmelden">Abmelden</button>
@@ -67,6 +70,7 @@
   <section class="galerie wiki" id="wiki" hidden></section>
 
   <aside class="wuerfel">
+    <section class="verlangt-box" id="verlangt" hidden aria-live="polite"></section>
     <section class="zusatz-box" id="zusatz-box"></section>
     <section class="kampf-box" id="kampf" hidden></section>
     <section class="gruppe-box" id="gruppe" hidden></section>
@@ -97,6 +101,49 @@
     Spielleitung und Spieler sauber getrennt.</p>
   <p class="klein">Es kann mehrere Spielleitungen geben (Rolle beim Anlegen wählen oder in der Liste umstellen) – alle sehen
     und dürfen dasselbe, auch Gedächtnis, geheimen Plan und Entwürfe.</p>
+</dialog>
+
+<!-- Neue Meldung: Text hier ersetzen und NEUES_STAND in konten.py hochsetzen; dazu ein Eintrag in CHANGELOG.md -->
+<dialog id="dlg-neues" class="neues" data-stand="2026-12-15">
+  <h2>📣 Was ist neu? <button class="mini leise" data-schliessen aria-label="Schließen">✕</button></h2>
+  <p>Das Würfeln am Tisch funktioniert jetzt anders. Kurz das Wichtigste:</p>
+
+  <h3>So läuft eine Runde</h3>
+  <ol>
+    <li><b>Alle schreiben</b>, was ihre Figur tut, und beenden ihren Zug.</li>
+    <li><b>Die Spielleitung prüft</b> alle Aktionen zusammen: Braucht jemand eine Probe?</li>
+    <li><b>Wer würfeln muss, bekommt einen Knopf</b> – rechts im Würfelbereich und unter dem Text.</li>
+    <li><b>Erst wenn alle gewürfelt haben</b>, geht die Geschichte weiter. Ohne Probe sofort.</li>
+  </ol>
+
+  <p class="klein">So sieht das aus (Beispiel):</p>
+  <div class="verlangt-box" aria-hidden="true">
+    <div class="verlangt offen meine"><b>Kira: Schleichen gegen 8</b>
+      <span class="klein">ungesehen am Posten vorbei</span>
+      <span class="klein rechnung">2W6 +1 Geschick · +1 Schleichen · −1 Umstände</span>
+      <div class="verlangt-tun"><span class="knopf voll probe">🎲 Jetzt würfeln</span></div></div>
+  </div>
+
+  <h3>Was sich sonst ändert</h3>
+  <ul>
+    <li><b>Plus und Minus rechnet der Tisch aus</b> – aus eurem Bogen und den Umständen. Ihr tragt nichts mehr ein.</li>
+    <li><b>Freie Würfe</b> hat nur noch die Spielleitung. Sie zählen nie als Probe.</li>
+    <li><b>Angriffe</b> im Kampf würfelt ihr weiter selbst.</li>
+    <li><b>Wiederholen</b> geht nur, wenn eine Fähigkeit eurer Figur es erlaubt, einmal pro Szene.</li>
+    <li><b>Ausweichen</b> ist jetzt ein Rettungswurf mit dem W20. Für Nebenfiguren würfelt der Tisch.</li>
+    <li><b>Unter „Gruppe“</b> seht ihr, wer noch würfeln muss und welche Zustände gelten, etwa „getarnt“.</li>
+  </ul>
+
+  <div class="nur-sl">
+    <h3>🎬 Für die Spielleitung</h3>
+    <ul>
+      <li>Unter „Probe verlangen“ fordert ihr selbst eine Probe an, mit Schwierigkeit und Umständen.</li>
+      <li>Mit ✕ erlasst ihr eine Probe. „Weiter – nicht warten“ gibt es weiterhin.</li>
+    </ul>
+  </div>
+
+  <p class="klein">Später nachlesen: 📣 oben in der Leiste.</p>
+  <button class="knopf voll" data-schliessen>Alles klar</button>
 </dialog>
 
 <dialog id="dlg-passwort">

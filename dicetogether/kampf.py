@@ -178,10 +178,13 @@ class Kampf:
         with self.lock:
             mod_gruppe = max((regeln.abgeleitet(c)["mods"]["ges"] for c in charaktere), default=0)
             mod_gegner = max((g["ini"] for g in self.d["gegner"]), default=0)
-            wuerfe = [regeln.wurf_initiative(SEITEN["gruppe"], mod_gruppe, rng),
+            # Wachsam: die Gruppe würfelt zweimal und nimmt den besseren Wurf; ab Stufe 2 handelt sie immer zuerst
+            wachsam = max((regeln.schwerpunkt_stufe(c, "wachsam") for c in charaktere), default=0)
+            grund = ("Wachsam – die Gruppe handelt immer zuerst" if wachsam >= 2 else "Wachsam") if wachsam else ""
+            wuerfe = [regeln.wurf_initiative(SEITEN["gruppe"], mod_gruppe, rng, zweimal=grund),
                       regeln.wurf_initiative(SEITEN["gegner"], mod_gegner, rng)]
             ini = {"gruppe": wuerfe[0]["summe"], "gegner": wuerfe[1]["summe"]}
-            erster = "gruppe" if ini["gruppe"] >= ini["gegner"] else "gegner"  # Gleichstand: Gruppe
+            erster = "gruppe" if wachsam >= 2 or ini["gruppe"] >= ini["gegner"] else "gegner"  # Gleichstand: Gruppe
             self.d.update(aktiv=True, runde=1, am_zug=erster, erster=erster, ini=ini, haupt={})
             self._schreiben()
             return wuerfe

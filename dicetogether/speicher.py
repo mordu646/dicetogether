@@ -193,7 +193,9 @@ SCHEMA = Objekt({
     "attribute": Objekt({k: Zahl(3, 18, 10) for k, _, _ in ATTRIBUTE}),
     "fertigkeiten": Objekt({k: Stufe() for k, _, _ in FERTIGKEITEN}),
     "vorzuege": Liste(Text(), maximal=3, start=3, fest=True),
-    "schwerpunkte": Liste(zeile(name=Text(), stufe=Zahl(1, 2, 1)), start=1),  # Schwerpunkte haben Stufe 1–2
+    # Schwerpunkte haben Stufe 1–2; wahl: Spezialist = Fertigkeit, Naturbelassen = Attribut(e)
+    "schwerpunkte": Liste(zeile(name=Text(), stufe=Zahl(1, 2, 1), wahl=Text(40)), start=1),
+    "wunderkind": Text(3),                  # Attribut des Vorzugs „Wunderkind“ (gibt +3 statt +2)
     "lp": Objekt({"aktuell": Zahl(-99, 999, 4), "max": Zahl(0, 999, 4)}),
     "belastung": Zahl(0, 99, 0.0, komma=True),
     "lebensstil_mod": Zahl(-5, 5),
@@ -210,6 +212,8 @@ SCHEMA = Objekt({
     "wirkungen": Liste(zeile(name=Text(60), solange=Text(200), dauer=Text(10), rest=Zahl(0, 99),
                              ende_lp=Zahl(-99, 99), ende_belastung=Zahl(0, 99, 0.0, komma=True), je_runde=Text(20)),
                        maximal=12),
+    # was in dieser Szene schon verbraucht ist („wiederholen:meisterhaft“ …) – der Szenenwechsel leert es
+    "szene_genutzt": Liste(Text(80), maximal=60),
     "griffbereit": Liste(zeile(name=Text(), last=Zahl(0, 99))),
     "verstaut": Liste(zeile(name=Text(), last=Zahl(0, 99))),
     "geld": Zahl(-10**9, 10**9, 500),

@@ -76,13 +76,11 @@ OHNE_RUESTUNG = {"name": "", "rk_nah": 10, "rk_fern": 10, "abfangen": 0, "trauma
 MAX_ZEILEN = 30  # wie im Speicher-Schema – mehr würde dort stillschweigend abgeschnitten
 
 
-def cyber_teile(c: dict) -> list[dict]:
-    """Eingebaute Cyberware der Figur, soweit sie im Regelkatalog steht."""
-    return [x for z in c.get("cyberware", []) if (x := regelwerk.CYBER_NACH_NAME.get(regeln.norm(z["name"])))]
+cyber_teile = regeln.cyber_eintraege  # eingebaute Cyberware der Figur, soweit sie im Regelkatalog steht
 
 
 def _trauma_bonus(c: dict) -> int:
-    return ("Zäh" in c.get("vorzuege", [])) + sum(x.get("trauma", 0) for x in cyber_teile(c))
+    return regeln.hat_vorzug(c, "zaeh") + sum(x.get("trauma", 0) for x in cyber_teile(c))
 
 
 def ruestung_fuer(c: dict, r: dict | None = None) -> dict:
@@ -110,7 +108,7 @@ def grund_ruestung(c: dict) -> dict | None:
 def cyber_pruefen(c: dict, teile: list[dict]) -> None:
     """Passen die neuen Teile (Katalogeinträge) noch in die Figur? Jedes Teil nur einmal (außer Gliedmaßen und
     Prothesen); dauerhafte Systembelastung höchstens KON (Cyber-Grundgerüst: 12) plus Lebensstil-Modifikator."""
-    if any(regeln.norm(s["name"]) == "naturbelassen" for s in c["schwerpunkte"]):
+    if regeln.schwerpunkt_stufe(c, "naturbelassen"):
         raise Ungueltig(f"{c['name'] or 'Die Figur'} ist „Naturbelassen“ – keine Cyberware möglich.")
     gesehen = [x["key"] for x in cyber_teile(c)]  # nur die neuen Teile prüfen – Altlasten im Bogen blockieren nichts
     for x in teile:

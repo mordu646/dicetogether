@@ -1,5 +1,6 @@
 """Tests für die KI-Spielleitung – mit einem Schein-Sprachmodell statt Ollama."""
 import asyncio
+import json
 
 import pytest
 from starlette.testclient import TestClient
@@ -11,13 +12,21 @@ from conftest import SPIELER, anmelden
 
 
 class ScheinModell:
-    """Gibt vorbereitete Antworten zurück, in Stücken wie beim Streaming, und merkt sich die Anfragen."""
+    """Gibt vorbereitete Antworten zurück, in Stücken wie beim Streaming, und merkt sich die Anfragen. Die Frage, ob
+    eine Aktion eine Probe braucht, läuft daneben: `pruefungen` (Listen von Aktionen; leer = keine Probe nötig)."""
     name = "schein"
 
     def __init__(self, *antworten, warten: float = 0):
         self.antworten, self.anfragen, self.warten, self.formate = list(antworten), [], warten, []
+        self.pruefungen, self.pruef_anfragen = [], []
 
     async def chat(self, nachrichten, bei_text=None, temperatur=0.8, format=None):
+        if format and "aktionen" in format.get("properties", {}):
+            self.pruef_anfragen.append(nachrichten)
+            p = self.pruefungen.pop(0) if self.pruefungen else []
+            if isinstance(p, Exception):
+                raise p
+            return p if isinstance(p, str) else json.dumps({"aktionen": p})
         self.anfragen.append(nachrichten)
         self.formate.append(format)
         text = self.antworten.pop(0) if self.antworten else "Es regnet weiter."
@@ -60,11 +69,11 @@ Würfelergebnis – Kira, Programmieren (Intelligenz): 9 gegen 8, Erfolg
 [Wurf] Kira | Programmieren | 9 (Erfolg)"""
     e = sl.auswerten(roh, [kira, rex])
     assert e["text"] == "Kira, du kniest vor der Tür. Ein Kartenleser blinkt.\n\nRex, ein Schritt hallt durch die Gasse."
-    p1, p2, p3, p4 = e["proben"]
+    p1, p2, p3, p4 = e["proben"]  # „Tanzen“ gibt es nicht – weg damit
     assert (p1["charakter_id"], p1["fertigkeit"], p1["ziel"]) == (kira["id"], "programmieren", 10)
     assert (p2["art"], p2["charakter_id"], p2["rettung"]) == ("rettung", rex["id"], "ausweichen")
-    assert p3["charakter_id"] is None and p3["fertigkeit"] == "programmieren" and p3["ziel"] == 8
-    assert p4["fertigkeit"] is None and p4["fertigkeit_text"] == "Tanzen"
+    assert [p["charakter_id"] for p in (p3, p4)] == [kira["id"], rex["id"]]  # „Gruppe“ = jede Figur
+    assert p3["fertigkeit"] == p4["fertigkeit"] == "programmieren" and p3["ziel"] == 8
     assert e["fakten"] == ["Kessler-Dynamics nutzt biometrische Schlösser"]
     assert e["szene"] == {"titel": "Lagerhaus", "untertitel": "Hafenviertel, 23:50"}
 
@@ -101,23 +110,13 @@ def test_figur_finden():
 
 
 def test_gewuerfelte_probe_wird_nicht_wiederholt():
-    vorige = {"proben": [{"art": "probe", "charakter_id": "k", "fertigkeit": "programmieren", "erledigt": "w1"},
-                         {"art": "rettung", "charakter_id": "r", "rettung": "geist"}]}  # noch offen
+    vorige = [{"art": "probe", "charakter_id": "k", "fertigkeit": "programmieren", "erledigt": "w1"},
+              {"art": "rettung", "charakter_id": "r", "rettung": "geist"}]  # noch offen
     neue = [{"art": "probe", "charakter_id": "k", "fertigkeit": "programmieren"},
             {"art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"},
             {"art": "rettung", "charakter_id": "r", "rettung": "geist"}]
     assert sl.ohne_wiederholung(neue, vorige) == neue[1:]
-    assert sl.ohne_wiederholung(neue, None) == neue
-
-
-def test_probe_passt():
-    p = {"art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"}
-    assert sl.probe_passt(p, {"art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"})
-    assert not sl.probe_passt(p, {"art": "probe", "charakter_id": "r", "fertigkeit": "schleichen"})
-    assert not sl.probe_passt(p, {"art": "probe", "charakter_id": "k", "fertigkeit": "reden"})
-    assert sl.probe_passt({**p, "charakter_id": None}, {"art": "probe", "charakter_id": "r", "fertigkeit": "schleichen"})
-    assert sl.probe_passt({"art": "rettung", "charakter_id": None, "rettung": "geist"},
-                          {"art": "rettung", "charakter_id": "x", "rettung": "geist"})
+    assert sl.ohne_wiederholung(neue, []) == neue
 
 
 # ---------------------------------------------------------------- Kontext
@@ -129,19 +128,19 @@ def test_kontext_mit_gedaechtnis_wuerfen_und_reihenfolge():
                 "fakten": ["Mama Vargas zahlt 5000"]}
     offene = [eintrag("spieler", "Ich hacke die Tür."),
               eintrag("spielleitung", "Versuch es.", "Spielleitung"),
-              eintrag("wurf", "Würfelergebnis – Kira, Programmieren (Intelligenz): 9 gegen 8, Erfolg", fuer_probe=True),
+              eintrag("wurf", "Würfelergebnis – Kira, Programmieren (Intelligenz): 9 gegen 8, Erfolg"),
               eintrag("spieler", "Mach es spannend.", "Tisch"),
               eintrag("spielleitung", "", "Spielleitung", schreibt=True)]  # Platzhalter der laufenden Antwort
     chat = sl.nachrichten_bauen(kampagne, offene, [kira], {"titel": "Kapitel 1", "untertitel": "Hafen"})
     system, letzte = chat[0]["content"], chat[-1]["content"]
-    for teil in ("Neo-Hamburg 2091", "Mama Vargas getroffen", "[PROBE Figur | Fertigkeit | Schwierigkeit]"):
+    for teil in ("Neo-Hamburg 2091", "Mama Vargas getroffen", "[STATUS Name | Zustand"):
         assert teil in system, teil
     for teil in ("Mama Vargas zahlt 5000", "Kira (Hackerin", "Fertigkeiten: Programmieren 1", "Kapitel 1"):
         assert teil not in system and teil in letzte, teil  # Wechselndes steht hinten (Prompt-Cache)
     assert [m["role"] for m in chat] == ["system", "user", "assistant", "user"]
     assert chat[1]["content"] == "Kira: Ich hacke die Tür."
     assert letzte.endswith("## Neu seit deiner letzten Antwort\n"
-                           "Würfelergebnis – Kira, Programmieren (Intelligenz): 9 gegen 8, Erfolg (angeforderte Probe)\n"
+                           "Würfelergebnis – Kira, Programmieren (Intelligenz): 9 gegen 8, Erfolg\n"
                            "Tisch: Mach es spannend.")
 
 
@@ -189,21 +188,6 @@ def test_platzhalter_fuellen_und_reihenfolge(tmp_path):
     assert k.ersetzen(platz["id"], text="zu spät") is None
 
 
-def test_probe_abhaken(tmp_path):
-    k = sl.Kampagne(tmp_path)
-    k.anhaengen("spielleitung", "Spielleitung", "Würfelt!", proben=[
-        {"id": "a", "art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"},
-        {"id": "b", "art": "rettung", "charakter_id": None, "rettung": "geist"}])
-    assert k.probe_abhaken({"id": "w0", "art": "probe", "charakter_id": "k", "fertigkeit": "reden"}) == (None, False)
-    sl_msg, alle = k.probe_abhaken({"id": "w1", "art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"})
-    assert sl_msg["proben"][0]["erledigt"] == "w1" and not alle
-    assert k.probe_abhaken({"id": "w2", "art": "probe", "charakter_id": "k", "fertigkeit": "schleichen"}) == (None, False)
-    geist = {"id": "w3", "art": "rettung", "charakter_id": "r", "rettung": "geist"}
-    assert k.probe_abhaken(geist, ausser=sl_msg["id"]) == (None, False)  # wird gerade neu erzählt
-    sl_msg, alle = k.probe_abhaken(geist)
-    assert alle and sl.Kampagne(tmp_path).offene()[0]["proben"][1]["erledigt"] == "w3"  # gespeichert
-
-
 def test_zusammenfassung_ueberschreibt_handarbeit_nicht(tmp_path):
     k = sl.Kampagne(tmp_path)
     n = k.anhaengen("spieler", "Kira", "Hallo")
@@ -243,8 +227,9 @@ def test_spieler_schreibt_und_spielleitung_antwortet(tisch):
                            "[SZENE Lagerhaus | 23:50]")
     with client:
         kira = client.post("/api/charaktere", json={"name": "Kira Novak"}, headers=SPIELER).json()
-        with client.websocket_connect("/live") as ws:
+        with client.websocket_connect("/live?modus=spieler") as ws:
             start = ws.receive_json()
+            assert ws.receive_json()["typ"] == "runde"
             assert start["spielleitung"] == {"status": "bereit", "modell": "schein"} and start["kampagne"]["verlauf"] == []
             r = client.post("/api/erzaehlung", json={"charakter_id": kira["id"], "text": "Ich knacke den Leser.", "antworten": True}, headers=SPIELER)
             assert r.status_code == 201 and r.json()["name"] == "Kira Novak"
@@ -252,33 +237,15 @@ def test_spieler_schreibt_und_spielleitung_antwortet(tisch):
             n = bis_bereit(ws)
         typen = [x["typ"] for x in n]
         platz = n[typen.index("erzaehlung", 1)]["nachricht"]
+        assert [x["status"] for x in n if x["typ"] == "sl_status"] == ["prüft Proben", "schreibt", "bereit"]
         assert typen[0] == "erzaehlung" and platz["schreibt"] and typen.index("sl_text") < typen.index("sl_nachricht")
         fertig = next(x for x in n if x["typ"] == "sl_nachricht")["nachricht"]
         assert fertig["id"] == platz["id"] and fertig["text"] == "Kira, der Leser blinkt rot." and "schreibt" not in fertig
         assert fertig["proben"][0]["charakter_id"] == kira["id"] and fertig["proben"][0]["ziel"] == 10
         assert all("[" not in x["text"] for x in n if x["typ"] == "sl_text")
-        assert next(x for x in n if x["typ"] == "kampagne")["kampagne"]["fakten"] == ["Der Leser ist neu"]
         assert next(x for x in n if x["typ"] == "szene")["szene"]["titel"] == "Lagerhaus"
         assert "Kira Novak: Ich knacke den Leser." in modell.anfragen[0][-1]["content"]
         assert verlauf(client)[-1] == ("spielleitung", "Kira, der Leser blinkt rot.")
-
-
-def test_wurf_hakt_probe_ab_und_erzaehlt_weiter(tisch):
-    client, modell = tisch("Du versuchst es.\n[PROBE Kira | Programmieren | 8]", "Die Tür springt auf.")
-    with client:
-        kira = client.post("/api/charaktere", json={"name": "Kira"}, headers=SPIELER).json()
-        client.post("/api/wuerfe", json={"art": "frei", "formel": "W6"}, headers=SPIELER)  # vor Beginn der Erzählung: nicht im Verlauf
-        with client.websocket_connect("/live") as ws:
-            ws.receive_json()
-            client.post("/api/spielleitung")
-            bis_bereit(ws)
-            client.post("/api/wuerfe", json={"art": "probe", "charakter_id": kira["id"], "fertigkeit": "programmieren",
-                                             "ziel": 8, "weiter": True}, headers=SPIELER)
-            n = bis_bereit(ws)
-        abgehakt = next(x for x in n if x["typ"] == "sl_proben")  # nicht sl_nachricht: sonst erschiene die Antwort neu
-        assert abgehakt["proben"][0]["erledigt"]
-        assert [r for r, _ in verlauf(client)] == ["spielleitung", "wurf", "spielleitung"]
-        assert "(angeforderte Probe)" in modell.anfragen[1][-1]["content"]
 
 
 def test_neu_erzaehlen_ersetzt_letzte_antwort(tisch):
@@ -430,15 +397,15 @@ def test_alte_kampagne_wird_umgestellt(tmp_path):
 def test_neu_erzaehlen_nach_wurf_wird_abgelehnt(tisch):
     client, modell = tisch("Würfle!\n[PROBE Kira | Schleichen | 8]")
     with client:
-        kira = client.post("/api/charaktere", json={"name": "Kira"}, headers=SPIELER).json()
+        client.post("/api/charaktere", json={"name": "Kira"}, headers=SPIELER)
         with client.websocket_connect("/live") as ws:
             ws.receive_json()
             client.post("/api/spielleitung")
             bis_bereit(ws)
-        client.post("/api/wuerfe", json={"art": "probe", "charakter_id": kira["id"], "fertigkeit": "schleichen", "ziel": 8}, headers=SPIELER)
+        assert [rolle for rolle, _ in verlauf(client)] == ["spielleitung", "wurf"]  # kein Spieler da: der Tisch würfelt
         r = client.post("/api/spielleitung", json={"neu": True})
         assert r.status_code == 400 and "Neu erzählen" in r.json()["fehler"]
-        assert [rolle for rolle, _ in verlauf(client)] == ["spielleitung", "wurf"] and len(modell.anfragen) == 1
+        assert len(modell.anfragen) == 1 and modell.pruef_anfragen == []  # ohne neue Aktion keine Prüfung
 
 
 def test_inventar_steuerzeilen_auswerten():

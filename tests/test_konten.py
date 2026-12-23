@@ -125,8 +125,10 @@ def test_spieler_bearbeitet_nur_eigene_figuren(runde):
     assert mira.patch(f"/api/charaktere/{eigene['id']}", json={"pfad": "besitzer", "wert": "x"}).status_code == 400
     assert mira.delete(f"/api/charaktere/{npc['id']}").status_code == 403
     assert mira.get(f"/api/charaktere/{npc['id']}/pdf").status_code == 403
-    assert mira.post("/api/wuerfe", json={"art": "frei", "formel": "W6", "charakter_id": npc["id"]}, headers=SPIELER).status_code == 403
-    assert mira.post("/api/wuerfe", json={"art": "frei", "formel": "W6", "charakter_id": eigene["id"]}, headers=SPIELER).status_code == 201
+    assert mira.patch(f"/api/charaktere/{eigene['id']}", json={"pfad": "waffen.0.name", "wert": "Messer"}).status_code == 204
+    angriff = {"art": "angriff", "waffe": 0, "charakter_id": npc["id"]}
+    assert mira.post("/api/wuerfe", json=angriff, headers=SPIELER).status_code == 403
+    assert mira.post("/api/wuerfe", json=angriff | {"charakter_id": eigene["id"]}, headers=SPIELER).status_code == 201
     # Spielleitung darf alles und weist zu
     assert sl.patch(f"/api/charaktere/{eigene['id']}", json={"pfad": "lp.aktuell", "wert": 3}).status_code == 204
     assert mira.put(f"/api/charaktere/{npc['id']}/besitzer", json={"konto_id": mira_konto["id"]}).status_code == 403
@@ -255,3 +257,20 @@ def test_inhaber_bei_einrichtung_und_aelteren_tischen(tmp_path):
     (tmp_path / "konten.json").write_text(json.dumps(d))
     assert [x["name"] for x in Konten(tmp_path).liste() if x["inhaber"]] == ["Jan"]
     assert json.loads((tmp_path / "konten.json").read_text())["inhaber"] == jan["id"]  # gleich gespeichert
+
+
+def test_was_ist_neu_erscheint_einmal(tmp_path, app_bauen):
+    """Bestehende Konten sehen „Was ist neu“ bis zum Schließen, neue gar nicht erst."""
+    from dicetogether.app import STATISCH
+    from dicetogether.konten import NEUES_STAND
+    assert f'id="dlg-neues" class="neues" data-stand="{NEUES_STAND}"' in (STATISCH / "tisch.html").read_text(encoding="utf-8")
+    with TestClient(app_bauen(pdf_pause=60)) as c:
+        assert c.put("/api/ich/neues").status_code == 401
+        ich = anmelden(c)
+        assert ich["neues"] is None
+        k = c.app.state.konten
+        del k.d["konten"][ich["id"]]["neues"]  # ein Konto von früher
+        assert c.get("/api/anmeldung").json()["ich"]["neues"] == NEUES_STAND
+        assert c.put("/api/ich/neues").status_code == 204
+        assert c.get("/api/anmeldung").json()["ich"]["neues"] is None
+        assert k.d["konten"][ich["id"]]["neues"] == NEUES_STAND

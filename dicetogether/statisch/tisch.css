@@ -83,15 +83,14 @@ body.rolle-sl .platz { display: none; }
 .liste-bearb .zeile { display: flex; gap: .3rem; align-items: center; }
 .liste-bearb .zeile > input, .liste-bearb .zeile > select, .liste-bearb .kopfzeile > span { flex: 3 1 8rem; }
 .liste-bearb .mittel { flex: 1.3 1 5rem !important; }
-.liste-bearb .schmal { flex: .6 1 3rem !important; }
+.liste-bearb .schmal { flex: .6 0 3rem !important; }  /* nicht schmaler: sonst verschwindet die Zahl hinter den Pfeilen */
 .liste-bearb .kopfzeile span { font-size: .68rem; color: var(--leise); text-transform: uppercase; }
 .liste-bearb .kopfzeile > span:last-child, .zeilenknoepfe { flex: 0 0 4.2rem; display: flex; gap: .2rem; justify-content: flex-end; }
 .liste-bearb > button { justify-self: start; }
 
 .wuerfel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem; position: sticky; top: 4.2rem;
            max-height: calc(100vh - 5.2rem); overflow-y: auto; }
-.wurfbox .fuer { margin: 0 0 .4rem; color: var(--gelb); font-weight: 600; }
-.wurfbox .rettung, .schnell { display: flex; flex-wrap: wrap; gap: .3rem; }
+.wurfbox .waffen-knoepfe, .schnell { display: flex; flex-wrap: wrap; gap: .3rem; }
 .frei { display: grid; grid-template-columns: 6rem 1fr auto; gap: .3rem; }
 .frei .schnell { grid-column: 1 / -1; }
 .protokoll { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }
@@ -140,14 +139,25 @@ body.rolle-sl .platz { display: none; }
 .erz.wurfzeile b { color: var(--cyan); }
 .erz.wurfzeile.ok b { color: var(--gruen); }
 .erz.wurfzeile.nein b { color: var(--rot); }
-.erz .proben { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; align-items: center; }
-.erz .probe { border-color: var(--pink); }
-.erz .proben.offen { padding: .6rem .7rem; border: 1px solid var(--pink); border-radius: 6px; background: rgba(255, 45, 149, .08);
-  animation: probe-puls 1.6s ease-in-out infinite; }
-.erz .proben.offen .proben-kopf { flex-basis: 100%; font-weight: 600; color: var(--pink); }
-.erz .proben.offen .probe:not(:disabled) { font-size: 1rem; padding: .45rem .9rem; background: var(--pink); color: #fff; }
+.erz .proben { display: grid; gap: .35rem; margin-top: .5rem; }
+.erz .proben.offen { padding: .6rem .7rem; border: 1px solid var(--pink); border-radius: 6px; background: rgba(255, 45, 149, .08); }
+.erz .zustaende { margin-top: .4rem; }
+.verlangt-box { margin-bottom: .8rem; display: grid; gap: .45rem; padding: .6rem .7rem; border: 1px solid var(--pink); border-radius: 6px;
+  background: rgba(255, 45, 149, .08); animation: probe-puls 1.6s ease-in-out infinite; }
+.verlangt-box[hidden] { display: none; }
+.verlangt-box h2 { margin: 0; color: var(--pink); }
+.verlangt { display: grid; gap: .15rem; }
+.verlangt:not(.offen) { opacity: .65; }
+.verlangt.meine.offen > b { color: var(--gelb); }
+.verlangt .rechnung { color: var(--cyan); }
+.verlangt-tun { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.verlangt-tun .knopf.voll { flex: 1; width: auto; background: var(--pink); color: #fff; border-color: var(--pink); }
+.verlangen { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem .45rem; }
+.verlangen .feld { margin: 0; min-width: 0; }
+.verlangen .feld select, .verlangen .feld input { width: 100%; }
+.verlangen > input, .verlangen > button { grid-column: 1 / -1; }
 @keyframes probe-puls { 50% { box-shadow: 0 0 14px rgba(255, 45, 149, .45); } }
-.erz .probe.erledigt, .erz .probe:disabled { opacity: .55; cursor: default; border-color: var(--linie); }
+@media (prefers-reduced-motion: reduce) { .verlangt-box { animation: none; } }
 .erz-verlauf .hinweis { margin: 2rem auto; max-width: 30rem; }
 .erz-eingabe { display: grid; grid-template-columns: 14rem 1fr; gap: .5rem; align-items: start; }
 .erz-eingabe textarea { grid-row: span 2; }
@@ -236,6 +246,8 @@ details.fteil > summary .klein { text-transform: none; letter-spacing: 0; margin
 .gruppe .balken, .gruppe .info { grid-column: 2 / -1; }
 .gruppe .balken { height: .45rem; }
 .gruppe .info { font-size: .7rem; color: var(--leise); }
+.gruppe .info.zustand { color: var(--cyan); }
+.gruppe .info.probe-offen { color: var(--pink); }
 .gruppe .g.ich .n { color: var(--gelb); }
 .gruppe .g.unten .lp, .gruppe .g.unten .info { color: var(--rot); }
 details.protokoll-klapp { margin-top: .8rem; }
@@ -264,6 +276,9 @@ details.protokoll-klapp[open] > summary { margin-bottom: .5rem; }
 /* ---------------------------------------------------------------- Anmeldung & Konten */
 .anmeldeseite { min-height: 100vh; display: grid; place-items: center; }
 .anmelden { width: min(380px, 92vw); }
+.sprache-umschalten { display: flex; justify-content: flex-end; gap: .3rem; }
+.sprache-umschalten .aktiv { font-weight: bold; text-decoration: underline; }
+.sprachwahl .paar { margin: .5rem 0; }
 .logo-gross { margin: 0 0 .5rem; line-height: 0; }
 .logo-gross img { display: block; width: 100%; height: auto;  /* Rand des dunklen Bildes weich in den Seitengrund auslaufen lassen */
                   mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
@@ -313,6 +328,10 @@ dialog h2 { margin-top: 0; }
   text-transform: uppercase; background: rgba(8, 10, 18, .75); }
 .szenenbild figcaption:empty { display: none; }
 /* Charaktererstellung & Regelwerk-Auswahl */
+dialog.neues { width: min(600px, 94vw); max-height: 90vh; }
+dialog.neues li { margin: .3rem 0; }
+dialog.neues .verlangt-box { animation: none; }
+dialog.neues .verlangt-box .knopf { text-align: center; cursor: default; }
 dialog.breit { width: min(860px, 96vw); max-height: 92vh; }
 .schritte { display: flex; flex-wrap: wrap; gap: .3rem; margin-bottom: .8rem; font-size: .75rem; }
 .schritte span { padding: .1rem .5rem; border: 1px solid var(--linie); border-radius: 999px; color: var(--leise); }
@@ -420,6 +439,7 @@ button:disabled, .knopf:disabled { opacity: .45; cursor: not-allowed; }
 .ep-hilfe p { margin: .3rem 0; }
 .beschreibung { font-size: .75rem; color: var(--leise); margin: .15rem 0 .4rem; line-height: 1.3; }
 .beschreibung p { margin: .2rem 0; }
+.beschreibung p.warnung { color: var(--gelb); }
 .fertigkeit .beschreibung { grid-column: 1 / -1; margin-top: 0; }
 .punkte-hinweis { font-size: .85rem; color: var(--gelb); margin-bottom: .5rem; }
 .mini.steigern { color: var(--gruen); border-color: var(--gruen); }

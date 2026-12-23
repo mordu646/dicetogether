@@ -365,13 +365,13 @@ AUSRUESTUNG = [
 ]
 
 
-def _m(key, name, preis, heilen, kurz, kontakt=False, wirkung=None):
+def _m(key, name, preis, heilen, kurz, kontakt=False, wirkung=None, original=None):
     """heilen = nötige Heilen-Stufe zum Verabreichen (None = kann jeder). wirkung = was der Tisch beim Benutzen
     selbst einträgt: stabil (Sterbender → 1 LP), heilen (Würfel, + Heilen-Stufe des Anwenders), lp (Bonus, auch über
     das Maximum), belastung (Systembelastung), nur_wach (nicht bei 0 LP). Hält sie an: dauer ("szene" = bis zum
     nächsten Szenenwechsel, "frei" = bis jemand sie beendet, Zahl = Kampfrunden), solange (was währenddessen gilt),
     ende_lp/ende_belastung (Folgen beim Abklingen), je_runde (Schaden jede Kampfrunde). Ohne Angabe: nur verbraucht."""
-    return {"key": key, "typ": "medikament", "name": name, "original": name, "preis": preis, "heilen": heilen,
+    return {"key": key, "typ": "medikament", "name": name, "original": original or name, "preis": preis, "heilen": heilen,
             "kurz": kurz, "kontakt": kontakt, "last": 1, "wirkung": wirkung or {}}
 
 
@@ -393,7 +393,8 @@ MEDIKAMENTE = [
                                 "wachen Verletzten.", wirkung={"heilen": "1W10", "belastung": 1, "nur_wach": True}),
     _m("madeleine", "Madeleine", 100, None, "Lässt eine Erinnerung 1W6 Stunden lang wiedererleben.",
        wirkung={"dauer": "frei", "solange": "erlebt eine Erinnerung wieder (1W6 Stunden)"}),
-    _m("rezept", "Rezeptmedikament", 20, None, "Dauermedikament gegen ein chronisches Leiden."),
+    _m("rezept", "Rezeptmedikament", 20, None, "Dauermedikament gegen ein chronisches Leiden.",
+       original="Medical Prescription"),
     _m("olympus", "Olympus", 100, 0, "Konzern-Kampfdroge für eine Szene: +2 auf Treffer, Moralwurf wiederholen; "
                                      "danach 1 Systembelastung.",
        wirkung={"dauer": "szene", "solange": "+2 auf Treffer, Moralwurf wiederholen", "ende_belastung": 1}),
@@ -408,7 +409,7 @@ MEDIKAMENTE = [
        wirkung={"dauer": "szene", "solange": "Rausch"}),
     _m("traumapflaster", "Traumapflaster", 50, None, "Stabilisiert einen Sterbenden (INT oder GES/Heilen gegen 6, "
                                                      "+1 je Runde seit dem Sturz; nach 6 Runden nutzlos).",
-       wirkung={"stabil": True}),
+       wirkung={"stabil": True}, original="Trauma Patch"),
     _m("window", "Window", 200, 1, "Hacker-Booster für eine Szene: Bewegung gegen eine Cyberspace-Hauptaktion "
                                    "tauschen, je 1 Systembelastung.",
        wirkung={"belastung": 1, "dauer": "szene", "solange": "Bewegung gegen Cyberspace-Hauptaktion tauschen (je 1 Systembelastung)"}),
@@ -457,7 +458,9 @@ CYBER_MEHRFACH = {"cyberglied", "synthglied", "neoglied", "prothese_1", "prothes
 
 def _c(key, name, original, art, preis, tarnung, belastung, kurz, **effekt):
     """effekt: attribut=(Attribut, Mindestwert, Bonus ab Mindestwert | None = fest), ruestung=RK (Fern und Nah),
-    trauma=+Trauma-Schwelle, kon_cyber=KON-Wert nur für Systembelastung, waffe=Waffenzeile (wie _w)."""
+    trauma=+Trauma-Schwelle, kon_cyber=KON-Wert nur für Systembelastung, waffe=Waffenzeile (wie _w),
+    sinne=+WEI-Modifikator bei Bemerken (höchstens +2), probe=(Fertigkeit, Hinweis für den Probe-Dialog),
+    patient=(Fertigkeit, Hinweis für alle, die diese Figur behandeln; {name} = die Figur)."""
     return {"key": key, "typ": "cyberware", "name": name, "original": original, "art": art, "preis": preis,
             "tarnung": tarnung, "belastung": belastung, "kurz": kurz, **effekt}
 
@@ -492,7 +495,7 @@ CYBERWARE = [
     _c("versteck", "Körperversteck", "Holdout Cavity", "Körper", 10_000, "medizinisch", 1,
        "Versteckter Hohlraum für 2 Last."),
     _c("medanzeige", "Med-Anzeige", "Medical Support Readout", "Körper", 10_000, "medizinisch", 0.25,
-       "+2 auf Heilen-Würfe an dir."),
+       "+2 auf Heilen-Würfe an dir.", patient=("heilen", "+2 auf Heilen-Würfe an {name} (Med-Anzeige)")),
     _c("erholung", "Erholungseinheit", "Recovery Support Unit", "Körper", 30_000, "medizinisch", 1,
        "4 Punkte zusätzliche Systembelastung nur für Heilung."),
     _c("redundanz", "Redundante Systeme", "Redundant Systems", "Körper", 15_000, "medizinisch", 1,
@@ -560,7 +563,8 @@ CYBERWARE = [
        "STÄ 18, Türen als Bewegung durchbrechen.", attribut=("str", 18, None)),
     _c("neoglied", "Neoglied", "Neolimb", "Gliedmaßen", 25_000, "sichtbar", 1, "Ein zusätzliches Glied."),
     _c("omnihand", "Omnihand", "Omnihand", "Gliedmaßen", 10_000, "tastbar", 0.25,
-       "Werkzeughand, einmal am Tag +1 auf einen Wurf."),
+       "Werkzeughand, einmal am Tag +1 auf einen Wurf.",
+       probe=("reparieren", "Omnihand: einmal am Tag +1, wenn die Werkzeughand hilft")),
     _c("schockfaeuste", "Schockfäuste", "Shock Fists", "Gliedmaßen", 10_000, "tastbar", 1,
        "Für 1 Systembelastung: waffenlose Treffer +1W8 Strom für die Szene."),
     _c("haftpads", "Haftpads", "Stick Pads", "Gliedmaßen", 15_000, "tastbar", 0.5,
@@ -568,13 +572,13 @@ CYBERWARE = [
     _c("synthglied", "Synthglied", "Synthlimb", "Gliedmaßen", 25_000, "medizinisch", 0.5,
        "Prothese, die echt aussieht (wie Cyberglied)."),
     _c("sinnesprozessor", "Sinnesprozessor", "Active Sense Processor", "Sinne", 50_000, "medizinisch", 1,
-       "+1 auf den WEI-Modifikator für Sinneswürfe."),
+       "+1 auf den WEI-Modifikator für Sinneswürfe.", sinne=1),
     _c("cyberohren", "Cyberohren (Paar)", "Cyberears (pair)", "Sinne", 10_000, "tastbar", 0.25,
        "Künstliche Ohren mit Lärmfilter."),
     _c("cyberaugen", "Cyberaugen (Paar)", "Cybereyes (pair)", "Sinne", 10_000, "sichtbar", 0.25,
        "Künstliche Augen mit Blendschutz."),
     _c("ohr_filter", "Ohrmod: Filter", "Ear Mod/Filter", "Sinne", 10_000, "medizinisch", 0.5,
-       "+2 auf Würfe ums Hören."),
+       "+2 auf Würfe ums Hören.", probe=("bemerken", "Ohrmod: Filter – +2, wenn es ums Hören geht")),
     _c("ohr_ortung", "Ohrmod: Ortung", "Ear Mod/Positional Detection", "Sinne", 15_000, "medizinisch", 0.5,
        "Ortet jede Geräuschquelle in der Nähe."),
     _c("ohr_sonar", "Ohrmod: Sonar", "Ear Mod/Sonar", "Sinne", 20_000, "medizinisch", 0.5,
@@ -727,7 +731,8 @@ def waffen_zeile(w: dict, c: dict | None = None) -> dict:
     attribut = w["attribut"]
     if "/" in attribut:
         a, b = attribut.split("/")
-        attribut = a if c and regeln.modifikator(c["attribute"][a]) > regeln.modifikator(c["attribute"][b]) else b
+        mods = regeln.attribut_mods(c) if c else {}  # mit Wunderkind und Naturbelassen
+        attribut = a if c and mods[a] > mods[b] else b
     mods = "; ".join(x for x in (w["hinweis"], "Kontakt nötig" if w["kontakt"] else "") if x)
     return {"name": w["name"], "reichweite": w["reichweite"], "schaden": w["schaden"], "schock": w["schock"],
             "trauma_wuerfel": w["trauma_wuerfel"], "trauma_faktor": w["trauma_faktor"],

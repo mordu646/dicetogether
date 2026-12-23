@@ -1,16 +1,14 @@
-// Erzählung mit KI-Spielleitung: Verlauf, Eingabe der Spieler, Proben-Knöpfe, Kampagnen-Gedächtnis.
-// Nutzt $, zustand, melden und wuerfeln aus tisch.js. Der Server liefert alles fertig: Reihenfolge, Anzeigetext,
-// abgehakte Proben – hier wird nur gezeichnet.
+// Erzählung mit KI-Spielleitung: Verlauf, Eingabe der Spieler, Kampagnen-Gedächtnis.
+// Nutzt $, zustand und melden aus tisch.js, probenKasten aus proben.js. Der Server liefert alles fertig: Reihenfolge,
+// Anzeigetext, Proben – hier wird nur gezeichnet.
 "use strict";
 
 const erz = { eintraege: [], status: "bereit", modell: "", einst: {}, runde: null, entwurfGeaendert: false,
   bearbeiten: null }; // bearbeiten: {id, text} – Korrektur einer KI-Antwort, überlebt das Neuzeichnen
 const beschaeftigt = () => erz.status !== "bereit";
 const fertigeAntwort = (e) => e.rolle === "spielleitung" && !e.schreibt;
-// Proben würfelt man nur zur jüngsten Antwort (der Server hakt auch nur dort ab)
-const juengsteAntwort = () => erz.eintraege.findLast(fertigeAntwort)?.id;
-// „neu erzählen“ nur, solange die letzte Antwort ganz unten steht
-const neuMoeglich = () => { const e = erz.eintraege.at(-1); return Boolean(e && fertigeAntwort(e)); };
+// „neu erzählen“ nur, solange die letzte Antwort ganz unten steht (was die Leitung selbst verlangt hat, zählt nicht)
+const neuMoeglich = () => { const e = erz.eintraege.at(-1); return Boolean(e && fertigeAntwort(e) && e.ruf !== "sl"); };
 
 // ---------------------------------------------------------------- Aufbau (einmal)
 
@@ -180,8 +178,7 @@ function ansichtWechseln(ansicht) {
 
 // ---------------------------------------------------------------- Aktionen
 
-// Spieler in der Gruppenrunde: Text löst nichts aus (der Server wartet auf „fertig“), verlangte Proben aber schon
-const sofort = () => $("#erz-sofort").checked || (erz.einst.runde && !istSl());
+const sofort = () => $("#erz-sofort").checked;  // in der Gruppenrunde wartet der Server trotzdem auf „fertig“ von allen
 
 async function senden(e) {
   e.preventDefault();
@@ -236,6 +233,9 @@ function entwurfZeigen(e) {
   box.hidden = false;
   feld.readOnly = !e.fertig; // solange die KI schreibt, nur mitlesen
   if (!erz.entwurfGeaendert) feld.value = e.roh;
+  const proben = e.art === "proben";
+  $("#entwurf .wer").textContent = proben ? "✋ Diese Proben will die KI verlangen – nur du siehst sie" : "✋ Entwurf der KI – nur du siehst ihn";
+  $("#entwurf-weg").textContent = proben ? "✕ Ohne Proben weiter" : "✕ Verwerfen";
   ["#entwurf-senden", "#entwurf-neu", "#entwurf-weg"].forEach((s) => { $(s).disabled = !e.fertig; });
   if (neu) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
@@ -370,44 +370,7 @@ function verlaufLeeren() {
   }
 }
 
-// ---------------------------------------------------------------- Proben-Knöpfe (abgehakt wird auf dem Server)
-
-const fertigkeitName = (k) => zustand.regeln.fertigkeiten.find(([f]) => f === k)?.[1];
-const rettungName = (k) => zustand.regeln.rettungswuerfe.find(([r]) => r === k)?.[1];
-
-function probeKnopf(p, aktuell) {
-  const name = p.charakter_name || "?";
-  const bekannt = p.art === "probe" ? Boolean(p.fertigkeit) : Boolean(p.rettung);
-  const text = p.art === "probe"
-    ? `🎲 ${name}: ${bekannt ? fertigkeitName(p.fertigkeit) : p.fertigkeit_text} gegen ${p.ziel}`
-    : `🛡 ${name}: Rettungswurf ${bekannt ? rettungName(p.rettung) : "?"}`;
-  // gewürfelt wird für die genannte Figur – oder, wenn die Probe keine nennt, für die links gewählte eigene
-  const figur = p.charakter_id ? zustand.charaktere.get(p.charakter_id) : null;
-  const meine = figur ? darf(figur) : !istSl();  // ohne genannte Figur: die links gewählte eigene (beim Klick geprüft)
-  return el("button", {
-    class: `mini probe ${p.erledigt ? "erledigt" : ""}`, text: p.erledigt ? `${text} ✓` : text,
-    disabled: !bekannt || Boolean(p.erledigt) || !aktuell || !meine,
-    title: !aktuell ? "Gehört zu einer älteren Antwort" : !meine ? `Würfelt ${figur ? zustand.konten.get(figur.besitzer) || "ihr Spieler" : "ein Spieler"}`
-      : bekannt ? "Jetzt würfeln" : "Unbekannte Fertigkeit – bitte rechts von Hand würfeln",
-    onclick: () => {
-      const cid = p.charakter_id || eigeneAuswahl();
-      if (!cid) return melden("Erst links eine deiner Figuren wählen.", true);
-      // weiter: sind damit alle Proben dieser Antwort gewürfelt, erzählt die Spielleitung von selbst weiter
-      wuerfeln(p.art === "probe"
-        ? { art: "probe", charakter_id: cid, fertigkeit: p.fertigkeit, attribut: "", ziel: p.ziel, bonus: 0, weiter: sofort() }
-        : { art: "rettung", charakter_id: cid, rettung: p.rettung, bonus: 0, weiter: sofort() });
-    },
-  });
-}
-
-// Verlangte Proben gut sichtbar unter der Antwort – offen: leuchtender Kasten mit großem Knopf
-function probenKasten(e) {
-  const aktuell = e.id === juengsteAntwort();
-  const offen = aktuell && e.proben.some((p) => !p.erledigt);
-  return el("div", { class: `proben ${offen ? "offen" : ""}` },
-    offen ? el("div", { class: "proben-kopf", text: "🎲 Die Spielleitung verlangt eine Probe – jetzt würfeln:" }) : null,
-    e.proben.map((p) => probeKnopf(p, aktuell)));
-}
+// ---------------------------------------------------------------- Fundstücke (verlangte Proben: proben.js)
 
 // Fundstücke unter der Antwort: wer etwas mitnimmt, bekommt es passend einsortiert in den Bogen
 function fundKasten(e) {
@@ -444,12 +407,13 @@ function eintragElement(e) {
   }
   if (e.rolle === "spielleitung") {
     if (erz.bearbeiten?.id === e.id && !e.schreibt) return korrekturElement(e);
-    return el("li", { class: `erz sl ${e.schreibt ? "schreibt" : ""}`, "data-id": e.id },
+    return el("li", { class: `erz sl ${e.schreibt ? "schreibt" : ""} ${e.ruf ? "ruf" : ""}`, "data-id": e.id },
       el("div", { class: "wer" }, "Spielleitung",
-        !e.schreibt && istSl() ? el("button", { class: "mini leise bearbeiten", text: "✎", title: "Antwort korrigieren (für alle)",
+        !e.schreibt && !e.ruf && istSl() ? el("button", { class: "mini leise bearbeiten", text: "✎", title: "Antwort korrigieren (für alle)",
           onclick: () => antwortBearbeiten(e) }) : null),
       absaetze(e.text || "…"),
       e.proben?.length ? probenKasten(e) : null,
+      e.zustaende?.length ? el("div", { class: "zustaende klein", text: `📌 ${e.zustaende.map((x) => `${x.name}: ${x.zustand}`).join(" · ")}` }) : null,
       e.funde?.length ? fundKasten(e) : null);
   }
   return el("li", { class: `erz spieler ${e.name === "Tisch" ? "tisch" : ""} ${e.rueckblick ? "rueckblick" : ""}`, "data-id": e.id },
@@ -472,7 +436,6 @@ const eintragDom = (id) => $("#erz-verlauf").querySelector(`[data-id="${CSS.esca
 
 // Eintrag ersetzen (gleiche id) oder hinten anfügen
 function eintragSetzen(e) {
-  const vorherJuengste = juengsteAntwort();
   const i = erz.eintraege.findIndex((x) => x.id === e.id);
   const alt = i >= 0 ? eintragDom(e.id) : null;
   if (i >= 0) erz.eintraege[i] = e;
@@ -482,36 +445,26 @@ function eintragSetzen(e) {
     $("#erz-verlauf .hinweis")?.remove();
     $("#erz-verlauf").append(eintragElement(e));
   }
-  antwortWechsel(vorherJuengste);
+  statusZeigen();
   nachUnten();
 }
 
-// Ist eine neue Antwort die jüngste geworden (oder die jüngste weg), Knöpfe der betroffenen neu zeichnen
-function antwortWechsel(vorher) {
-  const jetzt = juengsteAntwort();
-  if (vorher !== jetzt) {
-    for (const id of [vorher, jetzt]) if (id) eintragNeuZeichnen(id);
-  }
-  statusZeigen();
-}
-
 function eintragEntfernen(id) {
-  const vorherJuengste = juengsteAntwort();
   erz.eintraege = erz.eintraege.filter((e) => e.id !== id);
   eintragDom(id)?.remove();
-  antwortWechsel(vorherJuengste);
+  statusZeigen();
 }
 
 function statusZeigen() {
   const s = $("#sl-status");
-  const texte = { bereit: "Spielleitung bereit", schreibt: "Spielleitung schreibt …", "fasst zusammen": "Spielleitung fasst zusammen …",
+  const texte = { bereit: "Spielleitung bereit", schreibt: "Spielleitung schreibt …", "prüft Proben": "Spielleitung prüft, wer würfeln muss …", "fasst zusammen": "Spielleitung fasst zusammen …",
     "wartet auf Freigabe": istSl() ? "Entwurf wartet auf deine Freigabe ↓" : "Spielleitung überlegt …" };
   s.textContent = `● ${texte[erz.status] || erz.status}`;
   s.className = `sl-status ${beschaeftigt() ? "aktiv" : ""}`;
   s.title = erz.modell ? `Modell: ${erz.modell}` : "";
   $("#sl-weiter").disabled = beschaeftigt();
   $("#sl-neu").disabled = beschaeftigt() || !neuMoeglich();
-  $("#sl-stopp").hidden = !["schreibt", "wartet auf Freigabe"].includes(erz.status);
+  $("#sl-stopp").hidden = !["schreibt", "prüft Proben", "wartet auf Freigabe"].includes(erz.status);
   $("#sl-punkt").classList.toggle("aktiv", beschaeftigt());
   if (erz.runde) rundeZeigen(erz.runde);
 }
@@ -582,7 +535,7 @@ function erzaehlungNachricht(n) {
     vorlesen.hinzu(n);
   } else if (n.typ === "sl_audio_stopp") {
     vorlesen.stopp(n.id);
-  } else if (n.typ === "sl_proben" || n.typ === "sl_funde") { // Teil-Update einer Antwort (Proben bzw. Funde)
+  } else if (["sl_funde", "sl_zustaende"].includes(n.typ)) { // Teil-Update einer Antwort
     const { typ, id, ...neu } = n;
     const e = erz.eintraege.find((x) => x.id === id);
     if (e) eintragSetzen({ ...e, ...neu });

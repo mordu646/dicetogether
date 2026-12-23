@@ -39,7 +39,8 @@ Es gibt keine App, kein Konto bei einem Anbieter und keine Cloud. Alles bleibt b
   Schwerpunkte, Fertigkeiten, Ausrüstung und Cyberware. Gewürfelt wird offen, für alle sichtbar.
 - **Digitaler Charakterbogen:** Lebenspunkte, Rüstung, Rettungswürfe und Angriffswerte rechnet der Tisch automatisch
   aus. Ändert sich etwas, etwa durch neue Cyberware, passen sich alle Werte sofort an.
-- **Würfeln mit einem Klick:** Proben, Angriffe samt Schaden und Rettungswürfe würfelt der Tisch nach den Regeln.
+- **Würfeln mit einem Klick:** Verlangt die Spielleitung eine Probe, erscheint bei der Figur ein Knopf mit
+  Schwierigkeit und allen Plus- und Minuspunkten aus dem Bogen. Angriffe samt Schaden würfelt ebenfalls der Tisch.
   Jeder Wurf landet im Würfelprotokoll, das alle sehen.
 - **Regelcheck:** Der Tisch prüft jeden Bogen gegen das Regelwerk und zeigt Fehler mit Begründung und der passenden
   Seite im Regelbuch.
@@ -158,7 +159,8 @@ Spieler legt die Spielleitung in Dicetogether unter **„Spieler“** an (Name +
 
 ## KI-Spielleitung
 
-Reiter **„Erzählung“**: Das Sprachmodell erzählt, fordert Proben an (Knöpfe zum Würfeln) und führt ein
+Reiter **„Erzählung“**: Haben alle geschrieben, was ihre Figuren tun, prüft das Sprachmodell zuerst, wer worauf
+würfeln muss (Knöpfe im Würfelbereich und im Text). Erst mit allen Ergebnissen erzählt es weiter. Dabei führt es ein
 Kampagnen-Gedächtnis. **Kampf:** Die KI legt Gegner an und lässt sie angreifen – Initiative, Angriffe und Schaden
 würfelt der Tisch. **Stimme:** Haken „🗣 Stimme“ (nur Spielleitung) – die Erzählung wird lokal vorgelesen.
 **Szenenbilder:** Haken „🖼 Bilder“ – bei jedem Szenenwechsel ein Stimmungsbild aus ComfyUI (gesammelt in der „Galerie“).
@@ -183,7 +185,7 @@ auch alle LAN-Geräte von dort – sie könnten dann ihre Adresse fälschen und 
 
 ## Ziele für Version 1.0
 
-Aktuelle Version: **0.6.1**. Bis zur 1.0 soll Dicetogether …
+Aktuelle Version: **0.7.1** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
 
 - 🌍 **auch auf Englisch** laufen – zweite Oberflächensprache neben Deutsch.
 - 📱 **auf Tablet und Handy** gut bedienbar sein – Bögen und Würfel auch auf kleinen Bildschirmen.

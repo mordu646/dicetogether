@@ -25,7 +25,7 @@ def _befund(key: str, seite: str, titel: str, warum: str, ist: str, soll: str, k
 def lp_max_moeglich(c: dict) -> int:
     """Höchste LP, die die Würfel erlauben: je Level 1W6 + KON-Modifikator (Zäh +2), mindestens 1."""
     kon = regeln.abgeleitet(c)["mods"]["kon"]
-    return c["stufe"] * max(1, 6 + kon + (2 if "Zäh" in c["vorzuege"] else 0))
+    return c["stufe"] * max(1, 6 + kon + (2 if regeln.hat_vorzug(c, "zaeh") else 0))
 
 
 def pruefen(c: dict) -> list[dict]:
@@ -45,7 +45,7 @@ def pruefen(c: dict) -> list[dict]:
         befunde.append(_befund(
             "lp", "lp", f"Lebenspunkte: {lp['max']}",
             f"LP werden je Level gewürfelt: 1W6 + KON-Modifikator ({regeln.zeichen(kon)})"
-            + (" + 2 (Zäh)" if "Zäh" in c["vorzuege"] else "") + f". Auf Level {stufe} sind selbst mit lauter "
+            + (" + 2 (Zäh)" if regeln.hat_vorzug(c, "zaeh") else "") + f". Auf Level {stufe} sind selbst mit lauter "
             f"Sechsen höchstens {grenze} LP möglich. Andere Attribute zählen für die LP nicht.",
             f"{lp['max']} LP", f"höchstens {grenze} LP",
             [("lp.max", grenze), ("lp.aktuell", min(lp["aktuell"], grenze))]))
