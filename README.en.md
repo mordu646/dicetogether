@@ -8,8 +8,8 @@
 installs it on their own computer or server; players simply open an address and log in. No app, no account with a
 provider, no cloud. Everything stays with you.
 
-> **Please note:** The user interface is currently **German only**. An English interface is one of the goals for
-> version 1.0 (see below).
+> **Please note:** Login and character creation are available in **English** (selectable per account). The rest of the
+> user interface is still **German only**. A full English interface is one of the goals for version 1.0 (see below).
 
 > **📚 Rulebooks – this is just the beginning:** Currently **Cities Without Number** is built in, a cyberpunk
 > roleplaying game, using the rules of the [free version](https://www.drivethrurpg.com/product/449873/Cities-Without-Number-Free-Version). But Dicetogether is designed from the start so that
