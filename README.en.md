@@ -9,6 +9,10 @@
 > **Enjoy the table?** Support Woitzi with a [☕ coffee](https://buymeacoffee.com/woitzi)
 > or just drop by his [Twitch](https://www.twitch.tv/woitzi) channel.
 >
+> 🚀 **Get started without Docker:** [dice-together.bid](https://dice-together.bid/) (in German) offers a launcher
+> for Linux (64-bit) that installs, starts and updates Dicetogether. A Windows version is in the works.
+> Prefer a server? See the [Docker guide](https://dice-together.bid/#server) (also in German).
+>
 > 🐛 [Report a bug](https://github.com/mordu646/dicetogether/issues/new?template=bug.yml) · ❓ [Ask a question](https://github.com/mordu646/dicetogether/issues/new?template=frage.yml) · 💡 [Suggest a feature](https://github.com/mordu646/dicetogether/issues/new?template=wunsch.yml)
 
 ---
