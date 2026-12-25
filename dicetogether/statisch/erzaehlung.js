@@ -388,7 +388,7 @@ function fundKasten(e) {
       el("span", { class: "fund-name", text: nameZeigen(f.name) }),
       f.genommen
         ? el("span", { class: "klein", text: `✓ ${f.genommen}` })
-        : figuren.map((c) => el("button", { class: "mini", type: "button", text: figuren.length > 1 ? `→ ${c.name || tr("Ohne Namen", "No name")}` : tr("Mitnehmen", "Take"),
+        : figuren.map((c) => el("button", { class: "mini", type: "button", text: figuren.length > 1 ? `→ ${c.name || OHNE_NAMEN}` : tr("Mitnehmen", "Take"),
           onclick: (ev) => fundNehmen(ev.currentTarget, f.id, c.id) })))));
 }
 
@@ -406,20 +406,23 @@ async function fundNehmen(knopf, fid, cid) {
 
 // Meldungen des Tisches bringen ihren englischen Text mit (`en`); was KI und Spieler schreiben, bleibt, wie es ist
 const textVon = (e) => (SPRACHE === "en" && e.en ? e.en : e.text);
-const vonWem = (e) => (e.name === "Tisch" ? tr("Tisch", "Table") : e.name); // nicht übersetzen: Schlüssel
+const vonWem = (e) => (e.rolle === "spielleitung" ? tr("Spielleitung", "Game master") : e.rueckblick ? tr("Rückblick", "Recap")
+  : e.name === "Tisch" ? tr("Tisch", "Table") : e.name); // nicht übersetzen: Schlüssel
+
+function verlaufWurf(e) {
+  const w = e.wurf;
+  const marke = wurfErgebnisText(w);
+  return el("li", { class: `erz wurfzeile ${wurfKlasse(w)}`, "data-id": e.id },
+    `🎲 ${vonWem(e)} – ${wurfTitel(w)}: `, el("b", { text: w.summe }),
+    w.ziel != null ? tr(` gegen ${w.ziel}`, ` against ${w.ziel}`) : "", marke ? ` → ${marke}` : "");
+}
 
 function eintragElement(e) {
-  if (e.rolle === "wurf") {
-    const w = e.wurf;
-    const marke = wurfErgebnisText(w);
-    return el("li", { class: `erz wurfzeile ${wurfKlasse(w)}`, "data-id": e.id },
-      `🎲 ${vonWem(e)} – ${wurfTitel(w)}: `, el("b", { text: w.summe }),
-      w.ziel != null ? tr(` gegen ${w.ziel}`, ` against ${w.ziel}`) : "", marke ? ` → ${marke}` : "");
-  }
+  if (e.rolle === "wurf") return verlaufWurf(e);
   if (e.rolle === "spielleitung") {
     if (erz.bearbeiten?.id === e.id && !e.schreibt) return korrekturElement(e);
     return el("li", { class: `erz sl ${e.schreibt ? "schreibt" : ""} ${e.ruf ? "ruf" : ""}`, "data-id": e.id },
-      el("div", { class: "wer" }, tr("Spielleitung", "Game master"),
+      el("div", { class: "wer" }, vonWem(e),
         !e.schreibt && !e.ruf && istSl() ? el("button", { class: "mini leise bearbeiten", text: "✎", title: tr("Antwort korrigieren (für alle)", "Correct reply (for everyone)"),
           onclick: () => antwortBearbeiten(e) }) : null),
       absaetze(textVon(e) || "…"),
@@ -427,9 +430,8 @@ function eintragElement(e) {
       e.zustaende?.length ? el("div", { class: "zustaende klein", text: `📌 ${e.zustaende.map((x) => `${x.name}: ${x.zustand}`).join(" · ")}` }) : null,
       e.funde?.length ? fundKasten(e) : null);
   }
-  const name = e.rueckblick ? tr("Rückblick", "Recap") : vonWem(e);
   return el("li", { class: `erz spieler ${e.name === "Tisch" ? "tisch" : ""} ${e.rueckblick ? "rueckblick" : ""}`, "data-id": e.id }, // nicht übersetzen: Schlüssel
-    el("div", { class: "wer", text: name }), absaetze(textVon(e)));
+    el("div", { class: "wer", text: vonWem(e) }), absaetze(textVon(e)));
 }
 
 function nachUnten(immer = false) {
@@ -509,7 +511,7 @@ function gedaechtnisZeigen(eintraege) {
 function erzFigurenAktualisieren(sortiert) {
   const als = $("#erz-als");
   const gewaehlt = als.dataset.manuell ? als.value : eigeneAuswahl() || "";
-  als.replaceChildren(...sortiert.map((c) => el("option", { value: c.id, text: c.name || tr("Ohne Namen", "No name") })),
+  als.replaceChildren(...sortiert.map((c) => el("option", { value: c.id, text: c.name || OHNE_NAMEN })),
     istSl() ? el("option", { value: "", text: tr("📢 Tisch – offene Anweisung an die KI (alle sehen es)", "📢 Table – open instruction to the AI (everyone sees it)") }) : null);
   if (sortiert.some((c) => c.id === gewaehlt) || (istSl() && gewaehlt === "")) als.value = gewaehlt;
 }

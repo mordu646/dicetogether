@@ -1243,9 +1243,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     @nur_sl
     async def api_gedaechtnis_export(_):
         """Das Wiki als Markdown-Datei."""
-        name = kampagne.kopf()["name"]
-        datei = f"Wiki-{pdf.sicherer_name(name, 'Kampagne')[:60]}.md"
-        return Response(gedaechtnis_mod.markdown(kampagne.gedaechtnis_liste(), name),
+        name, sprache = kampagne.kopf()["name"], meldungen_en.SPRACHE.get()  # als Link geladen: Sprache des Kontos
+        datei = f"Wiki-{pdf.sicherer_name(name, 'Campaign' if sprache == 'en' else 'Kampagne')[:60]}.md"
+        return Response(gedaechtnis_mod.markdown(kampagne.gedaechtnis_liste(), name, sprache),
                         media_type="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(datei)}",
                                  "Cache-Control": "no-store"})

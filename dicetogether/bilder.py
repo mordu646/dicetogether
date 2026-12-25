@@ -226,7 +226,7 @@ class Szenenbilder:
         anzahl: dict[str, int] = {}
         for b in self.galerie["bilder"]:
             anzahl[b["kampagne"]] = anzahl.get(b["kampagne"], 0) + 1
-        kampagnen = [{"id": k, "name": (name if k == aktuell else self.galerie["kampagnen"].get(k)) or "Ohne Namen",
+        kampagnen = [{"id": k, "name": (name if k == aktuell else self.galerie["kampagnen"].get(k)) or "",
                       "anzahl": anzahl.get(k, 0), "laufend": k == aktuell}
                      for k in dict.fromkeys([aktuell, *reversed(list(anzahl))])]
         return {"kampagne": kid, "kampagnen": kampagnen,

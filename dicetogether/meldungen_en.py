@@ -380,6 +380,11 @@ ANZEIGE = {
     "Strafe gegen Hitze": "Fine to lower Heat",
     "{} Strafe – Hitze −1": "{0:g} fine – Heat −1",
     "{} hat zu wenig Geld – keine Strafe gezahlt": "{0} doesn't have enough money – no fine paid",
+    # ---------------------------------------------------------------- Nachtrag ins Gedächtnis (Wiki)
+    "Die KI hat unterwegs abgebrochen (siehe Server-Log) – bisherige Vorschläge bleiben.":
+        "The AI stopped along the way (see the server log) – the suggestions so far are kept.",
+    "Schon {} Vorschläge – erst diese übernehmen, dann noch einmal nachtragen (Notiertes schlägt die KI nicht wieder vor).":
+        "Already {0} suggestions – add these first, then catch up again (the AI won't suggest what is already noted).",
     "🛠 {}: Bogen ans Regelwerk angepasst – {}": "🛠 {0}: sheet matched to the rules – {1}",
 }
 

@@ -18,7 +18,7 @@ PAKET = Path(regeln.__file__).parent
 STATISCH = PAKET / "statisch"
 
 # Noch deutsche Skripte. Fertig übersetzt → hier streichen, ab dann wacht der Test darüber.
-NOCH_DEUTSCH = {"archiv.js", "galerie.js", "wiki.js"}
+NOCH_DEUTSCH: set[str] = set()
 
 
 # ---------------------------------------------------------------- Servermeldungen
@@ -341,6 +341,17 @@ def test_uebersetzung_setzt_dieselben_werte_ein(name):
             continue
         worte = [{w for art, w, _ in teile[x:y] if art == "wort"} - {"tr", "length"} for x, y in ((a + 2, komma), (komma, e))]
         assert worte[0] == worte[1], f"{name} Zeile {teile[a][2]}: {worte[0] ^ worte[1]}"
+
+
+def test_skripte_des_tisches_ueberschreiben_sich_nicht():
+    """Alle Skripte einer Seite teilen sich einen Namensraum: Zwei gleichnamige Funktionen – die spätere gewinnt still."""
+    html = (STATISCH / "tisch.html").read_text(encoding="utf-8")
+    skripte = re.findall(r'src="/statisch/([\w-]+\.js)', html)
+    assert len(skripte) > 8
+    namen = [(n, s) for s in skripte for n in re.findall(r"^(?:async )?(?:function\*? |const |let |class )(\w+)",
+                                                         (STATISCH / s).read_text(encoding="utf-8"), re.M)]
+    doppelt = sorted(x for x in namen if [n for n, _ in namen].count(x[0]) > 1)
+    assert not doppelt
 
 
 # ---------------------------------------------------------------- HTML

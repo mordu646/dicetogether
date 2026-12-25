@@ -423,7 +423,7 @@ class Kampagne:
 
     def _archiv_merken(self, p: Path, zeit: float, d: dict | None) -> tuple[float, dict | None]:
         self._archiv_koepfe[p.stem] = gemerkt = (zeit, d and {
-            "id": p.stem, "name": d.get("name") or "Ohne Namen", "eintraege": len(d.get("verlauf", [])),
+            "id": p.stem, "name": d.get("name") or "", "eintraege": len(d.get("verlauf", [])),
             "beendet": d.get("beendet") or int(zeit)})  # ältere Archive: Dateizeit
         return gemerkt
 

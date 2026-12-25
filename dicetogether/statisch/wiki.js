@@ -5,30 +5,30 @@
 "use strict";
 
 const WIKI_SYMBOL = { nsc: "👤", ort: "📍", fraktion: "🏴", faden: "🧵", entscheidung: "⚖" };
-const WIKI_TYPEN = Object.fromEntries(Object.entries({ nsc: "Person", ort: "Ort", fraktion: "Fraktion", faden: "Faden",
-  entscheidung: "Entscheidung" }).map(([k, name]) => [k, `${WIKI_SYMBOL[k]} ${name}`]));
+const WIKI_TYPEN = Object.fromEntries(Object.entries({ nsc: tr("Person", "Person"), ort: tr("Ort", "Place"),
+  fraktion: tr("Fraktion", "Faction"), faden: tr("Faden", "Thread"), entscheidung: tr("Entscheidung", "Decision") }).map(([k, name]) => [k, `${WIKI_SYMBOL[k]} ${name}`]));
 // nur diese Arten können erledigt sein (wie gedaechtnis.MIT_STATUS): Knopf zum Erledigen, Text dazu
-const WIKI_ERLEDIGEN = { faden: "✓ erledigt", entscheidung: "✓ abgegolten" };
-const WIKI_GRUPPEN = [["nsc", "aktiv", `${WIKI_SYMBOL.nsc} Personen`], ["ort", "aktiv", `${WIKI_SYMBOL.ort} Orte`],
-  ["fraktion", "aktiv", `${WIKI_SYMBOL.fraktion} Fraktionen`], ["faden", "aktiv", `${WIKI_SYMBOL.faden} Offene Fäden`],
-  ["entscheidung", "aktiv", `${WIKI_SYMBOL.entscheidung} Entscheidungen mit offenen Folgen`],
-  ["faden", "erledigt", "✓ Erledigte Fäden"], ["entscheidung", "erledigt", "✓ Abgegoltene Entscheidungen"]];
+const WIKI_ERLEDIGEN = { faden: tr("✓ erledigt", "✓ done"), entscheidung: tr("✓ abgegolten", "✓ settled") };
+const WIKI_GRUPPEN = [["nsc", "aktiv", `${WIKI_SYMBOL.nsc} ${tr("Personen", "People")}`], ["ort", "aktiv", `${WIKI_SYMBOL.ort} ${tr("Orte", "Places")}`],
+  ["fraktion", "aktiv", `${WIKI_SYMBOL.fraktion} ${tr("Fraktionen", "Factions")}`], ["faden", "aktiv", `${WIKI_SYMBOL.faden} ${tr("Offene Fäden", "Open threads")}`],
+  ["entscheidung", "aktiv", `${WIKI_SYMBOL.entscheidung} ${tr("Entscheidungen mit offenen Folgen", "Decisions with open consequences")}`],
+  ["faden", "erledigt", tr("✓ Erledigte Fäden", "✓ Completed threads")], ["entscheidung", "erledigt", tr("✓ Abgegoltene Entscheidungen", "✓ Settled decisions")]];
 const wiki = { eintraege: [], suche: "", nachtrag: "" };
 const wikiOffen = () => !$("#wiki").hidden;
 
 function wikiBauen() {
   $("#wiki").replaceChildren(
     el("div", { class: "archiv-kopf" },
-      el("h2", { text: "📖 Kampagnen-Wiki" }),
+      el("h2", { text: tr("📖 Kampagnen-Wiki", "📖 Campaign wiki") }),
       el("span", { class: "luecke" }),
-      el("input", { type: "search", placeholder: "Suchen …", "aria-label": "Im Wiki suchen",
+      el("input", { type: "search", placeholder: tr("Suchen …", "Search …"), "aria-label": tr("Im Wiki suchen", "Search the wiki"),
         oninput: (e) => { wiki.suche = e.target.value.toLowerCase(); wikiZeichnen(); } }),
-      el("button", { class: "knopf", type: "button", text: "+ Neuer Eintrag", onclick: () => wikiBearbeiten(null) }),
-      el("button", { class: "knopf leise", type: "button", id: "nachtrag-start", text: "📥 Gespieltes nachtragen",
-        title: "Die KI liest das ganze bisherige Protokoll und schlägt vor, was ins Gedächtnis gehört", onclick: nachtragStarten }),
-      el("a", { class: "knopf leise", href: "/api/gedaechtnis/export", download: "", text: "⬇ Markdown",
-        title: "Das ganze Wiki als Textdatei sichern" })),
-    el("p", { class: "klein", text: "Was die KI sich über diese Kampagne merkt. Bei jeder Antwort bekommt sie nur, was gerade zur Lage passt. Nur die Spielleitung sieht das Wiki." }),
+      el("button", { class: "knopf", type: "button", text: tr("+ Neuer Eintrag", "+ New entry"), onclick: () => wikiBearbeiten(null) }),
+      el("button", { class: "knopf leise", type: "button", id: "nachtrag-start", text: tr("📥 Gespieltes nachtragen", "📥 Catch up on past play"),
+        title: tr("Die KI liest das ganze bisherige Protokoll und schlägt vor, was ins Gedächtnis gehört", "The AI reads the whole log so far and suggests what belongs in the memory"), onclick: nachtragStarten }),
+      el("a", { class: "knopf leise", href: "/api/gedaechtnis/export", download: "", text: tr("⬇ Markdown", "⬇ Markdown"),
+        title: tr("Das ganze Wiki als Textdatei sichern", "Save the whole wiki as a text file") })),
+    el("p", { class: "klein", text: tr("Was die KI sich über diese Kampagne merkt. Bei jeder Antwort bekommt sie nur, was gerade zur Lage passt. Nur die Spielleitung sieht das Wiki.", "What the AI remembers about this campaign. With each reply it only gets what fits the current situation. Only the game master sees the wiki.") }),
     el("div", { id: "wiki-nachtrag" }),
     el("div", { id: "wiki-inhalt" }));
 }
@@ -50,26 +50,26 @@ function wikiZeichnen() {
     .sort((a, b) => a.name.localeCompare(b.name, "de"))]).filter(([, liste]) => liste.length);
   inhalt.replaceChildren(...(gruppen.length ? gruppen.map(([titel, liste]) => el("section", { class: "wiki-gruppe" },
     el("h3", { text: `${titel} (${liste.length})` }), ...liste.map(wikiKarte)))
-    : [el("p", { class: "hinweis", text: wiki.eintraege.length ? "Nichts gefunden."
-      : "Noch leer – die KI notiert Personen, Orte, Fraktionen, offene Fäden und Entscheidungen, sobald sie auftauchen." })]));
+    : [el("p", { class: "hinweis", text: wiki.eintraege.length ? tr("Nichts gefunden.", "Nothing found.")
+      : tr("Noch leer – die KI notiert Personen, Orte, Fraktionen, offene Fäden und Entscheidungen, sobald sie auftauchen.", "Still empty – the AI notes people, places, factions, open threads and decisions as soon as they come up.") })]));
 }
 
 function wikiKarte(e) {
-  const sitzungen = `Sitzung ${e.zuerst}${e.zuletzt !== e.zuerst ? `–${e.zuletzt}` : ""}`;
+  const sitzungen = `${tr("Sitzung", "Session")} ${e.zuerst}${e.zuletzt !== e.zuerst ? `–${e.zuletzt}` : ""}`;
   return el("article", { class: `wiki-eintrag ${e.status === "aktiv" ? "" : "erledigt"}` },
     el("div", { class: "wiki-titel" },
       el("b", { text: e.name }),
-      e.aliase.length ? el("span", { class: "klein", text: `auch: ${e.aliase.join(", ")}` }) : null,
+      e.aliase.length ? el("span", { class: "klein", text: tr(`auch: ${e.aliase.join(", ")}`, `also: ${e.aliase.join(", ")}`) }) : null,
       el("span", { class: "klein leise", text: sitzungen })),
     el("ul", {}, e.beschreibung.split(" · ").filter(Boolean).map((t) => el("li", { text: t }))),
     el("div", { class: "aktionen" },
-      el("button", { class: "mini", type: "button", text: "✎ bearbeiten", onclick: () => wikiBearbeiten(e) }),
-      e.typ in WIKI_ERLEDIGEN ? el("button", { class: "mini", type: "button", text: e.status === "aktiv" ? WIKI_ERLEDIGEN[e.typ] : "↺ wieder offen",
+      el("button", { class: "mini", type: "button", text: tr("✎ bearbeiten", "✎ edit"), onclick: () => wikiBearbeiten(e) }),
+      e.typ in WIKI_ERLEDIGEN ? el("button", { class: "mini", type: "button", text: e.status === "aktiv" ? WIKI_ERLEDIGEN[e.typ] : tr("↺ wieder offen", "↺ reopen"),
         onclick: () => api("PATCH", `/api/gedaechtnis/${e.id}`, { status: e.status === "aktiv" ? "erledigt" : "aktiv" }).catch(fehlerMelden) }) : null,
-      el("button", { class: "mini", type: "button", text: "⇄ zusammenführen …", title: "Doppelt notiert? Einen anderen Eintrag hier hinein",
+      el("button", { class: "mini", type: "button", text: tr("⇄ zusammenführen …", "⇄ merge …"), title: tr("Doppelt notiert? Einen anderen Eintrag hier hinein", "Noted twice? Merge another entry into this one"),
         onclick: () => wikiZusammen(e) }),
-      el("button", { class: "mini leise gefahr", type: "button", text: "🗑", title: "Aus dem Gedächtnis löschen",
-        onclick: () => confirm(`„${e.name}“ aus dem Gedächtnis löschen?`)
+      el("button", { class: "mini leise gefahr", type: "button", text: "🗑", title: tr("Aus dem Gedächtnis löschen", "Delete from memory"),
+        onclick: () => confirm(tr(`„${e.name}“ aus dem Gedächtnis löschen?`, `Delete “${e.name}” from the memory?`))
           && api("DELETE", `/api/gedaechtnis/${e.id}`).catch(fehlerMelden) })));
 }
 
@@ -82,13 +82,13 @@ function wikiDialog() {
 // e = null: neuer Eintrag
 function wikiBearbeiten(e) {
   const d = wikiDialog();
-  const typ = el("select", { "aria-label": "Art" }, Object.entries(WIKI_TYPEN).map(([k, t]) => el("option", { value: k, text: t })));
+  const typ = el("select", { "aria-label": tr("Art", "Type") }, Object.entries(WIKI_TYPEN).map(([k, t]) => el("option", { value: k, text: t })));
   typ.value = e?.typ || "nsc";
   const name = el("input", { maxlength: 80, value: e?.name || "", required: true });
-  const aliase = el("input", { maxlength: 400, value: e?.aliase.join(", ") || "", placeholder: "z. B. „Vargas, die Alte“" });
-  const text = el("textarea", { rows: 6, maxlength: 600, placeholder: "Wer oder was das ist – eine Zeile je Nachtrag" });
+  const aliase = el("input", { maxlength: 400, value: e?.aliase.join(", ") || "", placeholder: tr("z. B. „Vargas, die Alte“", "e.g. “Vargas, the old lady”") });
+  const text = el("textarea", { rows: 6, maxlength: 600, placeholder: tr("Wer oder was das ist – eine Zeile je Nachtrag", "Who or what this is – one line per addition") });
   text.value = e ? e.beschreibung.split(" · ").join("\n") : "";
-  const speichern = el("button", { class: "knopf", type: "submit", text: e ? "Speichern" : "Anlegen" });
+  const speichern = el("button", { class: "knopf", type: "submit", text: e ? tr("Speichern", "Save") : tr("Anlegen", "Create") });
   d.replaceChildren(el("form", { method: "dialog", onsubmit: async (ev) => {
     ev.preventDefault();
     speichern.disabled = true;
@@ -102,13 +102,13 @@ function wikiBearbeiten(e) {
       fehlerMelden(err);
     }
   } },
-  el("h2", { text: e ? `✎ ${e.name}` : "+ Neuer Eintrag" }),
-  el("label", { class: "feld" }, el("span", { text: "Art" }), typ),
+  el("h2", { text: e ? `✎ ${e.name}` : tr("+ Neuer Eintrag", "+ New entry") }),
+  el("label", { class: "feld" }, el("span", { text: tr("Art", "Type") }), typ),
   el("label", { class: "feld" }, el("span", { text: "Name" }), name),
-  e ? el("label", { class: "feld" }, el("span", { text: "Andere Namen (mit Komma getrennt) – so erkennt die KI sie wieder" }), aliase) : null,
-  el("label", { class: "feld" }, el("span", { text: "Beschreibung" }), text),
+  e ? el("label", { class: "feld" }, el("span", { text: tr("Andere Namen (mit Komma getrennt) – so erkennt die KI sie wieder", "Other names (separated by commas) – this is how the AI recognizes them") }), aliase) : null,
+  el("label", { class: "feld" }, el("span", { text: tr("Beschreibung", "Description") }), text),
   el("div", { class: "knopfreihe" }, speichern,
-    el("button", { class: "knopf leise", type: "button", text: "Abbrechen", onclick: () => d.close() }))));
+    el("button", { class: "knopf leise", type: "button", text: tr("Abbrechen", "Cancel"), onclick: () => d.close() }))));
   d.showModal();
   name.focus();
 }
@@ -117,25 +117,27 @@ function wikiZusammen(e) {
   const d = wikiDialog();
   const andere = wiki.eintraege.filter((x) => x.id !== e.id)
     .sort((a, b) => (a.typ !== e.typ) - (b.typ !== e.typ) || a.name.localeCompare(b.name, "de"));
-  d.replaceChildren(el("h2", { text: `⇄ Welcher Eintrag geht in „${e.name}“ auf?` }),
-    el("p", { class: "klein", text: "Die Beschreibungen werden zusammengelegt, der andere Name bleibt als „auch“ erhalten – so legt die KI ihn nicht neu an." }),
+  d.replaceChildren(el("h2", { text: tr(`⇄ Welcher Eintrag geht in „${e.name}“ auf?`, `⇄ Which entry should be merged into “${e.name}”?`) }),
+    el("p", { class: "klein", text: tr("Die Beschreibungen werden zusammengelegt, der andere Name bleibt als „auch“ erhalten – so legt die KI ihn nicht neu an.", "The descriptions are combined and the other name is kept under “also” – so the AI doesn't create it again.") }),
     el("div", { class: "ziel-wahl" }, andere.length ? andere.map((x) => el("button", { class: "knopf leise", type: "button",
       text: `${WIKI_TYPEN[x.typ]}: ${x.name}`, onclick: async () => {
         try {
           await api("POST", `/api/gedaechtnis/${e.id}/zusammen`, { weg: x.id });
           d.close();
-          melden(`„${x.name}“ ist jetzt Teil von „${e.name}“.`);
+          melden(tr(`„${x.name}“ ist jetzt Teil von „${e.name}“.`, `“${x.name}” is now part of “${e.name}”.`));
         } catch (err) { fehlerMelden(err); }
-      } })) : el("p", { class: "hinweis", text: "Es gibt keine anderen Einträge." })),
-    el("button", { class: "knopf leise", type: "button", text: "Abbrechen", onclick: () => d.close() }));
+      } })) : el("p", { class: "hinweis", text: tr("Es gibt keine anderen Einträge.", "There are no other entries.") })),
+    el("button", { class: "knopf leise", type: "button", text: tr("Abbrechen", "Cancel"), onclick: () => d.close() }));
   d.showModal();
 }
 
 // ---------------------------------------------------------------- Nachtrag aus dem Protokoll
 
 function nachtragStarten() {
-  if (!confirm("Die KI liest das ganze bisher Gespielte (Protokoll, Zusammenfassung, Fakten) und schlägt vor, was ins Gedächtnis gehört. "
-    + "Das dauert einige Minuten und bremst so lange die Erzählung – am besten außerhalb des Spiels. Jetzt starten?")) return;
+  if (!confirm(tr("Die KI liest das ganze bisher Gespielte (Protokoll, Zusammenfassung, Fakten) und schlägt vor, was ins Gedächtnis gehört. "
+    + "Das dauert einige Minuten und bremst so lange die Erzählung – am besten außerhalb des Spiels. Jetzt starten?",
+  "The AI reads everything played so far (log, summary, facts) and suggests what belongs in the memory. "
+    + "This takes a few minutes and slows down the story meanwhile – best done outside of play. Start now?"))) return;
   api("POST", "/api/gedaechtnis/nachtrag").catch(fehlerMelden);
 }
 
@@ -146,45 +148,45 @@ function nachtragZeigen(s) {
   if (JSON.stringify(s) === wiki.nachtrag) return;
   wiki.nachtrag = JSON.stringify(s);
   $("#nachtrag-start").disabled = s.laeuft || s.anzahl > 0;
-  const verwerfen = (frage) => el("button", { class: "knopf leise", type: "button", text: s.laeuft ? "Abbrechen" : "Verwerfen",
+  const verwerfen = (frage) => el("button", { class: "knopf leise", type: "button", text: s.laeuft ? tr("Abbrechen", "Cancel") : tr("Verwerfen", "Discard"),
     onclick: () => (!frage || confirm(frage)) && api("DELETE", "/api/gedaechtnis/nachtrag").catch(fehlerMelden) });
-  const hinweis = s.fehler ? el("p", { class: "fehlertext", text: s.fehler }) : null;
+  const hinweis = s.fehler ? el("p", { class: "fehlertext", text: satzUebersetzt(s.fehler) }) : null;
   const zeigen = (titel, ...inhalt) => {
     const k = kasten(titel, ...inhalt);
     k.classList.add("nachtrag");
     ort.replaceChildren(k);
   };
   if (s.laeuft) {
-    zeigen("⏳ Die KI liest das bisher Gespielte …",
-      el("span", { text: s.gesamt ? `Abschnitt ${s.fertig} von ${s.gesamt} · ${s.anzahl} Vorschläge bisher` : "Der Nachtrag beginnt …" }),
+    zeigen(tr("⏳ Die KI liest das bisher Gespielte …", "⏳ The AI is reading what has been played so far …"),
+      el("span", { text: s.gesamt ? tr(`Abschnitt ${s.fertig} von ${s.gesamt} · ${s.anzahl} Vorschläge bisher`, `Section ${s.fertig} of ${s.gesamt} · ${s.anzahl} suggestions so far`) : tr("Der Nachtrag beginnt …", "The catch-up is starting …") }),
       el("progress", { max: s.gesamt || 1, value: s.fertig }), el("div", { class: "knopfreihe" }, verwerfen(null)));
     return;
   }
   if (!s.vorschlaege.length) {
-    const fertig = s.gesamt ? el("p", { class: "klein", text: "📥 Nachtrag fertig – nichts Neues gefunden, das Gedächtnis ist auf dem Stand." }) : null;
+    const fertig = s.gesamt ? el("p", { class: "klein", text: tr("📥 Nachtrag fertig – nichts Neues gefunden, das Gedächtnis ist auf dem Stand.", "📥 Catch-up finished – nothing new found, the memory is up to date.") }) : null;
     ort.replaceChildren(...[hinweis || fertig].filter(Boolean));
     return;
   }
   const zeilen = s.vorschlaege.map(gedaechtnisZeile);
   const alle = (an) => zeilen.forEach((z) => { z.haken.checked = an; });
-  const uebernehmen = el("button", { class: "knopf", type: "button", text: "📥 Abgehaktes übernehmen", onclick: async () => {
+  const uebernehmen = el("button", { class: "knopf", type: "button", text: tr("📥 Abgehaktes übernehmen", "📥 Add ticked entries"), onclick: async () => {
     uebernehmen.disabled = true;
     try {
       const r = await api("POST", "/api/gedaechtnis/nachtrag/uebernehmen",
         { posten: zeilen.filter((z) => z.haken.checked).map((z) => z.posten()) });
-      melden(`Ins Gedächtnis übernommen – ${r.geaendert} Einträge neu oder ergänzt.`);
+      melden(tr(`Ins Gedächtnis übernommen – ${r.geaendert} Einträge neu oder ergänzt.`, `Added to the memory – entries new or extended: ${r.geaendert}.`));
     } catch (err) {
       uebernehmen.disabled = false;
       fehlerMelden(err);
     }
   } });
-  zeigen(`📥 Nachtrag aus dem bisher Gespielten – ${s.vorschlaege.length} Vorschläge`, hinweis,
-    el("p", { class: "klein", text: "Abhaken, was stimmt – die Texte lassen sich ändern. Übernommen wird der Reihe nach (so gibt es einen Faden, bevor er erledigt wird)." }),
+  zeigen(tr(`📥 Nachtrag aus dem bisher Gespielten – ${s.vorschlaege.length} Vorschläge`, `📥 Catch-up on past play – suggestions: ${s.vorschlaege.length}`), hinweis,
+    el("p", { class: "klein", text: tr("Abhaken, was stimmt – die Texte lassen sich ändern. Übernommen wird der Reihe nach (so gibt es einen Faden, bevor er erledigt wird).", "Tick what is right – you can edit the texts. They are added in order (so a thread exists before it is completed).") }),
     el("div", { class: "knopfreihe" },
-      el("button", { class: "mini", type: "button", text: "alle an", onclick: () => alle(true) }),
-      el("button", { class: "mini", type: "button", text: "alle aus", onclick: () => alle(false) })),
+      el("button", { class: "mini", type: "button", text: tr("alle an", "all on"), onclick: () => alle(true) }),
+      el("button", { class: "mini", type: "button", text: tr("alle aus", "all off"), onclick: () => alle(false) })),
     el("div", { class: "nachtrag-liste" }, zeilen.map((z) => z.el)),
-    el("div", { class: "knopfreihe" }, uebernehmen, verwerfen("Alle Vorschläge verwerfen?")));
+    el("div", { class: "knopfreihe" }, uebernehmen, verwerfen(tr("Alle Vorschläge verwerfen?", "Discard all suggestions?"))));
 }
 
 function wikiNachricht(n) {

@@ -4,7 +4,7 @@ import re
 import pytest
 from starlette.testclient import TestClient
 
-from dicetogether import inventar, meldungen_en, regelwerk, sitzung, spielleiter as sl
+from dicetogether import gedaechtnis, inventar, meldungen_en, regelwerk, sitzung, spielleiter as sl
 from dicetogether.speicher import neuer_charakter
 from dicetogether.stimme import Stimme, Stimmen
 
@@ -115,3 +115,23 @@ def test_stimme_folgt_der_erzaehlsprache(tmp_path):
     assert s.verfuegbar
     sprache = "en"
     assert not s.verfuegbar
+
+
+def test_wiki_datei_in_der_sprache_des_kontos(app_bauen):
+    with TestClient(app_bauen()) as c:
+        anmelden(c)
+        c.post("/api/gedaechtnis", json={"typ": "faden", "name": "Der Kurier", "beschreibung": "verschwunden"})
+        assert "## Offene Fäden" in c.get("/api/gedaechtnis/export").text
+        c.put("/api/ich/sprache", json={"sprache": "en"})
+        r = c.get("/api/gedaechtnis/export")  # ein Link schickt keine Kopfzeile mit
+    assert r.text.startswith("# Campaign wiki – no name\n\n## Open threads\n\n### Der Kurier\n\n*Session 1*")
+    assert "Wiki-Campaign.md" in r.headers["content-disposition"]
+    assert len(gedaechtnis.GRUPPEN_EN) == len(gedaechtnis.GRUPPEN)
+
+
+def test_abbruch_des_nachtrags_kennt_der_browser_auf_englisch():
+    quelle = (sl.Path(sl.__file__).parent / "app.py").read_text(encoding="utf-8")
+    satz = "Die KI hat unterwegs abgebrochen (siehe Server-Log) – bisherige Vorschläge bleiben."
+    assert satz in quelle and satz in meldungen_en.ANZEIGE
+    viele = "Schon 500 Vorschläge – erst diese übernehmen, dann noch einmal nachtragen (Notiertes schlägt die KI nicht wieder vor)."
+    assert meldungen_en.englisch_zeilen(viele).startswith("Already 500 suggestions")

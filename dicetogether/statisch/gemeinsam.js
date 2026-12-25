@@ -59,8 +59,8 @@ function spracheWechseln(s) {
   location.reload();
   return true;
 }
-const EN_HINWEIS = "English is a work in progress: the story, character creation, sheet, dice and combat are already in English, " // nicht übersetzen
-  + "wiki, gallery, archive and the PDF sheet are still German and will follow."; // nicht übersetzen
+const EN_HINWEIS = "English is a work in progress: everything at the table is in English, " // nicht übersetzen
+  + "only the PDF sheet is still German and will follow."; // nicht übersetzen
 // Auswahl Deutsch / English (Anmeldung und Tisch); `gewaehlt(s)` bekommt „de“ oder „en“
 function spracheWahl(gewaehlt) {
   return el("div", { class: "sprachwahl" },
