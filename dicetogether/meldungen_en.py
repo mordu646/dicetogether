@@ -422,6 +422,29 @@ BEFUNDE = {
 # Gegenstände in den Bögen: „Traumapflaster (3 Stück)“
 EINHEITEN = {"Stück": "pcs", "Ladungen": "charges", "Dosen": "doses", "Schuss": "rounds"}
 
+# Meldungen des Tisches in der Erzählung. Der Server übersetzt sie beim Schreiben und legt das Englische dazu (Feld „en“),
+# weil auch Regelcheck-Texte und Fehlermeldungen darin vorkommen, die der Browser nicht kennt.
+TISCH = {
+    "🎒 {}: {} → {}": "🎒 {0}: {1:t} → {2:t}",
+    "🎒 {}: {} → jetzt {} (griffbereit)": "🎒 {0}: {1:t} → now {2:t} (readied)",
+    "🎒 {}: {} → jetzt {} (verstaut)": "🎒 {0}: {1:t} → now {2:t} (stowed)",
+    "🎒 {}: {} (griffbereit)": "🎒 {0}: {1:t} (readied)",
+    "🎒 {}: {} (verstaut)": "🎒 {0}: {1:t} (stowed)",
+    "🎒 {}: {} abgegeben": "🎒 {0}: {1:t} given away",
+    "🎒 {}: {} (Waffe, {})": "🎒 {0}: {1:t} (weapon, {2:t})",
+    "🎒 {}: {} angezogen (RK {}/{})": "🎒 {0}: {1:t} put on (AC {2}/{3})",
+    "🎒 {}: {} angezogen (RK {}/{}), {} verstaut": "🎒 {0}: {1:t} put on (AC {2}/{3}), {4:t} stowed",
+    "Spezial": "special",
+    "💰 {}: {} Credits ({})": "💰 {0}: {1} credits ({2})",
+    "⚠ {}": "⚠ {0:t}",
+    "Runde {}: Die Gegner sind am Zug.": "Round {0}: The enemies take their turn.",
+    "🏁 Sitzung {} beendet.": "🏁 Session {0} has ended.",
+    "⭐ {} +{} EP (jetzt {})": "⭐ {0} +{1} XP (now {2})",
+    "⭐ {} +{} EP (jetzt {}) – {}": "⭐ {0} +{1} XP (now {2}) – {3}",
+    "⭐ {} +{} EP (jetzt {}) – ⬆ Stufe {} möglich!": "⭐ {0} +{1} XP (now {2}) – ⬆ level {3} available!",
+    "⭐ {} +{} EP (jetzt {}) – ⬆ Stufe {} möglich! – {}": "⭐ {0} +{1} XP (now {2}) – ⬆ level {3} available! – {4}",
+}
+
 
 @lru_cache(maxsize=1)
 def namen() -> dict[str, str]:
@@ -458,7 +481,7 @@ def _vorrang(m: tuple[str, str]) -> tuple[bool, int]:
 class _Wert(str):
     def __format__(self, art: str) -> str:
         if art == "t":
-            return begriffe().get(self) or _uebersetzt(self)
+            return englisch_text(self)
         if art == "l":  # Kommas in Klammern trennen nicht
             return ", ".join(_uebersetzt(t) for t in re.split(r", (?![^()]*\))", self))
         if art == "g":  # Geld aus regelwerk.zeigen_preis
@@ -466,7 +489,7 @@ class _Wert(str):
         return str(self)
 
 
-_ALLE = MELDUNGEN | ANZEIGE | BEFUNDE
+_ALLE = MELDUNGEN | ANZEIGE | BEFUNDE | TISCH
 # Texte mit eingesetzten Werten als Muster
 _MUSTER = [(re.compile("(.*?)".join(map(re.escape, de.split("{}"))), re.S), en)
            for de, en in sorted(_ALLE.items(), key=_vorrang) if "{}" in de]
@@ -479,6 +502,19 @@ def _uebersetzt(text: str) -> str:
         if m := muster.fullmatch(text):
             return en.format(*map(_Wert, m.groups()))
     return englisch.wuerfel(text) if regeln.FORMEL.match(text) else text
+
+
+def englisch_text(text: str) -> str:
+    """Begriff der Regeln (auch mit Anzahl: „Medkit (3 Ladungen)“) oder Satz des Tisches auf Englisch, unabhängig von
+    der Sprache der Anfrage"""
+    if (m := re.fullmatch(r"(.*) \((\d+) ([^\s)]+)\)", text)) and m[3] in EINHEITEN:
+        return f"{begriffe().get(m[1], m[1])} ({m[2]} {EINHEITEN[m[3]]})"
+    return begriffe().get(text) or _uebersetzt(text)
+
+
+def englisch_zeilen(text: str) -> str:
+    """Tisch-Meldung in der Erzählung, Zeile für Zeile"""
+    return "\n".join(map(_uebersetzt, text.split("\n")))
 
 
 def meldung(text: str) -> str:

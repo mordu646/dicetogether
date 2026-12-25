@@ -150,6 +150,7 @@ Tab **"Erzählung"** (Story): once everyone has written what their characters do
 who has to roll for what (buttons in the dice area and in the text). It only continues the story when all results are
 in. It also keeps a campaign memory. **Combat:** the AI creates enemies and lets them attack – the table rolls initiative, attacks and damage.
 **Voice:** checkbox "🗣 Stimme" (game master only) – the story is read aloud locally.
+**Language:** "🌐 Story in" sets whether the AI tells this campaign's story in German or English.
 **Scene images:** checkbox "🖼 Bilder" – a mood image from ComfyUI on every scene change (collected in the
 "Galerie").
 **Optional rules:** the game master turns the core rule "Heat" (how hard corporations and the city are hunting the

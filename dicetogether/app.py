@@ -7,6 +7,7 @@ Umgebung: DICETOGETHER_DATEN   Datenordner (Standard ./daten)
           SPIELLEITER_MODELL Sprachmodell für die KI-Spielleitung (Standard gemma4:26b-a4b)
           SPIELLEITER_KONTEXT Kontextlänge in Token (Standard 16384)
           DICETOGETHER_STIMME  Piper-Stimmmodell (.onnx) für die Sprachausgabe (im Image: thorsten-high)
+          DICETOGETHER_STIMME_EN dasselbe für englische Erzählung (Standard: stimme-en.onnx daneben)
           DICETOGETHER_COMFYUI ComfyUI-Adresse für Szenenbilder, z. B. http://<rechner>:8188 (leer = aus)
           DICETOGETHER_FLUX    Flux-Checkpoint in ComfyUI (Standard flux1-dev-fp8.safetensors)
 
@@ -44,7 +45,7 @@ from .spielleiter import probe_bauen, probe_offen
 from .spielleiter import zeile as sl_zeile
 from .speicher import FREITEXTE, NichtGefunden, Speicher, Text, Ungueltig, json_laden, json_schreiben
 from .bilder import STIL, ComfyUI, Szenenbilder
-from .stimme import Stimme, Vorleser
+from .stimme import Stimme, Stimmen, Vorleser
 from .diktat import MAX_BYTES as DIKTAT_MAX, Diktat
 from .runde import Runde
 from . import sitzung as sitzung_mod
@@ -279,7 +280,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         hintergrund.add(t := asyncio.create_task(coro))
         t.add_done_callback(hintergrund.discard)
 
-    stimme = stimme or Stimme(os.environ.get("DICETOGETHER_STIMME"))
+    pfad_de = os.environ.get("DICETOGETHER_STIMME")
+    pfad_en = os.environ.get("DICETOGETHER_STIMME_EN") or (Path(pfad_de).with_name("stimme-en.onnx") if pfad_de else None)
+    stimme = Stimmen({"de": stimme or Stimme(pfad_de), "en": Stimme(pfad_en)}, lambda: kampagne.sprache)
     vorleser = Vorleser(stimme, verteiler.senden, an=lambda: einstellungen["stimme"])
     spielleiter = Spielleiter(kampagne, speicher, llm, verteiler.senden, kampf_stand=lambda: kampf_kontext(),
                               kampf_befehle=lambda befehle: kampf_befehle(befehle),
@@ -329,7 +332,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         return {"stimme": einstellungen["stimme"], "stimme_verfuegbar": stimme.verfuegbar,
                 "bilder": einstellungen["bilder"], "bilder_verfuegbar": szenenbilder.verfuegbar,
                 "bildstil": einstellungen["bildstil"], "bildstil_standard": STIL,
-                "runde": einstellungen["runde"], "freigabe": einstellungen["freigabe"],
+                "runde": einstellungen["runde"], "freigabe": einstellungen["freigabe"], "sprache": kampagne.sprache,
                 "diktat_verfuegbar": diktat.verfuegbar}
 
     # ---------------------------------------------------------------- Gruppenrunde
@@ -580,7 +583,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
     async def tisch_hinweis(text: str, **mehr) -> None:
         """Hinweis des Tisches in der Erzählung – die KI liest ihn bei der nächsten Antwort."""
-        n = kampagne.anhaengen("spieler", "Tisch", text, charakter_id=None, **mehr)
+        n = kampagne.anhaengen("spieler", "Tisch", text, charakter_id=None, en=meldungen_en.englisch_zeilen(text), **mehr)
         await verteiler.senden({"typ": "erzaehlung", "nachricht": n})
 
     async def inventar_befehle(befehle: list[dict]) -> None:
@@ -750,6 +753,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         except Ungueltig:
             bremse.fehlschlag(wer)
             raise
+        if meldungen_en.SPRACHE.get() == "en" and not kampagne.begonnen():  # wer englisch anfängt, spielt auch so
+            kampagne.aendern(sprache="en")
         return sitzung_setzen(request, JSONResponse(k, 201), k["id"])
 
     @nur_angemeldet
@@ -1274,7 +1279,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                     nachtrag.fehler = (f"Schon {sitzung_mod.MAX_NACHTRAG} Vorschläge – erst diese übernehmen, dann noch einmal nachtragen "
                                        "(Notiertes schlägt die KI nicht wieder vor).")
                     break
-                roh = await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, kontext, z, ueberschrift), temperatur=0.3,
+                roh = await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, kontext, z, ueberschrift, kopf["sprache"]), temperatur=0.3,
                                      format=sitzung_mod.GEDAECHTNIS_SCHEMA)
                 neue = sitzung_mod.gedaechtnis_vorschlaege(ohne_denken(roh), kontext, figuren)
                 nachtrag.vorschlaege += sitzung_mod.nachtrag_einordnen(kontext, neue, nr)
@@ -1407,7 +1412,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         await geaendert(neu)
         await verteiler.senden({"typ": "sl_funde", "id": nid, "funde": funde})
         await tisch_hinweis(text, eingetragen=True, befehle=[b])
-        return JSONResponse({"funde": funde, "text": text})
+        return JSONResponse({"funde": funde, "text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_benutzen(request: Request):
@@ -1557,7 +1562,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
         async def gedaechtnis_roh() -> str:  # scheitert er, gibt es eben keine Vorschläge (Rückblick und EP gehen vor)
             try:
-                return await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, eintraege, ereignisse), temperatur=0.3,
+                return await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, eintraege, ereignisse, sprache=kampagne.sprache), temperatur=0.3,
                                       format=sitzung_mod.GEDAECHTNIS_SCHEMA)
             except Exception:
                 log.exception("Sitzungsende: Gedächtnis-Vorschlag fehlgeschlagen")
@@ -1565,12 +1570,13 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
         aufgabe = asyncio.create_task(gedaechtnis_roh())
         try:
-            roh = await llm.chat(sitzung_mod.anfrage(figuren, ereignisse, kampagne.kopf()["zusammenfassung"]), temperatur=0.4)
+            roh = await llm.chat(sitzung_mod.anfrage(figuren, ereignisse, kampagne.kopf()["zusammenfassung"], kampagne.sprache),
+                                 temperatur=0.4)
         except BaseException:
             aufgabe.cancel()  # ohne Rückblick kein Dialog – dann soll die KI auch nicht weiter daran rechnen
             raise
         roh_gedaechtnis = await aufgabe
-        return JSONResponse(sitzung_mod.auswerten(ohne_denken(roh), figuren)
+        return JSONResponse(sitzung_mod.auswerten(ohne_denken(roh), figuren, kampagne.sprache)
                             | {"gedaechtnis": sitzung_mod.gedaechtnis_vorschlaege(ohne_denken(roh_gedaechtnis), eintraege, figuren)
                                                + sitzung_mod.doppelte_vorschlaege(eintraege)})
 
@@ -1643,7 +1649,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             return False
         if letzte["rueckblick"]:
             n = kampagne.anhaengen("spieler", "Rückblick", f"📜 Was bisher geschah (Sitzung {letzte['nr']}):\n\n"
-                                                         f"{letzte['rueckblick']}", charakter_id=None, rueckblick=True)
+                                                         f"{letzte['rueckblick']}", charakter_id=None, rueckblick=True,
+                                   en=f"📜 The story so far (session {letzte['nr']}):\n\n{letzte['rueckblick']}")
             await verteiler.senden({"typ": "erzaehlung", "nachricht": n})
         await verteiler.senden({"typ": "sitzung", "sitzung": kampagne.sitzung_stand()})
         return True
@@ -1727,7 +1734,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             raise Ungueltig("Nichts aufgenommen.")
         namen = ", ".join(c["name"] for c in speicher.liste() if c["name"])
         try:
-            text = await diktat.umschreiben(bytes(audio), f"Cyberpunk-Rollenspiel. Figuren: {namen}." if namen else "")
+            en = kampagne.sprache == "en"
+            hinweis = f"Cyberpunk role-playing game. Characters: {namen}." if en else f"Cyberpunk-Rollenspiel. Figuren: {namen}."
+            text = await diktat.umschreiben(bytes(audio), hinweis if namen else "", kampagne.sprache)
         except Exception:
             log.exception("Diktat fehlgeschlagen")
             return fehler("Die Aufnahme ließ sich nicht umschreiben.", 500)
@@ -1768,8 +1777,13 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     # ---------------------------------------------------------------- Einstellungen & Stimme
     @nur_sl
     async def api_einstellungen(request: Request):
-        """{"stimme": true, "bilder": true} – Sprachausgabe bzw. Szenenbilder für den ganzen Tisch an/aus."""
+        """{"stimme": true, "bilder": true} – Sprachausgabe bzw. Szenenbilder für den ganzen Tisch an/aus.
+        {"sprache": "de"|"en"}: Erzählsprache dieser Kampagne."""
         body = await json_body(request)
+        if "sprache" in body:
+            kampagne.aendern(sprache=body["sprache"])
+            if einstellungen["stimme"]:
+                im_hintergrund(stimme_vorladen())
         if "stimme" in body:
             if body["stimme"] and not stimme.verfuegbar:
                 raise Ungueltig("Keine Stimme installiert (DICETOGETHER_STIMME).")

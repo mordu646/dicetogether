@@ -18,7 +18,7 @@ PAKET = Path(regeln.__file__).parent
 STATISCH = PAKET / "statisch"
 
 # Noch deutsche Skripte. Fertig übersetzt → hier streichen, ab dann wacht der Test darüber.
-NOCH_DEUTSCH = {"archiv.js", "erzaehlung.js", "galerie.js", "wiki.js"}
+NOCH_DEUTSCH = {"archiv.js", "galerie.js", "wiki.js"}
 
 
 # ---------------------------------------------------------------- Servermeldungen

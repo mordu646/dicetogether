@@ -14,6 +14,8 @@ Text, dem das Englische fehlt.
 | Regelcheck (`pruefung.py`) | im Code nur deutsch, Englisch in `BEFUNDE` (`meldungen_en.py`) |
 | Regeltexte | `englisch.py`, geordnet nach dem Schlüssel aus `regelwerk.py` |
 | Gespeichertes und an alle Gesendetes (Namen in Bögen, Würfe, Wirkungen) | bleibt deutsch gespeichert; der Browser übersetzt beim Anzeigen mit `uebersetzt(text)` bzw. `nameZeigen(name)`. Neue Sätze in `ANZEIGE` (`meldungen_en.py`) eintragen; Bogenfelder: `FELDARTEN` in `tisch.js` |
+| Meldungen des Tisches in der Erzählung (`tisch_hinweis`) | im Code nur deutsch, Englisch in `TISCH` (`meldungen_en.py`); der Server speichert beides (`text`, `en`). Die KI liest den deutschen Text |
+| Texte der KI | bleiben, wie sie sind: Sie erzählt in der Erzählsprache der Kampagne (`ERZAEHLE_ENGLISCH` in `spielleiter.py`) |
 | Würfel | `wuerfelText("1W6+2")` zeigt je nach Sprache 1W6 oder 1d6 |
 
 - Steht ein Skript noch in `NOCH_DEUTSCH` (im Test), ist es nicht fertig. Nach dem Übersetzen dort streichen.

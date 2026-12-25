@@ -50,7 +50,8 @@ FUELLWOERTER = {
     # Allerwelts-Adjektive und -Nomen in Namen
     "alte", "alter", "altes", "neue", "neuer", "neues", "grosse", "grosser", "kleine", "kleiner", "mann", "frau",
     # Englisch (Namen und Fäden auf Englisch)
-    "with", "from", "that", "this", "your", "their", "into", "about", "against",
+    "with", "from", "that", "this", "your", "their", "into", "about", "against", "have", "what", "when", "then", "them",
+    "they", "will", "over", "after", "before", "some", "more", "just", "like", "here", "there", "where", "which", "been", "were",
 }
 
 

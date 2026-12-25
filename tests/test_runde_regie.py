@@ -412,7 +412,7 @@ class ScheinDiktat(Diktat):
         super().__init__(Path("."))
         self.hinweise = []
 
-    def _umschreiben(self, audio, hinweis):
+    def _umschreiben(self, audio, hinweis, sprache):
         self.hinweise.append(hinweis)
         return "Ich schleiche zum Tor."
 

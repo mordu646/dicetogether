@@ -42,12 +42,13 @@ class Diktat:
         except Exception as e:
             log.warning("Diktat-Modell nicht geladen: %s", e)
 
-    def _umschreiben(self, audio: bytes, hinweis: str) -> str:
-        teile, _ = self._geladen().transcribe(io.BytesIO(audio), language="de", beam_size=5, vad_filter=True,
+    def _umschreiben(self, audio: bytes, hinweis: str, sprache: str) -> str:
+        teile, _ = self._geladen().transcribe(io.BytesIO(audio), language=sprache, beam_size=5, vad_filter=True,
                                               initial_prompt=hinweis or None, condition_on_previous_text=False)
         return " ".join(t.text.strip() for t in teile).strip()
 
-    async def umschreiben(self, audio: bytes, hinweis: str = "") -> str:
-        """`hinweis`: Wörter, die vorkommen dürften (Namen der Figuren) – hilft bei der Schreibweise."""
+    async def umschreiben(self, audio: bytes, hinweis: str = "", sprache: str = "de") -> str:
+        """`hinweis`: Wörter, die vorkommen dürften (Namen der Figuren) – hilft bei der Schreibweise;
+        `sprache`: in der gesprochen wird ("de"/"en")."""
         async with self._eins:
-            return await asyncio.to_thread(self._umschreiben, audio, hinweis)
+            return await asyncio.to_thread(self._umschreiben, audio, hinweis, sprache)

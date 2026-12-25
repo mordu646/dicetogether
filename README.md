@@ -146,6 +146,7 @@ Reiter **„Erzählung“**: Haben alle geschrieben, was ihre Figuren tun, prüf
 würfeln muss (Knöpfe im Würfelbereich und im Text). Erst mit allen Ergebnissen erzählt es weiter. Dabei führt es ein
 Kampagnen-Gedächtnis. **Kampf:** Die KI legt Gegner an und lässt sie angreifen – Initiative, Angriffe und Schaden
 würfelt der Tisch. **Stimme:** Haken „🗣 Stimme“ (nur Spielleitung) – die Erzählung wird lokal vorgelesen.
+**Sprache:** „🌐 Erzählt auf“ stellt je Kampagne ein, ob die KI auf Deutsch oder Englisch erzählt.
 **Szenenbilder:** Haken „🖼 Bilder“ – bei jedem Szenenwechsel ein Stimmungsbild aus ComfyUI (gesammelt in der „Galerie“).
 **Zusatzregeln:** Die Grundregel „Hitze“ (wie sehr Konzerne und Stadt der Gruppe auf den Fersen sind) schaltet die
 Spielleitung je Kampagne an oder aus.
