@@ -2,6 +2,7 @@
 
 **🌍 Language:** [Deutsch](README.md) · English
 
+[![Discord](https://img.shields.io/badge/Discord-Dice%20Together-5865F2?logo=discord&logoColor=white)](https://dice-together.bid/discord)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
 
 **Dicetogether** is a digital game table for pen & paper roleplaying games that runs in the browser. The game master
@@ -207,6 +208,10 @@ warranty of any kind.
 
 **Planning commercial use or a paid project?** Please get in touch with me first via
 [GitHub](https://github.com/Woitzi) – we'll find a solution together.
+
+## Community
+
+Find help, share ideas and meet other players on our Discord server (German and English): 💬 https://dice-together.bid/discord
 
 ## Support
 
