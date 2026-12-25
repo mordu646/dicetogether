@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from dicetogether import englisch, erschaffung, inventar, meldungen_en, regeln, regelwerk, stufe
+from dicetogether import englisch, erschaffung, inventar, meldungen_en, module, pruefung, regeln, regelwerk, stufe
 from dicetogether.kampf import SEITEN
 from dicetogether.speicher import Ungueltig, neuer_charakter
 
@@ -18,7 +18,7 @@ PAKET = Path(regeln.__file__).parent
 STATISCH = PAKET / "statisch"
 
 # Noch deutsche Skripte. Fertig übersetzt → hier streichen, ab dann wacht der Test darüber.
-NOCH_DEUTSCH = {"archiv.js", "erzaehlung.js", "galerie.js", "wiki.js", "zusatz.js"}
+NOCH_DEUTSCH = {"archiv.js", "erzaehlung.js", "galerie.js", "wiki.js"}
 
 
 # ---------------------------------------------------------------- Servermeldungen
@@ -62,7 +62,7 @@ def test_jede_servermeldung_hat_einen_englischen_text():
 
 
 def test_platzhalter_der_meldungen_passen():
-    for de, en in meldungen_en.MELDUNGEN.items() | meldungen_en.ANZEIGE.items():
+    for de, en in meldungen_en.MELDUNGEN.items() | meldungen_en.ANZEIGE.items() | meldungen_en.BEFUNDE.items():
         nummern = {int(x) for x in re.findall(r"\{(\d+)(?::[tlg])?\}", en)}
         assert nummern <= set(range(de.count("{}"))), de
         assert en.count("{") == len(re.findall(r"\{\d+(?::[tlg])?\}", en)), de
@@ -105,7 +105,7 @@ def test_fehler_kommen_in_der_sprache_der_anfrage(app_bauen):
 
 # ---------------------------------------------------------------- Bogen und Würfe: gespeichert deutsch, gezeigt englisch
 
-_REST = re.compile(r"[äöüßÄÖÜ„]|\d?W\d|\b(und|bei|noch|jetzt|Stufe|Heilen|Schaden|Angriff|Wurf|LP|RK|EP|Zug|Runden?|Punkte)\b")
+_REST = re.compile(r"[äöüßÄÖÜ„]|\d?W\d|\b(und|bei|noch|jetzt|Stufe|Heilen|Schaden|Angriff|Wurf|LP|RK|EP|Zug|Hitze|Strafe|Waffe|Runden?|Punkte)\b")
 
 
 def _spieltexte() -> list[str]:
@@ -148,12 +148,41 @@ def _spieltexte() -> list[str]:
     texte += [stufe.aufsteigen({**c, "stufe": s, "vorzuege": v})[1] for s in range(1, 9) for v in ([], ["Zäh"])]
     texte += [stufe.punkte_ausgeben(c, "fertigkeit", "wissen")[1]]
     texte += [stufe.punkte_ausgeben({**c, "aussenseiter": False}, "attribut", a)[1] for a in c["attribute"]]
+    texte += [t for m in module.MODULE for t in (m["name"], m["kurz"])] + [module.hitze_text(n) for n in range(12)]
+    texte += [f"🔥 Hitze 1 → 2 ({a}): {module.hitze_text(2)}" for a, _ in module.HITZE_ANLAESSE]
+    strafe = module.strafe_wurf(2)
+    texte += [strafe["titel"], strafe["folge"], "🔥 Hitze 0 → 1: " + module.hitze_text(1), "🔥 Hitze bleibt bei 0",
+              f"🔥 Hitze 3 → 2 (Mo zahlt 3000 $ Strafe): {module.hitze_text(2)}", "Mo hat zu wenig Geld – keine Strafe gezahlt"]
+    for v in (["Zäh"], []):  # ein Bogen, an dem der Regelcheck alles zu beanstanden hat
+        falsch = {**c, "vorzuege": v, "lp": {"aktuell": 99, "max": 99}, "fertigkeiten": dict.fromkeys(c["fertigkeiten"], 4),
+                  "ruestung": {**regelwerk.ruestung_wert(regelwerk.RUESTUNGEN[3]), "rk_nah": 25, "rk_fern": 25},
+                  "waffen": [{**w, "rid": "r", "schaden": "9W9", "trauma_wuerfel": t, "mods": ""} for w in c["waffen"] for t in ("9W9", w["trauma_wuerfel"])],
+                  "cyberware": [{**regelwerk.cyber_zeile(x), "rid": "r", "belastung": -1} for x in regelwerk.CYBERWARE]}
+        befunde = pruefung.pruefen(falsch)
+        assert {b["key"].split(".")[0] for b in befunde} == {"fertigkeit", "lp", "waffe", "ruestung", "cyber"}
+        texte += [b[f] for b in befunde for f in ("titel", "warum", "ist", "soll")]
     return [t for t in texte if t]
 
 
 def test_texte_des_bogens_und_der_wuerfe_sind_englisch():
     deutsch = {t: en for t in _spieltexte() if _REST.search(en := f"{meldungen_en._Wert(t):t}")}
     assert not deutsch
+
+
+def test_regelcheck_antwortet_in_der_sprache_der_seite(app_bauen):
+    with TestClient(app_bauen()) as c:
+        anmelden(c, "Mira", "spieler", "spielen123")
+        cid = c.post("/api/charaktere", json={"name": "Kira"}).json()["id"]
+        rid = c.app.state.speicher.aendern(cid, "waffen", None, "anhaengen")["waffen"][-1]["rid"]
+        for feld, wert in (("name", "Messer"), ("schaden", "1W12"), ("trauma_wuerfel", "1W6")):
+            c.app.state.speicher.aendern(cid, f"waffen.{rid}.{feld}", wert)
+        pfad, en = f"/api/charaktere/{cid}/pruefung", {"X-Sprache": "en"}
+        b = c.get(pfad, headers=en).json()["befunde"][0]
+        assert (b["titel"], b["ist"], b["soll"]) == ("Weapon: Knife", "damage 1d12", "damage 1d4")
+        assert c.get(pfad).json()["befunde"][0]["titel"] == "Waffe Messer"
+        assert c.post(pfad, json={}, headers=en).json()["text"] == "🛠 Kira: sheet matched to the rules – Weapon: Knife → damage 1d4"
+        assert c.post(pfad, json={}, headers=en).json()["text"] == "Nothing to change."
+        assert c.app.state.speicher.holen(cid)["waffen"][-1]["schaden"] == "1W4"  # gespeichert bleibt deutsch
 
 
 @pytest.mark.parametrize("de,en", [

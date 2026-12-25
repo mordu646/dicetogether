@@ -1453,15 +1453,20 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         c = figur_bearbeiten(request, request.path_params["cid"])
         befunde = pruefung.pruefen(c)
         if request.method == "GET":
-            return JSONResponse({"befunde": befunde})
+            sichtbar = ("titel", "warum", "ist", "soll")
+            return JSONResponse({"befunde": [{**b, **{f: meldungen_en.meldung(b[f]) for f in sichtbar}} for b in befunde]})
         keys = (await json_body(request)).get("keys")
         wahl = [b for b in befunde if not keys or b["key"] in keys]
         if not wahl:
-            return JSONResponse({"text": "Nichts anzupassen."})
-        text = f"🛠 {c['name']}: Bogen ans Regelwerk angepasst – " + "; ".join(f"{b['titel']} → {b['soll']}" for b in wahl)
+            return JSONResponse({"text": meldungen_en.meldung("Nichts anzupassen.")})
+
+        def text(sprache=str) -> str:
+            punkte = "; ".join(f"{sprache(b['titel'])} → {sprache(b['soll'])}" for b in wahl)
+            return sprache(f"🛠 {c['name']}: Bogen ans Regelwerk angepasst – {punkte}")
+
         await geaendert(speicher.aendern_mehrere(c["id"], pruefung.anwenden(c, wahl)))
-        await tisch_hinweis(text)
-        return JSONResponse({"text": text})
+        await tisch_hinweis(text())
+        return JSONResponse({"text": text(meldungen_en.meldung)})
 
     # ---------------------------------------------------------------- Hitze
     def modul_noetig(key: str) -> None:
@@ -1499,7 +1504,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         um = body.get("um")
         if isinstance(um, bool) or not isinstance(um, int) or not -30 <= um <= 30 or um == 0:
             raise Ungueltig("Um wie viel? (−30 bis +30)")
-        return JSONResponse({"text": await hitze_aendern(um, str(body.get("grund") or "")[:120])})
+        return JSONResponse({"text": meldungen_en.meldung(await hitze_aendern(um, str(body.get("grund") or "")[:120]))})
 
     @nur_sl
     async def api_hitze_strafe(request: Request):
@@ -1516,7 +1521,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             raise Ungueltig(f"Die Strafe beträgt {wurf['betrag']} $ – {c['name']} hat nur {c['geld']} $.")
         await geaendert(speicher.aendern(c["id"], "geld", c["geld"] - wurf["betrag"]))
         await protokoll_wurf(wurf)
-        return JSONResponse({"text": await hitze_aendern(-1, f"{c['name']} zahlt {wurf['betrag']} $ Strafe")})
+        text = await hitze_aendern(-1, f"{c['name']} zahlt {wurf['betrag']} $ Strafe")
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_wirkung_ende(request: Request):

@@ -11,6 +11,7 @@ Text, dem das Englische fehlt.
 | `tisch.html` | `<button data-en="english">deutsch</button>`; für Attribute `data-en-title`, `data-en-placeholder`, `data-en-aria-label`. Nur an Elementen ohne Kinder – sonst den Text in ein `<span>` setzen |
 | längere Texte in HTML | zwei Blöcke: `<div class="nur-de">` und `<div class="nur-en">` |
 | Fehlermeldungen des Servers | im Code nur deutsch, Englisch in `meldungen_en.py` (Werte: `{0}`, `{1}`; `{0:t}` übersetzt den Wert selbst, z. B. eine Fertigkeit) |
+| Regelcheck (`pruefung.py`) | im Code nur deutsch, Englisch in `BEFUNDE` (`meldungen_en.py`) |
 | Regeltexte | `englisch.py`, geordnet nach dem Schlüssel aus `regelwerk.py` |
 | Gespeichertes und an alle Gesendetes (Namen in Bögen, Würfe, Wirkungen) | bleibt deutsch gespeichert; der Browser übersetzt beim Anzeigen mit `uebersetzt(text)` bzw. `nameZeigen(name)`. Neue Sätze in `ANZEIGE` (`meldungen_en.py`) eintragen; Bogenfelder: `FELDARTEN` in `tisch.js` |
 | Würfel | `wuerfelText("1W6+2")` zeigt je nach Sprache 1W6 oder 1d6 |

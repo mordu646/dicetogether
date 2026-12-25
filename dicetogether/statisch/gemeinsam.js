@@ -96,7 +96,7 @@ function texteSetzen(t) {
     namenZurueck: zurueck(t.namen), einheitenZurueck: zurueck(t.einheiten), cyberwareZurueck: zurueck(t.cyberware),
     wahlZurueck: zurueck(t.wahl) };
 }
-// Satz des Tisches („Kira verliert 5 LP (1/6)“) – wie meldungen_en.py: {0}, {0:t} = Wert übersetzen, {0:l} = Aufzählung
+// Satz des Tisches („Kira verliert 5 LP (1/6)“) – wie meldungen_en.py: {0}, {0:t} = Wert übersetzen, {0:l} = Aufzählung, {0:g} = Geld
 function satzUebersetzt(text) {
   if (!TEXTE || !text) return text;
   if (TEXTE.saetze.has(text)) return TEXTE.saetze.get(text);
@@ -104,7 +104,8 @@ function satzUebersetzt(text) {
     const werte = muster.exec(text)?.slice(1);
     if (werte) {
       return en.replace(/\{(\d+)(?::(\w))?\}/g, (_, i, art) => (art === "t" ? uebersetzt(werte[i])
-        : art === "l" ? werte[i].split(/, (?![^()]*\))/).map(satzUebersetzt).join(", ") : werte[i]));
+        : art === "l" ? werte[i].split(/, (?![^()]*\))/).map(satzUebersetzt).join(", ")
+          : art === "g" ? `$${werte[i].replace(/ \$$/, "").replaceAll(".", ",")}` : werte[i]));
     }
   }
   return /^\d{0,2}[dw]\d{1,3}([+-]\d+)?$/i.test(text) ? wuerfelText(text) : text;

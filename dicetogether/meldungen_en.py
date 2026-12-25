@@ -343,6 +343,80 @@ ANZEIGE = {
         "Wired: pick cyberware up to {0:g} (installation free, two months of maintenance paid).",
     "Verdrahtet: Cyberware für {} eingebaut, zwei Monate Wartung bezahlt.":
         "Wired: cyberware for {0:g} installed, two months of maintenance paid.",
+    # ---------------------------------------------------------------- Hitze
+    "Grundregel: Wie sehr Konzerne und Stadt der Gruppe auf den Fersen sind (0–10+).":
+        "Core rule: how hard the corps and the city are after the group (0–10+).",
+    "Die Konzerne lassen die Gruppe in Ruhe – saubere Profis sind nützlich.":
+        "The corps leave the group alone – clean professionals are useful.",
+    "Die Büros und Wachen der Opfer meiden; sonst keine Jagd. Gefangene überleben meist.":
+        "Stay away from the victims' offices and guards; otherwise nobody hunts you. Captives usually survive.",
+    "Ernsthafte Verfolgung bei Aufträgen; Gefangene werden eher getötet.":
+        "Serious pursuit during jobs; captives are more likely to be killed.",
+    "Man will die Gruppe tot sehen: mindestens ein Killerteam ist auf ihrer Spur – untertauchen oder kämpfen.":
+        "Someone wants the group dead: at least one kill team is on its trail – lie low or fight.",
+    "Mehrere, deutlich stärkere Teams jagen die Gruppe; nur ein blutiger Sieg schreckt sie ab.":
+        "Several much stronger teams are hunting the group; only a bloody victory scares them off.",
+    "Ein Megakonzern oder die Stadt selbst will die Gruppe und alle ihre Leute vernichten.":
+        "A megacorp or the city itself wants to destroy the group and everyone close to it.",
+    "Stadtpolizist getötet": "City cop killed",
+    "vier oder mehr Polizisten getötet": "four or more cops killed",
+    "einfacher Konzernangestellter (nicht Wache) getötet": "ordinary corp employee (not a guard) killed",
+    "Filialleitung getötet": "branch manager killed",
+    "Regionalleitung getötet": "regional manager killed",
+    "Konzernchef getötet": "corp CEO killed",
+    "Splittergranaten oder kleine Sprengsätze": "frag grenades or small explosives",
+    "Wände gesprengt": "walls blown up",
+    "Konzerngebäude gesprengt": "corp building blown up",
+    "wichtiges Konzerngebäude gesprengt": "important corp building blown up",
+    "großflächige Zerstörung": "large-scale destruction",
+    "Giftgas oder weit verteiltes Gift": "poison gas or widely spread poison",
+    "wichtigen Konzernplan vereitelt": "important corp plan foiled",
+    "entscheidenden Konzernplan vereitelt": "crucial corp plan foiled",
+    "🔥 Hitze {} → {}: {}": "🔥 Heat {0} → {1}: {2:t}",
+    "🔥 Hitze {} → {} ({}): {}": "🔥 Heat {0} → {1} ({2:t}): {3:t}",
+    "🔥 Hitze bleibt bei {}": "🔥 Heat stays at {0}",
+    "🔥 Hitze bleibt bei {} ({})": "🔥 Heat stays at {0} ({1:t})",
+    "{} zahlt {} $ Strafe": "{0} pays a ${1} fine",
+    "Strafe gegen Hitze": "Fine to lower Heat",
+    "{} Strafe – Hitze −1": "{0:g} fine – Heat −1",
+    "{} hat zu wenig Geld – keine Strafe gezahlt": "{0} doesn't have enough money – no fine paid",
+    "🛠 {}: Bogen ans Regelwerk angepasst – {}": "🛠 {0}: sheet matched to the rules – {1}",
+}
+
+# Regelcheck (pruefung.py): geht nur an den, der ihn öffnet, darum übersetzt ihn der Server. Nicht für den Browser –
+# so kurze Muster wie „Waffe {}“ träfen dort auch selbst benannte freie Würfe.
+BEFUNDE = {
+    "Nichts anzupassen.": "Nothing to change.",
+    "{}: Stufe {}": "{0:t}: level {1}",
+    "Lebenspunkte: {}": "Hit points: {0}",
+    "Waffe {}": "Weapon: {0:t}",
+    "Rüstung {}": "Armor: {0:t}",
+    "Cyberware {}": "Cyberware: {0:t}",
+    "Auf Level {} geht jede Fertigkeit höchstens bis Stufe {} (Stufe 2 ab Level 3, Stufe 3 ab Level 6, Stufe 4 ab Level 9).":
+        "At character level {0} every skill goes up to level {1} at most (skill level 2 from character level 3, "
+        "3 from level 6, 4 from level 9).",
+    "LP werden je Level gewürfelt: 1W6 + KON-Modifikator ({}). Auf Level {} sind selbst mit lauter Sechsen höchstens {} LP "
+    "möglich. Andere Attribute zählen für die LP nicht.":
+        "HP are rolled per level: 1d6 + CON modifier ({0}). At level {1}, even rolling nothing but sixes gives {2} HP at "
+        "most. Other attributes don't count for HP.",
+    "LP werden je Level gewürfelt: 1W6 + KON-Modifikator ({}) + 2 (Zäh). Auf Level {} sind selbst mit lauter Sechsen "
+    "höchstens {} LP möglich. Andere Attribute zählen für die LP nicht.":
+        "HP are rolled per level: 1d6 + CON modifier ({0}) + 2 (Hard To Kill). At level {1}, even rolling nothing but "
+        "sixes gives {2} HP at most. Other attributes don't count for HP.",
+    "Die Werte einer Katalogwaffe stehen fest; Verbesserungen laufen über Mods, nicht über die Würfel.":
+        "The values of a weapon from the rules are fixed; improvements come from mods, not from the dice.",
+    "Die Rüstungsklasse steht in der Rüstungstabelle fest.": "The Armor Class is fixed in the armor table.",
+    "Die Systembelastung eines Implantats steht in der Cyberware-Liste fest.":
+        "The System Strain of an implant is fixed in the cyberware list.",
+    "Stufe {}": "level {0}",
+    "höchstens {} LP": "{0} HP at most",
+    "Schaden {}": "damage {0:t}",
+    "Trauma-Würfel {}": "Trauma Die {0:t}",
+    "Schaden {}, Trauma-Würfel {}": "damage {0:t}, Trauma Die {1:t}",
+    "RK nah {}": "AC melee {0}",
+    "RK fern {}": "AC ranged {0}",
+    "RK nah {}, RK fern {}": "AC melee {0}, AC ranged {1}",
+    "Systembelastung {}": "System Strain {0}",
 }
 
 # Gegenstände in den Bögen: „Traumapflaster (3 Stück)“
@@ -392,7 +466,7 @@ class _Wert(str):
         return str(self)
 
 
-_ALLE = MELDUNGEN | ANZEIGE
+_ALLE = MELDUNGEN | ANZEIGE | BEFUNDE
 # Texte mit eingesetzten Werten als Muster
 _MUSTER = [(re.compile("(.*?)".join(map(re.escape, de.split("{}"))), re.S), en)
            for de, en in sorted(_ALLE.items(), key=_vorrang) if "{}" in de]
