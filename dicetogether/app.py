@@ -81,8 +81,9 @@ class AnmeldungMiddleware:
                 verbindung.headers.get("sec-fetch-site") in ("cross-site", "same-site"):
             return await fehler("Anfrage von einer fremden Seite.", 403)(scope, receive, send)
         konto = self.konten.sitzung_pruefen(verbindung.cookies.get(COOKIE))
-        # Sprache der Fehlermeldungen: die Seite schickt sie mit; ohne (z. B. direkter PDF-Link) gilt die des Kontos
-        meldungen_en.SPRACHE.set(verbindung.headers.get("x-sprache") or (konto or {}).get("sprache") or "de")
+        # Sprache der Fehlermeldungen: die Seite schickt sie mit (Links als ?sprache=), sonst gilt die des Kontos
+        meldungen_en.SPRACHE.set(verbindung.headers.get("x-sprache") or verbindung.query_params.get("sprache")
+                                 or (konto or {}).get("sprache") or "de")
         if konto is not None and konto["rolle"] == "sl":
             # Ein Spielleitungs-Konto wählt je Browser-Tab, ob es leitet oder mitspielt (Kopfzeile X-Modus, bei der
             # Live-Verbindung ?modus=) – als Spieler wirkt es wie jedes Spielerkonto. Ohne Angabe: Spielleitung.
@@ -487,8 +488,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             raise Verboten("Das ist nicht deine Figur.")
         return c
 
+    def pdf_vormerken(c: dict) -> None:
+        """Bogen als PDF ablegen – in der Sprache dessen, dem die Figur gehört"""
+        pdfs.vormerken(c, (konten.holen(c["besitzer"]) or {}).get("sprache") or "de")
+
     async def geaendert(c: dict, **mehr) -> None:
-        pdfs.vormerken(c)
+        pdf_vormerken(c)
         await verteiler.senden({"typ": "charakter", "charakter": mit_werten(c), **mehr})
 
     async def wurf_veroeffentlichen(wurf: dict) -> None:
@@ -772,6 +777,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     async def api_ich_sprache(request: Request):
         """Eigene Sprache der Oberfläche: {sprache: "de" | "en"}."""
         k = konten.sprache_setzen(konto(request)["id"], (await json_body(request)).get("sprache"))
+        for c in speicher.liste():
+            if c["besitzer"] == k["id"]:
+                pdf_vormerken(c)
         return JSONResponse({"sprache": k["sprache"]})
 
     @nur_angemeldet
@@ -889,13 +897,14 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     @nur_angemeldet
     async def api_pdf(request: Request):
         c = figur_bearbeiten(request, request.path_params["cid"])
+        sprache = meldungen_en.SPRACHE.get()
         try:
-            daten = await asyncio.to_thread(pdf.erzeugen, c)
+            daten = await asyncio.to_thread(pdf.erzeugen, c, sprache)
         except Exception:
             log.exception("PDF fehlgeschlagen")
             return fehler("PDF konnte nicht erzeugt werden.", 500)
         return Response(daten, media_type="application/pdf",
-                        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(pdf.dateiname(c))}"})
+                        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(pdf.dateiname(c, sprache))}"})
 
     # ---------------------------------------------------------------- Regelwerk & Charaktererstellung
     @nur_angemeldet
@@ -1243,7 +1252,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     @nur_sl
     async def api_gedaechtnis_export(_):
         """Das Wiki als Markdown-Datei."""
-        name, sprache = kampagne.kopf()["name"], meldungen_en.SPRACHE.get()  # als Link geladen: Sprache des Kontos
+        name, sprache = kampagne.kopf()["name"], meldungen_en.SPRACHE.get()
         datei = f"Wiki-{pdf.sicherer_name(name, 'Campaign' if sprache == 'en' else 'Kampagne')[:60]}.md"
         return Response(gedaechtnis_mod.markdown(kampagne.gedaechtnis_liste(), name, sprache),
                         media_type="text/markdown; charset=utf-8",

@@ -467,13 +467,18 @@ def begriffe() -> dict[str, str]:
     return b | namen() | {"Hitze": "Heat"}
 
 
+@lru_cache(maxsize=1)
+def cyberware_texte() -> dict[str, str]:
+    """Typ, Tarnung und Wirkung der Cyberware, wie sie in den Bögen stehen"""
+    cyber = {x["kurz"]: englisch.CYBERWARE[x["key"]] for x in regelwerk.CYBERWARE if x["key"] in englisch.CYBERWARE}
+    return {**englisch.CYBER_ARTEN, **{de: englisch.TARNUNG[k] for k, de in regelwerk.TARNUNG.items()}, **cyber}
+
+
 def fuer_browser() -> dict:
     """Was `uebersetzt` und die Bogenfelder in gemeinsam.js brauchen: Namen, Satzmuster, Beschreibungen der Cyberware"""
-    cyber = {x["kurz"]: englisch.CYBERWARE[x["key"]] for x in regelwerk.CYBERWARE if x["key"] in englisch.CYBERWARE}
-    tarnung = {de: englisch.TARNUNG[k] for k, de in regelwerk.TARNUNG.items()}
     wahl = {de.lower(): begriffe()[name] for k, name, _ in regeln.FERTIGKEITEN for de in (name, k)}
     wahl |= {de.lower(): begriffe()[kurz] for k, kurz, name in regeln.ATTRIBUTE for de in (name, kurz, k)}
-    return {"begriffe": begriffe(), "namen": namen(), "einheiten": EINHEITEN, "wahl": wahl, "cyberware": {**englisch.CYBER_ARTEN, **tarnung, **cyber},
+    return {"begriffe": begriffe(), "namen": namen(), "einheiten": EINHEITEN, "wahl": wahl, "cyberware": cyberware_texte(),
             "muster": sorted(ANZEIGE.items(), key=_vorrang)}
 
 
@@ -509,12 +514,36 @@ def _uebersetzt(text: str) -> str:
     return englisch.wuerfel(text) if regeln.FORMEL.match(text) else text
 
 
+def _mit_anzahl(text: str, woerter: dict[str, str]) -> str | None:
+    """„Medkit (3 Ladungen)“ → “Medkit (3 charges)”; None, wenn keine Anzahl dabeisteht"""
+    if (m := re.fullmatch(r"(.*) \((\d+) ([^\s)]+)\)", text)) and m[3] in EINHEITEN:
+        return f"{woerter.get(m[1], m[1])} ({m[2]} {EINHEITEN[m[3]]})"
+    return None
+
+
+def bogen(c: dict) -> dict:
+    """Bogen mit englischen Namen aus dem Regelwerk – wie FELDARTEN in tisch.js. Eigene Namen und Texte bleiben."""
+    def name(text: str) -> str:
+        return namen().get(text) or _mit_anzahl(text, namen()) or text
+
+    def zeilen(liste: str, **felder) -> list[dict]:
+        return [{**z, "name": name(z["name"]), **{f: wie(z[f]) for f, wie in felder.items()}} for z in c[liste]]
+
+    def cyber(text: str) -> str:
+        return cyberware_texte().get(text, text)
+
+    return {**c, "hintergrund": name(c["hintergrund"]), "vorzuege": [name(v) for v in c["vorzuege"]],
+            "ruestung": {**c["ruestung"], "name": name(c["ruestung"]["name"])},
+            "schwerpunkte": zeilen("schwerpunkte"), "griffbereit": zeilen("griffbereit"), "verstaut": zeilen("verstaut"),
+            "waffen": zeilen("waffen", schaden=englisch.wuerfel, trauma_wuerfel=englisch.wuerfel,
+                             schock=lambda s: s.replace("RK", "AC")),
+            "cyberware": zeilen("cyberware", typ=cyber, tarnung=cyber, wirkung=cyber)}
+
+
 def englisch_text(text: str) -> str:
     """Begriff der Regeln (auch mit Anzahl: „Medkit (3 Ladungen)“) oder Satz des Tisches auf Englisch, unabhängig von
     der Sprache der Anfrage"""
-    if (m := re.fullmatch(r"(.*) \((\d+) ([^\s)]+)\)", text)) and m[3] in EINHEITEN:
-        return f"{begriffe().get(m[1], m[1])} ({m[2]} {EINHEITEN[m[3]]})"
-    return begriffe().get(text) or _uebersetzt(text)
+    return _mit_anzahl(text, begriffe()) or begriffe().get(text) or _uebersetzt(text)
 
 
 def englisch_zeilen(text: str) -> str:

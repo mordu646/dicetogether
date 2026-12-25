@@ -377,7 +377,7 @@ function bogenZeichnen() {
       feld("Name", "name", "text", { feldklasse: "name" }), feld(tr("Spieler", "Player"), "spieler"), feld(tr("Hintergrund", "Background"), "hintergrund"),
       el("div", { class: "aktionen" },
         istSl() ? besitzerAuswahl(c) : null,
-        bearbeitbar ? el("a", { class: "knopf leise", href: `/api/charaktere/${c.id}/pdf`, target: "_blank", rel: "noopener", text: tr("PDF ↗", "PDF ↗") }) : null,
+        bearbeitbar ? el("a", { class: "knopf leise", href: `/api/charaktere/${c.id}/pdf?sprache=${SPRACHE}`, target: "_blank", rel: "noopener", text: tr("PDF ↗", "PDF ↗") }) : null,
         bearbeitbar ? el("button", { class: "knopf gefahr", text: tr("Löschen", "Delete"), onclick: loeschen }) : null)),
     ...(bearbeitbar ? [] : [el("div", { class: "nur-lesen-hinweis",
       text: tr(`Gehört ${zustand.konten.get(c.besitzer) || "jemand anderem"} – du kannst den Bogen nur ansehen.`,

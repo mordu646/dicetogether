@@ -5,8 +5,10 @@ Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „
 ## Unveröffentlicht
 
 - Englisch: Kopfleiste, Charakterbogen, Proben, Würfelbereich, „Meine Figur“, Gruppe, Kampf, Hitze, Zusatzregeln,
-  Regelcheck, Regelkatalog, Erzählung, Wiki, Galerie, Archiv, Sitzungsende und alle Fehlermeldungen gibt es jetzt auch
-  auf Englisch. Nur der PDF-Bogen folgt noch.
+  Regelcheck, Regelkatalog, Erzählung, Wiki, Galerie, Archiv, Sitzungsende, PDF-Bogen und alle Fehlermeldungen gibt es
+  jetzt auch auf Englisch. Damit ist der ganze Tisch zweisprachig.
+- PDF-Bogen: „PDF ↗“ öffnet ihn in der eigenen Sprache. Die automatisch gespeicherten PDFs richten sich nach dem Konto,
+  dem die Figur gehört. Beschriftungen ragen nicht mehr aus ihren Kästchen.
 - Archiv: Würfe sehen dort jetzt aus wie in der Erzählung, mit Ergebnis und Farbe.
 - Erzählsprache: Die Spielleitung stellt im Reiter „Erzählung“ ein, ob die KI auf Deutsch oder Englisch erzählt. Das gilt
   für alle am Tisch und bleibt für das nächste Abenteuer. Auch Rückblick, Gedächtnis, Vorlesestimme und Diktat richten

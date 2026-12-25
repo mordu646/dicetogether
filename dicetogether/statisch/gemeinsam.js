@@ -59,16 +59,13 @@ function spracheWechseln(s) {
   location.reload();
   return true;
 }
-const EN_HINWEIS = "English is a work in progress: everything at the table is in English, " // nicht übersetzen
-  + "only the PDF sheet is still German and will follow."; // nicht übersetzen
 // Auswahl Deutsch / English (Anmeldung und Tisch); `gewaehlt(s)` bekommt „de“ oder „en“
 function spracheWahl(gewaehlt) {
   return el("div", { class: "sprachwahl" },
     el("p", { text: "Sprache wählen · Choose your language" }), // nicht übersetzen
     el("div", { class: "paar" },
       el("button", { type: "button", class: "knopf", text: "🇩🇪 Deutsch", onclick: () => gewaehlt("de") }), // nicht übersetzen
-      el("button", { type: "button", class: "knopf", text: "🇬🇧 English", onclick: () => gewaehlt("en") })), // nicht übersetzen
-    el("p", { class: "klein", text: `English: ${EN_HINWEIS}` })); // nicht übersetzen
+      el("button", { type: "button", class: "knopf", text: "🇬🇧 English", onclick: () => gewaehlt("en") }))); // nicht übersetzen
 }
 // Feste Texte einer Seite auf Englisch umstellen. Zurück auf Deutsch geht nur durch Neuladen.
 function seiteUebersetzen() {

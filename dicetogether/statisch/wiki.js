@@ -26,7 +26,7 @@ function wikiBauen() {
       el("button", { class: "knopf", type: "button", text: tr("+ Neuer Eintrag", "+ New entry"), onclick: () => wikiBearbeiten(null) }),
       el("button", { class: "knopf leise", type: "button", id: "nachtrag-start", text: tr("📥 Gespieltes nachtragen", "📥 Catch up on past play"),
         title: tr("Die KI liest das ganze bisherige Protokoll und schlägt vor, was ins Gedächtnis gehört", "The AI reads the whole log so far and suggests what belongs in the memory"), onclick: nachtragStarten }),
-      el("a", { class: "knopf leise", href: "/api/gedaechtnis/export", download: "", text: tr("⬇ Markdown", "⬇ Markdown"),
+      el("a", { class: "knopf leise", href: `/api/gedaechtnis/export?sprache=${SPRACHE}`, download: "", text: tr("⬇ Markdown", "⬇ Markdown"),
         title: tr("Das ganze Wiki als Textdatei sichern", "Save the whole wiki as a text file") })),
     el("p", { class: "klein", text: tr("Was die KI sich über diese Kampagne merkt. Bei jeder Antwort bekommt sie nur, was gerade zur Lage passt. Nur die Spielleitung sieht das Wiki.", "What the AI remembers about this campaign. With each reply it only gets what fits the current situation. Only the game master sees the wiki.") }),
     el("div", { id: "wiki-nachtrag" }),

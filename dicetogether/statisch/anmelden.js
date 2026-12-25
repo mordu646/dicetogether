@@ -31,9 +31,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     $id("wdh-text").textContent = tr("Passwort wiederholen", "Repeat password");
     $id("los").textContent = einrichten ? tr("Spielleitung anlegen", "Create game master") : tr("Anmelden", "Log in");
     document.querySelectorAll("#sprache-umschalten button").forEach((b) => b.classList.toggle("aktiv", b.dataset.sprache === SPRACHE));
-    $id("en-hinweis").hidden = SPRACHE !== "en";
   }
-  $id("en-hinweis").textContent = EN_HINWEIS;
   spracheSetzen(SPRACHE); // lang-Attribut der Seite
   document.querySelectorAll("#sprache-umschalten button").forEach((b) => b.addEventListener("click", () => {
     spracheSetzen(b.dataset.sprache);

@@ -128,7 +128,6 @@ function schrittStart() {
   return el("div", {},
     el("p", { text: tr("Der Assistent führt durch die Erstellung nach dem Regelwerk. Würfe macht der Server – sie stehen offen im Protokoll.",
       "The wizard guides you through character creation by the rules. The server rolls the dice – every roll is shown openly in the log.") }),
-    SPRACHE === "en" ? el("p", { class: "klein", text: EN_HINWEIS }) : null,
     el("label", { class: "feld" }, el("span", { text: tr("Name", "Name") }),
       el("input", { value: E.name, maxlength: 80, oninput: (e) => { E.name = e.target.value; knopfPruefen(); } })),
     el("label", { class: "feld" }, el("span", { text: tr("Ziel – was treibt die Figur an? (Geld, Rache, eine bessere Welt …)",
