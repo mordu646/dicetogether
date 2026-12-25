@@ -10,19 +10,17 @@ const SCHRITTE = [
 ];
 const KOERPER = ["str", "ges", "kon"], GEIST = ["int", "wei", "cha"];
 let E = null; // Zustand des Assistenten
-let KAT = null; // Regelkatalog vom Server – deutsch, für die Charaktererstellung auf Englisch auch englisch
-const katSprache = () => (KAT?.attribut_namen ? "en" : "de"); // nur der englische bringt eigene Namen mit
-async function katalogLaden(sprache) { // ein Platz wie bisher: Bogen und Zusatzregeln (zusatz.js) lesen KAT deutsch
-  if (!KAT || katSprache() !== sprache) KAT = await api("GET", `/api/regelwerk?v=2${sprache === "en" ? "&sprache=en" : ""}`);
+let KAT = null; // Regelkatalog vom Server in der Sprache der Seite
+async function katalogLaden() {
+  KAT ??= await api("GET", `/api/regelwerk?v=2${SPRACHE === "en" ? "&sprache=en" : ""}`);
 }
-// Englischer Katalog bringt eigene Attribut- und Fertigkeitsnamen mit (der übrige Tisch ist noch deutsch)
-const attribute = () => zustand.regeln.attribute.map(([k, kurz, name]) => (KAT?.attribut_namen ? [k, ...KAT.attribut_namen[k]] : [k, kurz, name]));
+const attribute = () => zustand.regeln.attribute;
 // englischer Originalname in Klammern – nur, wenn der angezeigte Name ein anderer ist
 const orig = (x) => (x.original && x.original !== x.name ? ` (${x.original})` : "");
 
-const fertName = (k) => KAT?.fertigkeit_namen?.[k] || zustand.regeln.fertigkeiten.find(([x]) => x === k)?.[1] || k;
+const fertName = (k) => zustand.regeln.fertigkeiten.find(([x]) => x === k)?.[1] || k;
 const attrName = (k) => attribute().find(([x]) => x === k)?.[2] || k;
-const alleFert = () => zustand.regeln.fertigkeiten.map(([k, n]) => [k, KAT?.fertigkeit_namen?.[k] || n]);
+const alleFert = () => zustand.regeln.fertigkeiten.map(([k, n]) => [k, n]);
 const kampfFert = () => zustand.regeln.kampf_fertigkeiten.map((k) => [k, fertName(k)]);
 const mod = (w) => (w <= 3 ? -2 : w <= 7 ? -1 : w <= 13 ? 0 : w <= 17 ? 1 : 2);
 const ZAHL = { de: new Intl.NumberFormat("de-DE"), en: new Intl.NumberFormat("en-US") }; // einmal statt je Preis
@@ -41,15 +39,13 @@ function auswahl(optionen, wert, beiAenderung, leer = tr("– wählen –", "–
 }
 
 async function erschaffungStarten() {
-  await katalogLaden(SPRACHE);
+  await katalogLaden();
   E = { schritt: 0, name: "", ziele: "", methode: "", wurf: null, vierzehn: "", verteilt: {}, hg: "", hgArt: "",
     lernWahl: ["", ""], wuerfe: [], vorzuege: [], vorzugWahl: {}, schwerpunkte: [], fokusWahl: {}, bonus: "",
     ersatz: {}, ausr: "paket", paket: "", einkauf: [], startteil: "", cyber: [] };
   let d = $("#dlg-erschaffung");
   if (!d) {
     d = el("dialog", { id: "dlg-erschaffung", class: "breit" });
-    // Bogen und Zusatzregeln lesen KAT auf Deutsch: den englischen nach der Erstellung wieder vergessen
-    d.addEventListener("close", () => { if (katSprache() === "en") KAT = null; });
     document.body.append(d);
   }
   zeichnen();
@@ -484,7 +480,7 @@ function knopfPruefen() { // nach Eingaben, die nicht neu zeichnen (sonst spring
 // ---------------------------------------------------------------- Auswahl aus dem Regelwerk im Bogen
 
 async function katalogWaehlen(typen, titel) {
-  await katalogLaden("de"); // der Bogen ist (noch) deutsch
+  await katalogLaden();
   const c = aktuell();
   const liste = typen.flatMap((t) => KAT[t]).filter((x) => x.preis > 0 || x.typ === "waffe");
   let d = $("#dlg-katalog");
@@ -509,7 +505,7 @@ async function katalogWaehlen(typen, titel) {
   function fuellen() {
     const s = suche.value.trim().toLowerCase();
     ul.replaceChildren(...liste.filter((x) => !s || `${x.name} ${x.original}`.toLowerCase().includes(s)).map((x) => el("li", {},
-      el("div", {}, el("b", { text: `${x.name} ` }), el("span", { class: "klein", text: `(${x.original}) · ${dollar(x.preis)}` })),
+      el("div", {}, el("b", { text: x.name }), el("span", { class: "klein", text: `${orig(x)} · ${dollar(x.preis)}` })),
       el("div", { class: "klein", text: werte(x) }),
       el("span", {}, el("button", { class: "mini", text: tr("Eintragen", "Add"), onclick: () => holen(x, false) }), kaufKnopf(x)))));
   }

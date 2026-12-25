@@ -402,7 +402,7 @@ function eintragElement(e) {
     const w = e.wurf;
     const marke = wurfErgebnisText(w);
     return el("li", { class: `erz wurfzeile ${wurfKlasse(w)}`, "data-id": e.id },
-      `🎲 ${e.name} – ${w.titel}: `, el("b", { text: w.summe }),
+      `🎲 ${e.name} – ${wurfTitel(w)}: `, el("b", { text: w.summe }),
       w.ziel != null ? ` gegen ${w.ziel}` : "", marke ? ` → ${marke}` : "");
   }
   if (e.rolle === "spielleitung") {

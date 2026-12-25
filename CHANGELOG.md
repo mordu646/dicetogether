@@ -4,8 +4,11 @@ Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „
 
 ## Unveröffentlicht
 
-- Englisch: Kopfleiste, Dialoge, Kampf, Sitzungsende und alle Fehlermeldungen gibt es jetzt auch auf Englisch. Der Rest
-  des Tisches folgt.
+- Englisch: Kopfleiste, Charakterbogen, Proben, Würfelbereich, „Meine Figur“, Gruppe, Kampf, Regelkatalog, Sitzungsende
+  und alle Fehlermeldungen gibt es jetzt auch auf Englisch. Erzählung, Wiki, Galerie, Archiv und PDF folgen.
+- Deutsch und Englisch an einem Tisch: Jeder sieht Waffen, Vorzüge, Würfe und Wirkungen in seiner Sprache. Aus
+  „Schwere Pistole“ wird „Heavy Pistol“; eigene Namen bleiben, wie sie sind.
+- Würfelprotokoll: Der Trauma-Faktor steht nicht mehr doppelt da („×x3“).
 - Kopfleiste: Auf schmaleren Bildschirmen bricht sie um. Vorher schrumpften die Felder für die Szene fast auf null.
 - Sprache wechseln lädt die Seite neu, damit alles in der neuen Sprache erscheint.
 

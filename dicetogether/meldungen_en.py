@@ -1,7 +1,9 @@
 """Servermeldungen auf Englisch. Im Code stehen sie nur deutsch; übersetzt wird erst beim Antworten (app.fehler).
 
 Schlüssel = deutsche Meldung, wobei jeder eingesetzte Wert {} heißt. Im englischen Text stehen die Werte als {0}, {1} …
-in der Reihenfolge des deutschen Satzes; {0:t} übersetzt zusätzlich den Wert selbst (Fertigkeiten, Gegenstände).
+in der Reihenfolge des deutschen Satzes; {0:t} übersetzt zusätzlich den Wert selbst (Fertigkeiten, Gegenstände),
+{0:l} eine Aufzählung („a, b“) Teil für Teil. ANZEIGE sind Texte, die gespeichert sind oder an alle gehen (Würfe,
+Wirkungen, Hinweise im Bogen): Die übersetzt erst der Browser (`uebersetzt` in gemeinsam.js, gleiche Regeln).
 Fehlt eine Meldung, bleibt sie deutsch – tests/test_uebersetzung.py findet das vorher.
 """
 from __future__ import annotations
@@ -238,35 +240,178 @@ MELDUNGEN = {
 }
 
 
+ANZEIGE = {
+    # ---------------------------------------------------------------- Würfe
+    "{} ({})": "{0:t} ({1:t})",
+    "Rettungswurf Körper": "Physical saving throw",
+    "Rettungswurf Ausweichen": "Evasion saving throw",
+    "Rettungswurf Geist": "Mental saving throw",
+    "Rettungswurf Glück": "Luck saving throw",
+    "Angriff: {}": "Attack: {0:t}",
+    "Angriff: {} → {}": "Attack: {0:t} → {1}",
+    "Angriff auf {}": "Attack on {0}",
+    "Schaden: {}": "Damage: {0}",
+    "Initiative: Gruppe": "Initiative: group",
+    "Initiative: Gegner": "Initiative: enemies",
+    "Erstellung {}: {}": "Creating {0}: {1:t}",
+    "{} – Wachstum": "{0:t} – Growth",
+    "{} – Lernen": "{0:t} – Learning",
+    "Lebenspunkte {}": "Hit points {0}",
+    "Hintergrund": "Background",
+    "Umstände": "circumstances",
+    "ungeübt": "untrained",
+    "Angriffsbonus": "attack bonus",
+    "Angriff": "attack",
+    "Zuschlag": "modifier",
+    "fest": "fixed",
+    "Fertigkeit": "skill",
+    "Attribut": "attribute",
+    "Waffe": "weapon",
+    "Probe": "check",
+    "Natürliche 1 – daneben": "Natural 1 – miss",
+    "Natürliche 20 – Treffer": "Natural 20 – hit",
+    "{}W6, die zwei besten zählen ({})": "{0}d6, the best two count ({1:t})",
+    "zweimal gewürfelt, der bessere zählt ({})": "rolled twice, the better one counts ({0:t})",
+    "{} verliert {} LP ({}/{})": "{0} loses {1} HP ({2}/{3})",
+    "{} verliert {} LP ({}/{}) – ausgeschaltet": "{0} loses {1} HP ({2}/{3}) – out of action",
+    "Wiederholung durch {} – nur dieser Wurf zählt": "Reroll thanks to {0:t} – only this roll counts",
+    # ---------------------------------------------------------------- laufende Wirkungen
+    "bis Szenenende": "until the end of the scene",
+    "noch {} Runde": "{0} round left",
+    "noch {} Runden": "{0} rounds left",
+    "bis sie beendet wird": "until ended",
+    "Systembelastung +{}": "System Strain +{0}",
+    "{} LP": "{0} HP",
+    "{} LP, Systembelastung +{}": "{0} HP, System Strain +{1}",
+    "+10 LP, Verletzungswurf −1": "+10 HP, −1 on the Major Injury roll",
+    "+2 auf Treffer, Schaden, Schock, Moral; Trauma gegen dich +2":
+        "+2 to hit, damage, Shock, Morale; Trauma against you +2",
+    "bewusstlos (falls der Rettungswurf misslang)": "unconscious (if the saving throw failed)",
+    "Erinnerung gelöscht bis zum nächsten Schlaf": "memory erased until the next sleep",
+    "Krämpfe": "convulsions",
+    "erlebt eine Erinnerung wieder (1W6 Stunden)": "relives a memory (1d6 hours)",
+    "+2 auf Treffer, Moralwurf wiederholen": "+2 to hit, reroll Morale",
+    "scheintot (24 Stunden)": "seemingly dead (24 hours)",
+    "+2 auf Moral, keine Skrupel": "+2 Morale, no scruples",
+    "Rausch": "high",
+    "Bewegung gegen Cyberspace-Hauptaktion tauschen (je 1 Systembelastung)":
+        "trade a move for a cyberspace Main Action (1 System Strain each)",
+    # ---------------------------------------------------------------- Hinweise im Bogen
+    "Spezialist: unter „Wahl“ die Fertigkeit eintragen (z. B. Programmieren) – sonst würfelt die Probe nur 2W6.":
+        "Specialist: enter the skill under “Choice” (e.g. Program) – otherwise the check only rolls 2d6.",
+    "Spezialist gilt nur für eine Nicht-Kampffertigkeit – Schießen, Nahkampf und Faustkampf würfeln weiter 2W6.":
+        "Specialist only works for a non-combat skill – Shoot, Stab and Punch still roll 2d6.",
+    "Naturbelassen: unter „Wahl“ noch {} Attribut{} eintragen (z. B. WEI) – jedes gibt +1 auf den Modifikator, "
+    "höchstens +3.": "All Natural: enter {0} more attribute(s) under “Choice” (e.g. WIS) – each gives +1 to the "
+                     "modifier, up to +3.",
+    "Wunderkind: das 18er-Attribut unter „Vorzüge“ auswählen.": "Prodigy: pick the attribute with 18 under “Edges”.",
+    # ---------------------------------------------------------------- Rückmeldungen (benutzen, aufsteigen, Punkte)
+    "💊 {} benutzt {}": "💊 {0} uses {1:t}",
+    "💊 {} benutzt {}: {}": "💊 {0} uses {1:t}: {2:l}",
+    "💊 {} benutzt {} bei {}": "💊 {0} uses {1:t} on {2}",
+    "💊 {} benutzt {} bei {}: {}": "💊 {0} uses {1:t} on {2}: {3:l}",
+    "🎒 {} verbraucht {}": "🎒 {0} uses up {1:t}",
+    "🎒 {} verbraucht {} → {}": "🎒 {0} uses up {1:t} → {2:t}",
+    "stabilisiert": "stabilized",
+    "{} LP ({}: {} + Heilen {})": "{0} HP ({1:t}: {2} + Heal {3})",
+    "{} LP ({}: {})": "{0} HP ({1:t}: {2})",
+    "{} LP (auch über das Maximum)": "{0} HP (even above the maximum)",
+    "jetzt {}/{} LP": "now {0}/{1} HP",
+    "wirkt bis Szenenende": "lasts until the end of the scene",
+    "wirkt noch {} Runden": "lasts {0} rounds",
+    "wirkt noch {} Runde": "lasts {0} round",
+    "wirkt bis sie beendet wird": "lasts until ended",
+    "⏳ {} bei {} lässt nach": "⏳ {0:t} wears off for {1}",
+    "⏳ {} bei {} lässt nach: {}": "⏳ {0:t} wears off for {1}: {2:l}",
+    "{} (jetzt {}/{} LP)": "{0:t} (now {1}/{2} HP)",
+    "{} (jetzt {}/{} LP) – kampfunfähig!": "{0:t} (now {1}/{2} HP) – down!",
+    "⬆ {} steigt auf Stufe {}: {}": "⬆ {0} reaches level {1}: {2:l}",
+    "{} LP (W6: {}, KON {})": "{0} HP (d6: {1}, CON {2})",
+    "{} LP (W6: {}, KON {}, Zäh +2)": "{0} HP (d6: {1}, CON {2}, Hard To Kill +2)",
+    "{} Fertigkeitspunkte": "{0} skill points",
+    "neuer Schwerpunkt (oder Stufe 2 eines vorhandenen) wählbar": "pick a new Focus (or level 2 of one you have)",
+    "Angriffsbonus +1": "attack bonus +1",
+    "📈 {}: {} {} → {} (−{} Punkte, {} übrig)": "📈 {0}: {1:t} {2} → {3} (−{4} points, {5} left)",
+    # ---------------------------------------------------------------- neue Figur: Name und Startnotizen
+    "Neuer Charakter": "New character",
+    "Hacker: acht Programmteile (Verben/Subjekte) nach Wahl.": "Hacker: eight program elements (Verbs/Subjects) of your choice.",
+    "Fahrzeugbudget Stufe 1: 5.000 $ (inkl. Ausbau).": "Vehicle budget at level 1: $5,000 (including mods).",
+    "Drohnenbudget Stufe 1: 1.000 $; Fernsteuer-Implantat inklusive.":
+        "Drone budget at level 1: $1,000; remote control implant included.",
+    "Lebensstil: ein Monat Mittelschicht ist bezahlt.": "Lifestyle: one month of middle class is paid for.",
+    "Verdrahtet: Cyberware bis {} aussuchen (Einbau gratis, zwei Monate Wartung bezahlt).":
+        "Wired: pick cyberware up to {0:g} (installation free, two months of maintenance paid).",
+    "Verdrahtet: Cyberware für {} eingebaut, zwei Monate Wartung bezahlt.":
+        "Wired: cyberware for {0:g} installed, two months of maintenance paid.",
+}
+
+# Gegenstände in den Bögen: „Traumapflaster (3 Stück)“
+EINHEITEN = {"Stück": "pcs", "Ladungen": "charges", "Dosen": "doses", "Schuss": "rounds"}
+
+
 @lru_cache(maxsize=1)
-def _begriffe() -> dict[str, str]:
-    """Deutscher Name → englischer Name: Attribute, Fertigkeiten und alles aus dem Regelkatalog"""
-    b = {name: englisch.ATTRIBUTE[k][1] for k, _, name in regeln.ATTRIBUTE}
+def namen() -> dict[str, str]:
+    """Namen aus dem Regelkatalog (Waffen, Vorzüge, Cyberware …), wie sie in den Bögen stehen"""
+    n = {x["name"]: x["original"] for liste in regelwerk.katalog_json().values() if isinstance(liste, list)
+         for x in liste if isinstance(x, dict) and x.get("name") and x.get("original")}
+    return n | englisch.STARTPAKET_EXTRA
+
+
+@lru_cache(maxsize=1)
+def begriffe() -> dict[str, str]:
+    """Deutscher Name → englischer Name: Attribute (auch Kürzel), Fertigkeiten und alles aus dem Regelkatalog"""
+    b = {de: en for k, kurz, name in regeln.ATTRIBUTE for de, en in zip((kurz, name), englisch.ATTRIBUTE[k])}
     b |= {f[1]: englisch.FERTIGKEITEN[f[0]] for f in regeln.FERTIGKEITEN}
-    for liste in regelwerk.katalog_json().values():
-        if isinstance(liste, list):
-            b |= {x["name"]: x["original"] for x in liste if isinstance(x, dict) and x.get("name") and x.get("original")}
-    return b | {"Hitze": "Heat"}
+    return b | namen() | {"Hitze": "Heat"}
+
+
+def fuer_browser() -> dict:
+    """Was `uebersetzt` und die Bogenfelder in gemeinsam.js brauchen: Namen, Satzmuster, Beschreibungen der Cyberware"""
+    cyber = {x["kurz"]: englisch.CYBERWARE[x["key"]] for x in regelwerk.CYBERWARE if x["key"] in englisch.CYBERWARE}
+    tarnung = {de: englisch.TARNUNG[k] for k, de in regelwerk.TARNUNG.items()}
+    wahl = {de.lower(): begriffe()[name] for k, name, _ in regeln.FERTIGKEITEN for de in (name, k)}
+    wahl |= {de.lower(): begriffe()[kurz] for k, kurz, name in regeln.ATTRIBUTE for de in (name, kurz, k)}
+    return {"begriffe": begriffe(), "namen": namen(), "einheiten": EINHEITEN, "wahl": wahl, "cyberware": {**englisch.CYBER_ARTEN, **tarnung, **cyber},
+            "muster": sorted(ANZEIGE.items(), key=_vorrang)}
+
+
+def _vorrang(m: tuple[str, str]) -> tuple[bool, int]:
+    """Erst Muster, die mit festem Text beginnen, dann die mit dem meisten festen Text – so fängt „{} ist ausgeschaltet.“
+    nicht „{} ist schon ausgeschaltet.“ ab und „{} LP, Systembelastung +{}“ nicht „💊 {} benutzt {}: {}“."""
+    return m[0].startswith("{}"), -len(m[0].replace("{}", ""))
 
 
 class _Wert(str):
     def __format__(self, art: str) -> str:
-        return _begriffe().get(self, str(self)) if art == "t" else str(self)
+        if art == "t":
+            return begriffe().get(self) or _uebersetzt(self)
+        if art == "l":  # Kommas in Klammern trennen nicht
+            return ", ".join(_uebersetzt(t) for t in re.split(r", (?![^()]*\))", self))
+        if art == "g":  # Geld aus regelwerk.zeigen_preis
+            return "$" + self.removesuffix(" $").replace(".", ",")
+        return str(self)
 
 
-# Meldungen mit eingesetzten Werten als Muster; die mit dem meisten festen Text zuerst, damit „{} ist ausgeschaltet.“
-# nicht „{} ist schon ausgeschaltet.“ abfängt
-_MUSTER = [(re.compile("(.*)".join(map(re.escape, de.split("{}"))), re.S), en)
-           for de, en in sorted(MELDUNGEN.items(), key=lambda m: -len(m[0])) if "{}" in de]
+_ALLE = MELDUNGEN | ANZEIGE
+# Texte mit eingesetzten Werten als Muster
+_MUSTER = [(re.compile("(.*?)".join(map(re.escape, de.split("{}"))), re.S), en)
+           for de, en in sorted(_ALLE.items(), key=_vorrang) if "{}" in de]
+
+
+def _uebersetzt(text: str) -> str:
+    if text in _ALLE:
+        return _ALLE[text]
+    for muster, en in _MUSTER:
+        if m := muster.fullmatch(text):
+            return en.format(*map(_Wert, m.groups()))
+    return englisch.wuerfel(text) if regeln.FORMEL.match(text) else text
 
 
 def meldung(text: str) -> str:
     """Die Meldung in der Sprache der Anfrage"""
-    if SPRACHE.get() != "en":
-        return text
-    if text in MELDUNGEN:
-        return MELDUNGEN[text]
-    for muster, en in _MUSTER:
-        if m := muster.fullmatch(text):
-            return en.format(*map(_Wert, m.groups()))
-    return text
+    return _uebersetzt(text) if SPRACHE.get() == "en" else text
+
+
+def meldungen(text: str) -> str:
+    """Mehrere Zeilen, jede für sich"""
+    return "\n".join(map(meldung, text.split("\n")))

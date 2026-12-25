@@ -19,13 +19,13 @@ const meineFigur = () => {
 
 // Warum die Figur gerade nicht handeln kann – dieselben Regeln wie kampf.hauptaktion_pruefen auf dem Server.
 // `haupt`: zählt als Hauptaktion der Runde (z. B. ein Angriff).
-const lpSperre = (c) => (c.lp.aktuell <= 0 ? `${c.name} ist kampfunfähig (0 LP).` : "");
+const lpSperre = (c) => (c.lp.aktuell <= 0 ? tr(`${c.name} ist kampfunfähig (0 LP).`, `${c.name} is down (0 HP).`) : "");
 const hauptGenutzt = (c) => kampfStand.aktiv && kampfStand.haupt?.[c.id] === kampfStand.runde;
 function handelnSperre(c, haupt = true) {
   if (lpSperre(c)) return lpSperre(c);
   if (!kampfStand.aktiv) return "";
-  if (kampfStand.am_zug === "gegner") return "Die Gegner sind gerade am Zug.";
-  return haupt && hauptGenutzt(c) ? "Die Hauptaktion dieser Runde ist schon genutzt." : "";
+  if (kampfStand.am_zug === "gegner") return tr("Die Gegner sind gerade am Zug.", "It's the enemies' turn.");
+  return haupt && hauptGenutzt(c) ? tr("Die Hauptaktion dieser Runde ist schon genutzt.", "This round's Main Action has already been used.") : "";
 }
 
 const lpKlasse = (lp) => (lp.aktuell <= 0 ? "rot" : lp.aktuell * 2 <= lp.max ? "mittel" : "gruen");
@@ -70,9 +70,9 @@ function figurKastenZeichnen() {
   if (kennung === fig.kennung) return;  // nichts geändert – offene Auswahlfelder nicht wegzeichnen
   fig.kennung = kennung;
   if (!c) {
-    kasten.replaceChildren(el("h2", { text: "Meine Figur" }),
-      el("p", { class: "klein", text: "Du hast noch keine Figur." }),
-      el("button", { class: "knopf voll", type: "button", text: "+ Neuer Charakter (geführt)",
+    kasten.replaceChildren(el("h2", { text: tr("Meine Figur", "My character") }),
+      el("p", { class: "klein", text: tr("Du hast noch keine Figur.", "You don't have a character yet.") }),
+      el("button", { class: "knopf voll", type: "button", text: tr("+ Neuer Charakter (geführt)", "+ New character (guided)"),
         onclick: () => erschaffungStarten().catch(fehlerMelden) }));
     return;
   }
@@ -87,21 +87,21 @@ function kopfTeil(c) {
   return el("div", { class: "fkopf-block" },
     el("div", { class: "fkopf" },
       eigene.length > 1
-        ? el("select", { "aria-label": "Figur", onchange: (e) => figurWaehlen(e.target.value) },
-          eigene.map((x) => el("option", { value: x.id, text: x.name || "Ohne Namen", selected: x.id === c.id })))
-        : el("b", { class: "fname", text: c.name || "Ohne Namen" }),
-      el("button", { class: "mini leise", type: "button", text: "Bogen ↗", title: "Ganzen Bogen öffnen",
+        ? el("select", { "aria-label": tr("Figur", "Character"), onchange: (e) => figurWaehlen(e.target.value) },
+          eigene.map((x) => el("option", { value: x.id, text: x.name || OHNE_NAMEN, selected: x.id === c.id })))
+        : el("b", { class: "fname", text: c.name || OHNE_NAMEN }),
+      el("button", { class: "mini leise", type: "button", text: tr("Bogen ↗", "Sheet ↗"), title: tr("Ganzen Bogen öffnen", "Open the full sheet"),
         onclick: () => { waehlen(c.id); ansichtWechseln("bogen"); } })),
-    el("div", { class: "klein", text: [`Level ${c.stufe}`, ...c.vorzuege.filter(Boolean)].join(" · ") }),
-    el("div", { class: "lp-zeile" }, el("span", { class: "klein", text: "Lebenspunkte" }),
+    el("div", { class: "klein", text: [tr("Level", "Level") + ` ${c.stufe}`, ...c.vorzuege.filter(Boolean).map(nameZeigen)].join(" · ") }),
+    el("div", { class: "lp-zeile" }, el("span", { class: "klein", text: tr("Lebenspunkte", "Hit points") }),
       el("b", { class: c.lp.aktuell <= 0 ? "rot" : "", text: `${c.lp.aktuell} / ${c.lp.max}` })),
     lpBalken(c.lp),
     el("div", { class: "werte" },
-      el("div", {}, el("b", { text: `${w.rk_nah}/${w.rk_fern}` }), el("span", { text: "RK nah/fern" })),
-      el("div", {}, el("b", { text: `${c.belastung}/${w.belastung_max}` }), el("span", { text: "Systembel." })),
-      el("div", {}, el("b", { text: zeichen(w.angriffsbonus) }), el("span", { text: "Angriff" }))),
-    c.wirkungen.length ? el("div", { class: "klein" }, "Laufend: ", c.wirkungen.map((x, i) =>
-      el("span", { class: `wirkung-chip ${w.wirkungen[i].gefahr ? "gefahr" : ""}`, text: `💊 ${x.name} · ${w.wirkungen[i].dauer}` }))) : null);
+      el("div", {}, el("b", { text: `${w.rk_nah}/${w.rk_fern}` }), el("span", { text: tr("RK nah/fern", "AC melee/ranged") })),
+      el("div", {}, el("b", { text: `${c.belastung}/${w.belastung_max}` }), el("span", { text: tr("Systembel.", "Sys. Strain") })),
+      el("div", {}, el("b", { text: zeichen(w.angriffsbonus) }), el("span", { text: tr("Angriff", "Attack") }))),
+    c.wirkungen.length ? el("div", { class: "klein" }, tr("Laufend: ", "Active: "), c.wirkungen.map((x, i) =>
+      el("span", { class: `wirkung-chip ${w.wirkungen[i].gefahr ? "gefahr" : ""}`, text: `💊 ${nameZeigen(x.name)} · ${uebersetzt(w.wirkungen[i].dauer)}` }))) : null);
 }
 
 function figurWaehlen(cid) {
@@ -120,13 +120,13 @@ function alsSetzen(cid) {  // in der Erzählung spricht diese Figur
 function zugTeil(c, ich) {
   const kampf = kampfStand.aktiv
     ? el("div", { class: `kampf-zeile ${kampfStand.am_zug === "gegner" ? "gegner" : ""}` },
-      `⚔ Runde ${kampfStand.runde}: ${kampfStand.am_zug === "gegner" ? "die Gegner sind am Zug" : "ihr seid am Zug"}`,
-      kampfStand.am_zug === "gruppe" && hauptGenutzt(c) ? " · Hauptaktion genutzt" : "")
+      `⚔ ${tr("Runde", "Round")} ${kampfStand.runde}: ${kampfStand.am_zug === "gegner" ? tr("die Gegner sind am Zug", "it's the enemies' turn") : tr("ihr seid am Zug", "it's your turn")}`,
+      kampfStand.am_zug === "gruppe" && hauptGenutzt(c) ? tr(" · Hauptaktion genutzt", " · Main Action used") : "")
     : null;
-  if (!erz.runde?.an) return el("div", { class: "zug" }, kampf, el("p", { class: "klein", text: "Die Spielleitung antwortet direkt auf jede Eingabe." }));
+  if (!erz.runde?.an) return el("div", { class: "zug" }, kampf, el("p", { class: "klein", text: tr("Die Spielleitung antwortet direkt auf jede Eingabe.", "The game master answers every message right away.") }));
   if (!ich) return el("div", { class: "zug" }, kampf);
   const knopf = el("button", { class: `knopf voll ${ich.fertig ? "fertig" : ""}`, type: "button", id: "zug-knopf",
-    text: ich.fertig ? "↺ Doch noch nicht fertig" : "✓ Zug beenden", onclick: rundeUmschalten });
+    text: ich.fertig ? tr("↺ Doch noch nicht fertig", "↺ Not done after all") : tr("✓ Zug beenden", "✓ End turn"), onclick: rundeUmschalten });
   return el("div", { class: "zug" }, kampf, knopf);
 }
 // eigens, weil „erzählt gerade“ oft wechselt – dafür nicht den ganzen Kasten neu zeichnen
@@ -134,34 +134,35 @@ function zugKnopfAktualisieren() {
   const knopf = $("#zug-knopf");
   const ich = erz.runde?.dabei.find((d) => d.id === zustand.ich?.id);
   if (!knopf || !ich) return;
-  const sperre = beschaeftigt() ? "Die Spielleitung erzählt gerade." : "";  // wie api_runde
+  const sperre = beschaeftigt() ? tr("Die Spielleitung erzählt gerade.", "The game master is narrating.") : "";  // wie api_runde
   knopf.disabled = Boolean(sperre);
-  knopf.title = sperre || (kampfStand.am_zug === "gegner" ? "Sind alle fertig, erzählt die Spielleitung den Zug der Gegner."
-    : `Sind alle fertig, erzählt die Spielleitung weiter${kampfStand.aktiv ? " – im Kampf sind danach die Gegner dran." : "."}`);
+  knopf.title = sperre || (kampfStand.am_zug === "gegner" ? tr("Sind alle fertig, erzählt die Spielleitung den Zug der Gegner.", "Once everyone is done, the game master narrates the enemies' turn.")
+    : tr("Sind alle fertig, erzählt die Spielleitung weiter", "Once everyone is done, the game master continues the story")
+      + (kampfStand.aktiv ? tr(" – im Kampf sind danach die Gegner dran.", " – in combat the enemies go next.") : "."));
 }
 
 function cyberTeil(c) {
   const teile = c.cyberware.filter((x) => x.name);
   if (!teile.length) return null;
   const sperre = lpSperre(c);
-  return teil("cyber", "🦾 Cyberware", `${teile.length} Implantat${teile.length === 1 ? "" : "e"}`,
-    teile.map((x) => zeile(el("b", { text: x.name }),
-      aktion("✍ einsetzen", sperre, () => einsetzen(c, x.name), "mini einsetzen"), x.wirkung || "")));
+  return teil("cyber", "🦾 Cyberware", tr(`${teile.length} Implantat${teile.length === 1 ? "" : "e"}`, `${teile.length} implant${teile.length === 1 ? "" : "s"}`),
+    teile.map((x) => zeile(el("b", { text: nameZeigen(x.name) }),
+      aktion(tr("✍ einsetzen", "✍ use"), sperre, () => einsetzen(c, x.name), "mini einsetzen"), TEXTE?.cyberware.get(x.wirkung) ?? (x.wirkung || ""))));
 }
 
 // Cyberware im Spiel: der Spieler beschreibt, was er tut – die Spielleitung entscheidet (und verlangt ggf. eine Probe)
 function einsetzen(c, name) {
   alsSetzen(c.id);
-  einfuegen($("#erz-text"), `Ich setze ${name} ein: `);
+  einfuegen($("#erz-text"), tr(`Ich setze ${nameZeigen(name)} ein: `, `I use my ${nameZeigen(name)}: `));
 }
 
 function vorzuegeTeil(c) {
   const vz = c.vorzuege.filter(Boolean);
   const sp = c.schwerpunkte.filter((s) => s.name);
   if (!vz.length && !sp.length) return null;
-  return teil("vorzuege", "⭐ Vorzüge & Schwerpunkte", null,
-    vz.map((n) => zeile(el("b", { text: n }), null, zustand.regeln.vorzuege?.[n] || "")),
-    sp.map((s) => zeile(el("b", { text: `${s.name} (Stufe ${s.stufe})` }), null, "")));
+  return teil("vorzuege", tr("⭐ Vorzüge & Schwerpunkte", "⭐ Edges & Foci"), null,
+    vz.map((n) => zeile(el("b", { text: nameZeigen(n) }), null, zustand.regeln.vorzuege?.[n] || "")),
+    sp.map((s) => zeile(el("b", { text: `${nameZeigen(s.name)} (${tr("Stufe", "level")} ${s.stufe})` }), null, "")));
 }
 
 function benutzenTeil(c) {
@@ -169,9 +170,9 @@ function benutzenTeil(c) {
     .filter(({ x, art }) => art && x.name);
   if (!sachen.length) return null;
   const sperre = handelnSperre(c, false);
-  return teil("benutzen", "🎒 Schnell benutzen", sachen.map(({ x }) => x.name).slice(0, 2).join(", "),
-    sachen.map(({ x, art }) => zeile(el("b", { text: x.name }),
-      aktion(art === "med" ? "💊 benutzen" : "➖ verbrauchen", sperre, () => benutzen(c, x.name, art === "med").catch(fehlerMelden)),
+  return teil("benutzen", tr("🎒 Schnell benutzen", "🎒 Quick use"), sachen.map(({ x }) => nameZeigen(x.name)).slice(0, 2).join(", "),
+    sachen.map(({ x, art }) => zeile(el("b", { text: nameZeigen(x.name) }),
+      aktion(art === "med" ? tr("💊 benutzen", "💊 use") : tr("➖ verbrauchen", "➖ use up"), sperre, () => benutzen(c, x.name, art === "med").catch(fehlerMelden)),
       "")));
 }
 
@@ -187,33 +188,33 @@ function gruppeZeichnen() {
   box.hidden = !figuren.length;
   const dabei = new Map((erz.runde?.dabei || []).map((d) => [d.id, d]));
   const fertig = erz.runde?.dabei.filter((d) => d.fertig).length || 0;
-  const kopf = erz.runde?.an && dabei.size ? `Runde: ${fertig} von ${dabei.size} fertig` : "";
+  const kopf = erz.runde?.an && dabei.size ? tr(`Runde: ${fertig} von ${dabei.size} fertig`, `Round: ${fertig} of ${dabei.size} done`) : "";
   const schluessel = (name) => (name || "").toLowerCase();
   const zustandVon = (name) => prob.status.find((x) => schluessel(x.name) === schluessel(name));
   const namen = new Set(figuren.map((c) => schluessel(c.name)));
   const zustandText = (x) => el("div", { class: "info zustand" }, `📌 ${x.zustand}${x.text ? ` – ${x.text}` : ""}`,
-    istSl() ? el("button", { class: "mini leise", type: "button", text: "✕", title: "Zustand beenden",
+    istSl() ? el("button", { class: "mini leise", type: "button", text: "✕", title: tr("Zustand beenden", "End condition"),
       onclick: () => api("PUT", "/api/status", { name: x.name, zustand: "" }).catch(fehlerMelden) }) : null);
   const offeneProbe = (c) => [...prob.geltend.values()].find((p) => p.charakter_id === c.id && probeOffen(p));
-  box.replaceChildren(el("h2", {}, el("span", { text: "👥 Gruppe" }), el("span", { class: "klein kopf-info", text: kopf })),
+  box.replaceChildren(el("h2", {}, el("span", { text: tr("👥 Gruppe", "👥 Group") }), el("span", { class: "klein kopf-info", text: kopf })),
     el("div", { class: "gruppe" }, figuren.map((c) => {
       const d = dabei.get(c.besitzer);
       const info = [
-        c.lp.aktuell <= 0 ? "💀 kampfunfähig – braucht Erste Hilfe" : "",
-        d && erz.runde?.an && kampfStand.am_zug !== "gegner" ? (d.fertig ? "✓ Zug fertig" : "⏳ am Zug") : "",
-        !d && zustand.konten.has(c.besitzer) ? "nicht verbunden" : "",
-        ...c.wirkungen.map((x) => `💊 ${x.name}`),
+        c.lp.aktuell <= 0 ? tr("💀 kampfunfähig – braucht Erste Hilfe", "💀 down – needs first aid") : "",
+        d && erz.runde?.an && kampfStand.am_zug !== "gegner" ? (d.fertig ? tr("✓ Zug fertig", "✓ turn done") : tr("⏳ am Zug", "⏳ their turn")) : "",
+        !d && zustand.konten.has(c.besitzer) ? tr("nicht verbunden", "not connected") : "",
+        ...c.wirkungen.map((x) => `💊 ${nameZeigen(x.name)}`),
       ].filter(Boolean);
       const p = offeneProbe(c), z = zustandVon(c.name);
       return el("div", { class: `g ${darf(c) ? "ich" : ""} ${c.lp.aktuell <= 0 ? "unten" : ""}` },
-        el("span", { class: `punkt ${d ? "" : "weg"}`, title: d ? "verbunden" : "nicht verbunden" }),
-        el("span", { class: "n" }, c.name || "Ohne Namen",
-          el("span", { class: "klein", text: ` · ${darf(c) ? "du" : zustand.konten.get(c.besitzer) || c.spieler || "—"}` })),
+        el("span", { class: `punkt ${d ? "" : "weg"}`, title: d ? tr("verbunden", "connected") : tr("nicht verbunden", "not connected") }),
+        el("span", { class: "n" }, c.name || OHNE_NAMEN,
+          el("span", { class: "klein", text: ` · ${darf(c) ? tr("du", "you") : zustand.konten.get(c.besitzer) || c.spieler || "—"}` })),
         el("span", { class: "lp", text: `${c.lp.aktuell}/${c.lp.max}` }),
         lpBalken(c.lp),
         info.length ? el("div", { class: "info", text: info.join(" · ") }) : null,
         z ? zustandText(z) : null,
-        p ? el("div", { class: "info probe-offen", text: `🎲 muss würfeln: ${probeWofuer[p.art](p)}` }) : null);
+        p ? el("div", { class: "info probe-offen", text: `🎲 ${tr("muss würfeln", "has to roll")}: ${probeWofuer[p.art](p)}` }) : null);
     }), prob.status.filter((x) => !namen.has(schluessel(x.name))).map((x) => el("div", { class: "g" },  // Nebenfiguren
       el("span", { class: "punkt weg" }), el("span", { class: "n", text: x.name }), el("span"), zustandText(x)))));
 }
@@ -225,8 +226,8 @@ const protokollKlappeEinrichten = () => klappMerken($("#protokoll-klapp"), "prot
 function protokollZuletzt() {
   const neu = $("#protokoll").firstElementChild;
   $("#protokoll-zuletzt").textContent = neu
-    ? `(${$("#protokoll").children.length}) zuletzt: ${neu.querySelector(".was")?.textContent || ""} ${neu.querySelector(".ergebnis b")?.textContent || ""}`
-    : "(leer)";
+    ? `(${$("#protokoll").children.length}) ${tr("zuletzt", "last")}: ${neu.querySelector(".was")?.textContent || ""} ${neu.querySelector(".ergebnis b")?.textContent || ""}`
+    : tr("(leer)", "(empty)");
 }
 
 // ---------------------------------------------------------------- Live

@@ -8,7 +8,9 @@ from pathlib import Path
 import pytest
 from starlette.testclient import TestClient
 
-from dicetogether import meldungen_en, regeln
+from dicetogether import englisch, erschaffung, inventar, meldungen_en, regeln, regelwerk, stufe
+from dicetogether.kampf import SEITEN
+from dicetogether.speicher import Ungueltig, neuer_charakter
 
 from conftest import anmelden
 
@@ -16,7 +18,7 @@ PAKET = Path(regeln.__file__).parent
 STATISCH = PAKET / "statisch"
 
 # Noch deutsche Skripte. Fertig übersetzt → hier streichen, ab dann wacht der Test darüber.
-NOCH_DEUTSCH = {"archiv.js", "erzaehlung.js", "figur.js", "galerie.js", "proben.js", "tisch.js", "wiki.js", "zusatz.js"}
+NOCH_DEUTSCH = {"archiv.js", "erzaehlung.js", "galerie.js", "wiki.js", "zusatz.js"}
 
 
 # ---------------------------------------------------------------- Servermeldungen
@@ -60,10 +62,10 @@ def test_jede_servermeldung_hat_einen_englischen_text():
 
 
 def test_platzhalter_der_meldungen_passen():
-    for de, en in meldungen_en.MELDUNGEN.items():
-        nummern = {int(x) for x in re.findall(r"\{(\d+)(?::t)?\}", en)}
+    for de, en in meldungen_en.MELDUNGEN.items() | meldungen_en.ANZEIGE.items():
+        nummern = {int(x) for x in re.findall(r"\{(\d+)(?::[tlg])?\}", en)}
         assert nummern <= set(range(de.count("{}"))), de
-        assert en.count("{") == len(re.findall(r"\{\d+(?::t)?\}", en)), de
+        assert en.count("{") == len(re.findall(r"\{\d+(?::[tlg])?\}", en)), de
 
 
 @pytest.fixture
@@ -99,6 +101,99 @@ def test_fehler_kommen_in_der_sprache_der_anfrage(app_bauen):
         # ohne Kopfzeile gilt die Sprache des Kontos, mit ihr die der Seite
         assert c.put("/api/ich/sprache", json={"sprache": "xx"}).json()["fehler"] == "Unknown language."
         assert c.put("/api/ich/sprache", json={"sprache": "xx"}, headers={"X-Sprache": "de"}).json()["fehler"] == "Unbekannte Sprache."
+
+
+# ---------------------------------------------------------------- Bogen und Würfe: gespeichert deutsch, gezeigt englisch
+
+_REST = re.compile(r"[äöüßÄÖÜ„]|\d?W\d|\b(und|bei|noch|jetzt|Stufe|Heilen|Schaden|Angriff|Wurf|LP|RK|EP|Zug|Runden?|Punkte)\b")
+
+
+def _spieltexte() -> list[str]:
+    """Was der Tisch über eine Figur mit vielen Besonderheiten sagt: Würfe, Wirkungen, Hinweise, Rückmeldungen"""
+    c = neuer_charakter("Kira")
+    c.update(id="k", stufe=4, ep=99, fertigkeitspunkte=20, vorzuege=["Zäh", "Todesstoß", "Wunderkind"],
+             schwerpunkte=[{"name": n, "stufe": 2, "wahl": w} for n, w in (
+                 ("Spezialist", "programmieren"), ("Spezialist", ""), ("Spezialist", "schiessen"), ("Naturbelassen", ""),
+                 ("Heiler", ""), ("Scharfes Auge", ""), ("Waffenmeister", ""), ("Kunstschütze", ""))],
+             waffen=[regelwerk.waffen_zeile(w) for w in regelwerk.WAFFEN],
+             griffbereit=[{"name": x["name"], "last": 1} for x in regelwerk.MEDIKAMENTE] + [{"name": "Medkit (3 Ladungen)", "last": 1}])
+    c["fertigkeiten"] |= dict.fromkeys(c["fertigkeiten"], 1) | {"heilen": 2, "reden": None}
+    wuerfe = [regeln.wurf_probe(c, "", f, 1, 8, zielschuss=True) for f in c["fertigkeiten"]]
+    wuerfe += [regeln.wurf_rettung(c, r[0], -1) for r in regeln.RETTUNGSWUERFE]
+    wuerfe += [regeln.wurf_nsc("Rex", "rettung", r[1], None, 1) for r in regeln.RETTUNGSWUERFE]
+    wuerfe += [regeln.wurf_angriff(c, i, 10) for i in range(len(c["waffen"])) for _ in range(20)]
+    wuerfe += [regeln.wurf_initiative(s, 1, zweimal="Wachsam") for s in SEITEN.values()]
+    wuerfe += [regeln.wurf_gegner_angriff({"id": "g", "name": "Rex", "angriff": 2, "schaden": "1W6"}, c) for _ in range(60)]
+    wuerfe += [regeln.wurf_schaden(c, "1W6+1"), regeln.wurf_schaden(c, "3"), regeln.wurf_frei("1W6+2"), regeln.wurf_frei("1W20", "Hintergrund")]
+    wuerfe += erschaffung.attribute_wuerfeln(erschaffung.neuer_stand()) + [erschaffung.lebenspunkte(c)]
+    wuerfe += [erschaffung.tabelle_wuerfeln(erschaffung.neuer_stand() | {"hintergrund": h["key"]}, h["key"], t)[0]
+               for h in regelwerk.HINTERGRUENDE for t in ("wachstum", "lernen")]
+    texte = [t for w in wuerfe for t in (w["titel"], f"Erstellung Kira: {w['titel']}", w.get("hinweis", ""),
+                                         *(z["name"] for z in w["zuschlaege"] + w.get("schaden", {}).get("zuschlaege", [])))]
+    texte += [regeln.lp_folge("Kira", 5, lp, 6) for lp in (0, 1)] + regeln.bogen_hinweise({**c, "wunderkind": ""})
+    ziel = {**c, "id": "z", "name": "Mo"}
+    for wen in (c, ziel):
+        for x in c["griffbereit"]:
+            for lp in (0, 3):
+                try:
+                    neu, text = inventar.benutzen({**c, "fertigkeiten": c["fertigkeiten"] | {"heilen": 4}},
+                                                  {**wen, "lp": {"aktuell": lp, "max": 9}}, x["name"])
+                except Ungueltig as e:
+                    text, neu = str(e), {}
+                texte.append(text)
+                for w in neu.get(wen["id"], {}).get("wirkungen", []):
+                    for y in (w, {**w, "dauer": "runden", "rest": 1}, {**w, "dauer": "runden", "rest": 3}):
+                        a = inventar.wirkung_anzeige(y)
+                        texte += [a["dauer"], a["folgen"], y["solange"], inventar.wirkung_beenden({**c, "wirkungen": [y]}, y, {})]
+    texte += [stufe.aufsteigen({**c, "stufe": s, "vorzuege": v})[1] for s in range(1, 9) for v in ([], ["Zäh"])]
+    texte += [stufe.punkte_ausgeben(c, "fertigkeit", "wissen")[1]]
+    texte += [stufe.punkte_ausgeben({**c, "aussenseiter": False}, "attribut", a)[1] for a in c["attribute"]]
+    return [t for t in texte if t]
+
+
+def test_texte_des_bogens_und_der_wuerfe_sind_englisch():
+    deutsch = {t: en for t in _spieltexte() if _REST.search(en := f"{meldungen_en._Wert(t):t}")}
+    assert not deutsch
+
+
+@pytest.mark.parametrize("de,en", [
+    ("💊 Kira benutzt Lurch bei Mo: +5 LP (1W10: 4 + Heilen 1), jetzt 7/8 LP, Systembelastung +1",
+     "💊 Kira uses Lurch on Mo: +5 HP (1d10: 4 + Heal 1), now 7/8 HP, System Strain +1"),
+    ("⬆ Kira steigt auf Stufe 2: +5 LP (W6: 4, KON +1, Zäh +2), +3 Fertigkeitspunkte, Angriffsbonus +1",
+     "⬆ Kira reaches level 2: +5 HP (d6: 4, CON +1, Hard To Kill +2), +3 skill points, attack bonus +1"),
+    ("Verdrahtet: Cyberware bis 200.000 $ aussuchen (Einbau gratis, zwei Monate Wartung bezahlt).",
+     "Wired: pick cyberware up to $200,000 (installation free, two months of maintenance paid)."),
+])
+def test_zusammengesetzte_texte(englisch_an, de, en):
+    assert meldungen_en.meldung(de) == en
+
+
+def test_englische_namen_fuehren_eindeutig_zurueck():
+    """Der Bogen speichert deutsch: Aus jedem gezeigten englischen Namen muss wieder derselbe deutsche werden."""
+    b = meldungen_en.fuer_browser()
+    for art in ("namen", "einheiten", "cyberware"):
+        en = [e.lower() for e in b[art].values()]
+        assert not {e for e in en if en.count(e) > 1}, art
+    zurueck = {en.lower(): de for de, en in b["wahl"].items()}
+    assert all(regeln.fertigkeit_aus(zurueck[en.lower()]) == k for k, en in englisch.FERTIGKEITEN.items())
+    assert all(regeln.attribute_aus(zurueck[en.lower()]) == [k] for k, (en, _) in englisch.ATTRIBUTE.items())
+
+
+def test_regeln_und_katalog_ganz_englisch(app_bauen):
+    with TestClient(app_bauen()) as c:
+        anmelden(c, "Mira", "spieler", "spielen123")
+        de, en = (c.get("/api/regeln", headers={"X-Sprache": s}).json() for s in ("de", "en"))
+        kat = c.get("/api/regelwerk?sprache=en").json()
+    assert "englisch" not in de and de["attribute"][0] == ["str", "STÄ", "Stärke"]
+    assert en["attribute"][0] == ["str", "STR", "Strength"] and en["fertigkeiten"][0][2] == de["fertigkeiten"][0][2]
+    assert en["vorzuege"].keys() == de["vorzuege"].keys()  # Bögen speichern deutsche Namen
+    for feld in ("attribute", "fertigkeiten", "schwierigkeiten", "rettungswuerfe", "freitexte", "fertigkeit_text", "vorzuege", "schwerpunkte"):
+        werte = en[feld].values() if isinstance(en[feld], dict) else [x[1:] for x in en[feld]]
+        assert not [w for w in werte if _REST.search(str(w))], feld
+    for liste in ("waffen", "ruestungen", "ausruestung", "medikamente", "cyberware"):
+        for x in kat[liste]:
+            assert not _REST.search(" ".join(str(x.get(f) or "") for f in ("name", "hinweis", "kurz", "schaden", "schock", "trauma_wuerfel"))), x
+            assert not x.get("hinweis") or x["hinweis"] in englisch.HINWEISE.values() or "1d6" in x["hinweis"], x
 
 
 # ---------------------------------------------------------------- Skripte

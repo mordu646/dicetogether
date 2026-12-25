@@ -12,6 +12,7 @@ Text, dem das Englische fehlt.
 | längere Texte in HTML | zwei Blöcke: `<div class="nur-de">` und `<div class="nur-en">` |
 | Fehlermeldungen des Servers | im Code nur deutsch, Englisch in `meldungen_en.py` (Werte: `{0}`, `{1}`; `{0:t}` übersetzt den Wert selbst, z. B. eine Fertigkeit) |
 | Regeltexte | `englisch.py`, geordnet nach dem Schlüssel aus `regelwerk.py` |
+| Gespeichertes und an alle Gesendetes (Namen in Bögen, Würfe, Wirkungen) | bleibt deutsch gespeichert; der Browser übersetzt beim Anzeigen mit `uebersetzt(text)` bzw. `nameZeigen(name)`. Neue Sätze in `ANZEIGE` (`meldungen_en.py`) eintragen; Bogenfelder: `FELDARTEN` in `tisch.js` |
 | Würfel | `wuerfelText("1W6+2")` zeigt je nach Sprache 1W6 oder 1d6 |
 
 - Steht ein Skript noch in `NOCH_DEUTSCH` (im Test), ist es nicht fertig. Nach dem Übersetzen dort streichen.

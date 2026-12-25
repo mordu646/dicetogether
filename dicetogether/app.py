@@ -826,21 +826,24 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         return JSONResponse(zustand(konto(request)))
 
     async def api_regeln(_):
-        return JSONResponse({"attribute": regeln.ATTRIBUTE, "fertigkeiten": regeln.FERTIGKEITEN,
-                             "schwierigkeiten": regeln.SCHWIERIGKEITEN,
-                             "rettungswuerfe": [(k, n) for k, n, _ in regeln.RETTUNGSWUERFE],
-                             "kampf_fertigkeiten": regeln.KAMPF_FERTIGKEITEN, "freitexte": FREITEXTE,
-                             "fertigkeit_text": regeln.FERTIGKEIT_TEXT,
-                             "vorzuege": {v["name"]: v["kurz"] for v in regelwerk.VORZUEGE},
-                             "schwerpunkte": {x["name"]: x["stufen"] for x in regelwerk.SCHWERPUNKTE},
-                             "module": zusatz.MODULE, "hitze_anlaesse": zusatz.HITZE_ANLAESSE,
-                             "punkte_je_stufe": regeln.PUNKTE_JE_STUFE, "schwerpunkt_bei": regeln.SCHWERPUNKT_BEI_STUFE})
+        d = {"attribute": regeln.ATTRIBUTE, "fertigkeiten": regeln.FERTIGKEITEN,
+             "schwierigkeiten": regeln.SCHWIERIGKEITEN,
+             "rettungswuerfe": [(k, n) for k, n, _ in regeln.RETTUNGSWUERFE],
+             "kampf_fertigkeiten": regeln.KAMPF_FERTIGKEITEN, "freitexte": FREITEXTE,
+             "fertigkeit_text": regeln.FERTIGKEIT_TEXT,
+             "vorzuege": {v["name"]: v["kurz"] for v in regelwerk.VORZUEGE},
+             "schwerpunkte": {x["name"]: x["stufen"] for x in regelwerk.SCHWERPUNKTE},
+             "module": zusatz.MODULE, "hitze_anlaesse": zusatz.HITZE_ANLAESSE,
+             "punkte_je_stufe": regeln.PUNKTE_JE_STUFE, "schwerpunkt_bei": regeln.SCHWERPUNKT_BEI_STUFE}
+        if meldungen_en.SPRACHE.get() == "en":
+            d = englisch.tisch(d) | {"englisch": meldungen_en.fuer_browser()}
+        return JSONResponse(d)
 
     @nur_angemeldet
     async def api_anlegen(request: Request):
         spieler_handelt(request)
         body = await json_body(request)
-        c = speicher.anlegen(str(body.get("name") or "Neuer Charakter"), besitzer=konto(request)["id"])
+        c = speicher.anlegen(str(body.get("name") or meldungen_en.meldung("Neuer Charakter")), besitzer=konto(request)["id"])
         await geaendert(c)
         return JSONResponse(mit_werten(c), 201)
 
@@ -892,7 +895,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     # ---------------------------------------------------------------- Regelwerk & Charaktererstellung
     @nur_angemeldet
     async def api_regelwerk(request: Request):
-        """Katalog für Erstellung und Bogen (?sprache=en: englisch, bisher nur für die Charaktererstellung)."""
+        """Katalog für Erstellung und Bogen (?sprache=en: englisch)."""
         kat = regelwerk.katalog_json()
         if request.query_params.get("sprache") == "en":
             kat = englisch.katalog(kat)
@@ -947,6 +950,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         k = konto(request)
         neu = erschaffung.bauen(body, erschaffung_staende.get(k["id"]) or erschaffung.neuer_stand())
         lp = erschaffung.lebenspunkte(neu)
+        neu["notizen"] = meldungen_en.meldungen(neu["notizen"])
         neu.update(lp={"aktuell": lp["summe"], "max": lp["summe"]}, spieler=k["name"])
         c = speicher.anlegen(besitzer=k["id"], daten=neu)
         erschaffung_staende.pop(k["id"], None)
@@ -1421,7 +1425,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                 await geaendert(speicher.aendern_mehrere(cid, felder))
         await tisch_hinweis(text, eingetragen=True, befehle=[{"befehl": "benutzen", "figur": c["name"], "name": name,
                                                                "ziel": ziel["name"]}])
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_aufstieg(request: Request):
@@ -1430,7 +1434,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         felder, text = stufe_mod.aufsteigen(c)
         await geaendert(speicher.aendern_mehrere(c["id"], felder))
         await tisch_hinweis(text)
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_punkte(request: Request):
@@ -1439,7 +1443,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         body = await json_body(request)
         felder, text = stufe_mod.punkte_ausgeben(c, str(body.get("art", "")), str(body.get("key", "")))
         await geaendert(speicher.aendern_mehrere(c["id"], felder))
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     # ---------------------------------------------------------------- Regelcheck
     @nur_angemeldet
@@ -1526,7 +1530,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         text = inventar.wirkung_beenden(c, x, felder)
         await geaendert(speicher.aendern_mehrere(c["id"], felder))
         await tisch_hinweis(text)
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     # ---------------------------------------------------------------- Sitzungen: Ende mit EP, Neubeginn mit Rückblick
     def sitzungsfiguren() -> list[dict]:
