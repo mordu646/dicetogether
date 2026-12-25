@@ -2,6 +2,7 @@
 
 **🌍 Language:** [Deutsch](README.md) · English
 
+[![Discord](https://img.shields.io/badge/Discord-Dice%20Together-5865F2?logo=discord&logoColor=white)](https://dice-together.bid/discord)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
 
 **Dicetogether** is a digital game table for pen & paper roleplaying games that runs in the browser. The game master
@@ -171,7 +172,7 @@ all LAN devices come from there too – they could then fake their address and b
 
 ## Goals for version 1.0
 
-Current version: **0.7.1** ([changelog, in German](CHANGELOG.md)). By 1.0, Dicetogether should …
+Current version: **0.7.2** ([changelog, in German](CHANGELOG.md)). By 1.0, Dicetogether should …
 
 - 🌍 **also run in English** – a second interface language next to German.
 - 📱 **work well on tablets and phones** – sheets and dice on small screens, too.
@@ -207,6 +208,10 @@ warranty of any kind.
 
 **Planning commercial use or a paid project?** Please get in touch with me first via
 [GitHub](https://github.com/Woitzi) – we'll find a solution together.
+
+## Community
+
+Find help, share ideas and meet other players on our Discord server (German and English): 💬 https://dice-together.bid/discord
 
 ## Support
 

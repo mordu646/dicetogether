@@ -92,6 +92,45 @@ def test_anzeigetext_beim_streaming_ohne_halbe_steuerzeile():
     assert sl.anzeigetext("An der Wand:\n#Widerstand lebt") == "An der Wand:\n#Widerstand lebt"  # kein Leerzeichen nach # = keine Überschrift
 
 
+@pytest.mark.parametrize("roh,erwartet", [
+    ("(Tisch, die Faktenliste (Silo, Café) passt nicht – ich ignoriere sie.)\n\nDer Regen fällt.", "Der Regen fällt."),
+    ("*(Tisch: Kira, dein Hack sitzt.)*\n\nDer Regen fällt.", "Der Regen fällt."),
+    ("(Tisch, kurz notiert.) Der Regen fällt.", "Der Regen fällt."),
+    ("Der Regen fällt.\n\n(Tisch, bitte den Angriff würfeln!)\n\n„Lauf!“, ruft Rex.", "Der Regen fällt.\n\n„Lauf!“, ruft Rex."),
+    ("Der Regen fällt.\n\n(Am Tisch eingetragen – erledigt: Kira −1 Medkit)", "Der Regen fällt."),
+    ("(Tisch, die Klammer (fehlt hier.\n\nDer Regen fällt.", "Der Regen fällt."),  # nur dieser Absatz
+    ("(Tisch: Kira, die Tür springt auf.)\n[FAKT Die Tür ist offen]", "Kira, die Tür springt auf."),  # sonst bliebe nichts
+    ("Der Regen fällt.\n\n[Tisch: Für *Bannen* [Zauber] bitte würfeln lassen.]\n\nWas tut ihr?", "Der Regen fällt.\n\nWas tut ihr?"),
+    ("Der Regen fällt.\n\n(Hinweis an den Tisch: Kira möchte [Bannen] einsetzen.)", "Der Regen fällt."),
+    ("Der Regen fällt.\n\n(Hinweis: Der Tisch muss die Probe würfeln.)", "Der Regen fällt."),
+    ("(Notiz am Kühlschrank: Code 4711)\n\n[Hinweis auf dem Display: Zugang gesperrt]",  # gehört zur Geschichte
+     "(Notiz am Kühlschrank: Code 4711)\n\n[Hinweis auf dem Display: Zugang gesperrt]"),
+    ("(Tisch und Stühle liegen umgeworfen da.)", "(Tisch und Stühle liegen umgeworfen da.)"),
+    ("Er sitzt am Tisch (Tisch: Eiche).", "Er sitzt am Tisch (Tisch: Eiche)."),
+])
+def test_kommentare_an_den_tisch_fallen_weg(roh, erwartet):
+    assert sl.anzeigetext(roh) == erwartet
+
+
+def test_kommentare_blitzen_beim_streaming_nie_auf():
+    roh = "(Tisch, die Liste (alt) stimmt nicht.)\n\nDer Regen fällt.\n\n(Leise) tropft es.\n\n(Hinweis an den Tisch: [Bannen] würfeln!)\n[FAKT x]"
+    bisher = ""
+    for i in range(len(roh) + 1):
+        text = sl.anzeigetext(roh[:i], streaming=True)
+        assert "Tis" not in text and "(H" not in text and "(T" not in text and "Liste" not in text and "Bannen" not in text
+        assert all(a == b for a, b in zip(text.split("\n\n")[:-1], bisher.split("\n\n")[:-1]))  # schon Vorgelesenes bleibt
+        bisher = text
+    assert sl.anzeigetext(roh) == "Der Regen fällt.\n\n(Leise) tropft es."
+
+
+def test_ki_sieht_ihre_alten_kommentare_nicht():
+    """Sonst ahmt sie sich selbst nach."""
+    offene = [{"rolle": "spielleitung", "name": "Spielleitung", "text": "(Tisch, notiert.)\n\nNebel."},
+              {"rolle": "spieler", "name": "Kira", "text": "Ich warte."}]
+    chat = sl.nachrichten_bauen(sl.leere_kampagne(), offene, [], {})
+    assert chat[1] == {"role": "assistant", "content": "Nebel."}
+
+
 @pytest.mark.parametrize("name,erwartet", [("Schleichen", "schleichen"), ("schießen", "schiessen"),
                                             ("Überreden", "reden"), ("Wahrnehmung", "bemerken"),
                                             ("Programmierung", "programmieren"), ("Nahkampfwaffen", "nahkampf"),

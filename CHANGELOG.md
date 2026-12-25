@@ -2,6 +2,21 @@
 
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
+## Unveröffentlicht
+
+- Neues Abenteuer: Die Hitze steht sofort wieder auf 0, nicht erst nach dem Neuladen der Seite.
+- Proben: In längeren Szenen prüfte die KI manchmal die Tat von vorhin statt der neuen. Sie bekommt die neuen Taten jetzt
+  ausdrücklich genannt.
+- Erzählung: Kommentare der KI an den Tisch („(Tisch, die Faktenliste …)“) fallen weg. Sie werden weder angezeigt noch
+  vorgelesen.
+
+## 0.7.2 – 25.12.2026: Erzählung ohne Zwischenrufe, Discord
+
+- Erzählung: Kommentare der KI an den Tisch, etwa „(Tisch, …)“, werden weder angezeigt noch vorgelesen.
+- Proben: In längeren Szenen prüft die KI die neuen Taten und nicht mehr versehentlich die vorigen.
+- Neues Abenteuer: Die Hitze steht bei allen sofort wieder auf 0.
+- Unser Discord-Server ist da, für Hilfe, Ideen und Mitspieler: 💬 oben in der Leiste und auf der Anmeldeseite.
+
 ## 0.7.1 – 16.12.2026: Korrekturen bei der Erschaffung
 
 - Charaktererschaffung, „Naturbelassen“: Das Attribut wird gleich abgefragt. Wer Konstitution wählt, bekommt das +1

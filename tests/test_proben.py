@@ -207,6 +207,18 @@ def test_spaetere_aktion_wird_auch_geprueft(am_tisch):
     assert len(modell.anfragen) == 1
 
 
+def test_pruefung_nennt_nur_die_neuen_taten(am_tisch):
+    t, modell, kira, rex, ws = am_tisch
+    for k, r in (("Ich durchsuche die Kiste.", "Ich warte."), ("Ich schleiche weiter.", "Ich folge Kira.")):
+        schreiben(t, "Mira", kira, k)
+        schreiben(t, "Tom", rex, r)
+        fertig(t, "Mira", "Tom")
+        bis_bereit(ws)
+    taten = [m[-1]["content"].split("## Diese Taten prüfst du jetzt")[1] for m in modell.pruef_anfragen]
+    assert taten[0].endswith("- Kira: Ich durchsuche die Kiste.\n- Rex: Ich warte.")
+    assert taten[1].endswith("- Kira: Ich schleiche weiter.\n- Rex: Ich folge Kira.") and "Kiste" not in taten[1]
+
+
 def test_neu_beim_wuerfelaufruf_prueft_noch_einmal(am_tisch):
     t, modell, kira, _, ws = am_tisch
     modell.pruefungen = [[aktion("Kira", fertigkeit="reden")], [aktion("Kira", fertigkeit="fuehren")]]

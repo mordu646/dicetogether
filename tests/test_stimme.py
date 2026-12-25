@@ -98,6 +98,22 @@ def test_stimme_an_und_absaetze_werden_vertont(tisch):
     assert TestClient(sl.app).get(audio[1]["url"]).status_code == 401  # ohne Anmeldung nicht
 
 
+def test_kommentare_der_ki_werden_weder_gezeigt_noch_gesprochen(app_bauen):
+    modell = ScheinModell("(Tisch, die Faktenliste (alt) passt nicht.)\n\nDer Regen fällt.\n\n(Tisch: Jonas lügt!)\n\nEin Schatten.")
+    stimme = ScheinStimme()
+    with TestClient(app_bauen(pdf_pause=60, llm=modell, stimme=stimme)) as sl:
+        anmelden(sl)
+        sl.put("/api/einstellungen", json={"stimme": True})
+        with sl.websocket_connect("/live") as ws:
+            ws.receive_json()
+            sl.post("/api/spielleitung")
+            n = bis_bereit(ws)
+            while sum(x["typ"] == "sl_audio" for x in n) < 2:
+                n.append(ws.receive_json())
+    assert stimme.texte == ["Der Regen fällt.", "Ein Schatten."]
+    assert "Faktenliste" not in str(n) and "Jonas" not in str(n)
+
+
 def test_stimme_aus_stoppt_alles(tisch):
     sl, _ = tisch
     sl.put("/api/einstellungen", json={"stimme": True})

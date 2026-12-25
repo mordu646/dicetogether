@@ -62,7 +62,10 @@ alles noch einmal. Trifft die Gruppe eine echte Weichenstellung (Verrat, Bündni
 angreift), notiere sie mit [ENTSCHEIDUNG …] samt ihren Folgen. Unter „## Gedächtnis“ steht, was davon gerade passt.
 - Gib allen Figuren Raum; wer länger nichts getan hat, wird angesprochen.
 - Die Welt ist hart: Fehlschläge haben Folgen, aber die Geschichte geht immer weiter.
-- Zeilen von „Tisch“ sind Hinweise der echten Spielleitung oder der Gruppe – befolge sie.
+- Zeilen von „Tisch“ sind Hinweise der echten Spielleitung oder der Gruppe – befolge sie stillschweigend.
+- Alles außer den Steuerzeilen wird der Gruppe vorgelesen: Beginne sofort mit der Szene. Schreib nie Kommentare, \
+Auswertungen oder Anmerkungen in Klammern an den Tisch, weder am Anfang noch am Ende. Widersprechen sich Angaben, \
+gilt das Neueste – ohne es zu erwähnen.
 
 Würfel:
 - Du würfelst nie selbst und erfindest keine Würfelergebnisse.
@@ -705,7 +708,8 @@ class Kampagne:
 
     def aktionen_neu(self, ohne: str | None = None, geprueft: str | None = None) -> dict | None:
         """Spieler-Aktionen, die noch niemand auf Proben geprüft hat: {"bis": Kennung der jüngsten, "nur": None oder –
-        wurde seit der letzten Erzählung schon einmal geprüft – die Figuren, die danach noch etwas getan haben}. `ohne`: diesen
+        wurde seit der letzten Erzählung schon einmal geprüft – die Figuren, die danach noch etwas getan haben, "taten":
+        die neuen Zeilen „Figur: Text“}. `ohne`: diesen
         Würfelaufruf nicht mitzählen (er wird neu geprüft); `geprueft`: bis hier ergab eine Prüfung keine Würfe."""
         with self.lock:
             seit = [n for n in self._seit_erzaehlung() if n["id"] != ohne]
@@ -713,7 +717,8 @@ class Kampagne:
             bis = next((i + 1 for i in range(len(seit) - 1, -1, -1) if seit[i]["id"] in marken), 0)
             seit = seit[bis:]
             neu = [n for n in seit if n["rolle"] == "spieler" and n.get("charakter_id") and not n.get("eingetragen")]
-            return {"bis": neu[-1]["id"], "nur": {n["charakter_id"] for n in neu} if bis else None} if neu else None
+            return {"bis": neu[-1]["id"], "nur": {n["charakter_id"] for n in neu} if bis else None,
+                    "taten": [zeile(n) for n in neu]} if neu else None
 
     def probe_aendern(self, pid: str, **felder) -> dict | None:
         """Geltende Probe ändern (Wert None = Feld löschen). Ergebnis: der geänderte Eintrag."""
@@ -929,7 +934,7 @@ def nachrichten_bauen(kampagne: dict, offene: list[dict], charaktere: list[dict]
         elif e["rolle"] == "spielleitung":
             funde = "; ".join(f"{f['name']} – " + (f"genommen von {f['genommen']}" if f["genommen"] else "liegt noch da")
                               for f in e.get("funde", []))
-            chat.append({"role": "assistant", "content": e["text"] + (f"\n\n(Fundstücke: {funde})" if funde else "")})
+            chat.append({"role": "assistant", "content": anzeigetext(e["text"]) + (f"\n\n(Fundstücke: {funde})" if funde else "")})
         elif e.get("eingetragen") and chat[-1]["role"] == "assistant":  # gehört zur eigenen Antwort – so erkennt die
             chat[-1]["content"] += "\n\n" + zeile(e)                     # KI sie als erledigt und bucht nicht doppelt
         elif chat[-1]["role"] == "user":
@@ -962,6 +967,11 @@ HALBE_STEUERZEILE = re.compile(r"\n?[ \t>*_-]*\[[^\]\n]*$")  # beim Streaming: �
 # „## Kampf“, „##Kampf“ – aber nicht „#3“ oder ein Hashtag wie „#Widerstand“
 UEBERSCHRIFT = re.compile(r"^[ \t]*(?:#{1,6}[ \t]|#{2,6}(?=[^\W\d_])).*$", re.M)
 
+# Kommentare der KI an den Tisch („(Tisch, die Faktenliste …)“) und nachgeplapperte Notizen – immer am Zeilenanfang
+KOMMENTAR = re.compile(r"^[ \t>*_]*[(\[][ \t*_]*(?:Tisch[ \t*_]*[,:]|(?:Hinweis|Anmerkung)[ \t*_]*:|(?:Hinweis|Anmerkung|Notiz|Frage)[ \t]+(?:an|für)[ \t]+"
+                       r"(?:den[ \t]+Tisch|die[ \t]+Spielleitung)[ \t*_]*:|Am Tisch eingetragen\b)[ \t*_]*", re.I | re.M)
+HALBER_KOMMENTAR = re.compile(r"^[ \t>*_]*\([^)\n]{0,45}\Z", re.M)  # beim Streaming: könnte noch einer werden
+
 # Wörter, die Modelle gern statt unserer Fertigkeitsnamen benutzen
 FERTIGKEIT_SYNONYME = {
     "hacken": "programmieren", "hacking": "programmieren", "computer": "programmieren", "technik": "reparieren",
@@ -983,13 +993,34 @@ def ohne_denken(roh: str) -> str:
     return re.sub(r"<think>.*?(</think>|$)", "", roh, flags=re.S)
 
 
+def ohne_kommentare(text: str) -> tuple[str, str]:
+    """Kommentare an den Tisch herausnehmen – bis zu ihrer schließenden Klammer, höchstens bis zum Ende des Absatzes.
+    → (Rest, Inhalt des ersten Kommentars)"""
+    inhalt = ""
+    while m := KOMMENTAR.search(text):
+        absatz = text.find("\n\n", m.end())
+        absatz = innen = ende = len(text) if absatz < 0 else absatz
+        tiefe = 1
+        for i in range(m.end(), absatz):
+            tiefe += (text[i] in "([") - (text[i] in ")]")
+            if not tiefe:
+                innen, ende = i, i + 1
+                break
+        inhalt = inhalt or text[m.end():innen].strip()
+        text = text[:m.start()] + text[ende:].lstrip(" \t*_")
+    return text, inhalt
+
+
 def anzeigetext(roh: str, streaming: bool = False) -> str:
-    """Erzähltext ohne Steuerzeilen, Würfel-Echo und Markdown-Sternchen – die einzige Stelle, die das Format kennt.
-    Beim Streaming fällt außerdem eine halb geschriebene „[…“-Zeile am Ende weg."""
+    """Erzähltext ohne Steuerzeilen, Würfel-Echo, Kommentare an den Tisch und Markdown-Sternchen – die einzige Stelle,
+    die das Format kennt. Beim Streaming fällt außerdem weg, was am Ende erst halb geschrieben ist („[…“, „(Tis…“)."""
     text = ohne_denken(roh)
     text = UEBERSCHRIFT.sub("", WURFZEILE.sub("", STEUERZEILE.sub("", text)))
     if streaming:
-        text = HALBE_STEUERZEILE.sub("", text)
+        text = HALBER_KOMMENTAR.sub("", HALBE_STEUERZEILE.sub("", text))
+    text, kommentar = ohne_kommentare(text)
+    if not streaming and not text.strip():
+        text = kommentar  # die ganze Antwort steckte in der Klammer: lieber zeigen als eine leere Antwort
     text = re.sub(r"\*\*?", "", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
@@ -1366,9 +1397,10 @@ class Spielleiter:
                 wurf = regeln.wurf_verlangt(self.speicher.holen(p["charakter_id"] or ""), p)
                 await self.wurf_melden({**wurf, "verlangt": list(probe_schluessel(p))})
 
-    async def _pruefen(self, nur: set[str] | None, ohne: str | None = None) -> list[dict]:
-        """Die KI alle neuen Aktionen zusammen prüfen lassen: Wer muss worauf würfeln? `ohne`: Würfelaufruf, der gerade
-        neu geprüft wird."""
+    async def _pruefen(self, neu: dict, ohne: str | None = None) -> list[dict]:
+        """Die KI alle neuen Aktionen (`neu`: aktionen_neu) zusammen prüfen lassen: Wer muss worauf würfeln? `ohne`:
+        Würfelaufruf, der gerade neu geprüft wird."""
+        nur = neu["nur"]
         charaktere, kopf = self.speicher.liste(), self.kampagne.kopf() | {"regie": ""}
         offene = [n for n in self.kampagne.offene() if n["id"] != ohne]
         chat = nachrichten_bauen(kopf, offene, charaktere, dict(self.speicher.szene), self.kampf_lage(),
@@ -1380,6 +1412,9 @@ class Spielleiter:
         if hinweise:
             chat[-1]["content"] += "\n\n## Boni, die nur in passender Lage zählen (bei umstaende mitrechnen)\n" + "\n".join(hinweise)
         chat[-1]["content"] += "\n\n" + PRUEFEN + zusatz.pruefen_text(self.kampagne.module)
+        # ausdrücklich nennen: Nach einigen Runden prüft das Modell sonst gern die Tat von vorhin noch einmal
+        chat[-1]["content"] += ("\n## Diese Taten prüfst du jetzt – nur sie, jede genau so, wie sie hier steht. Alles davor ist "
+                                "erledigt.\n" + "\n".join(f"- {t}" for t in neu["taten"]))
         for _ in range(2):
             try:
                 proben = pruefung_auswerten(await self.llm.chat(chat, temperatur=0.2, format=pruef_schema()), charaktere, nur)
@@ -1399,7 +1434,7 @@ class Spielleiter:
         geprueft, ohne = None, alt and alt["id"]
         while (neu := self.kampagne.aktionen_neu(ohne, None if ohne else self._geprueft)) and neu["bis"] != geprueft:  # auch, was während der Prüfung dazukam
             await self._status("prüft Proben")
-            proben, text = await self._pruefen(neu["nur"], ohne), ""
+            proben, text = await self._pruefen(neu, ohne), ""
             geprueft = neu["bis"]
             while proben and self.freigabe():
                 ansage = aufforderung(list(filter(self._spieler_wuerfelt, proben)))  # den Rest würfelt der Tisch verdeckt
@@ -1407,7 +1442,7 @@ class Spielleiter:
                     "proben", "\n".join([ansage, "", *map(probe_als_zeile, proben)]).strip(), art="proben")
                 await self._status("prüft Proben")
                 if aktion == "neu":
-                    proben = await self._pruefen(neu["nur"], ohne)
+                    proben = await self._pruefen(neu, ohne)
                     continue
                 erg = auswerten(roh, self.speicher.liste()) if aktion == "senden" else {"proben": [], "text": ""}
                 # unveränderte Ansage neu bilden: Die Spielleitung kann in den Steuerzeilen die Schwierigkeit geändert haben

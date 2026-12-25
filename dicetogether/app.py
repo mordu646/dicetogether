@@ -482,9 +482,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             raise Verboten("Das ist nicht deine Figur.")
         return c
 
-    async def geaendert(c: dict) -> None:
+    async def geaendert(c: dict, **mehr) -> None:
         pdfs.vormerken(c)
-        await verteiler.senden({"typ": "charakter", "charakter": mit_werten(c)})
+        await verteiler.senden({"typ": "charakter", "charakter": mit_werten(c), **mehr})
 
     async def wurf_veroeffentlichen(wurf: dict) -> None:
         """Ins Protokoll, an alle und in die Erzählung."""
@@ -855,7 +855,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         if pfad.split(".")[0] == "ep" and not ist_sl(request):
             return fehler("EP vergibt die Spielleitung.", 403)
         c = speicher.aendern(cid, pfad, body.get("wert"), str(op) if op else None)
-        await geaendert(c)
+        await geaendert(c, von_hand=True)  # im Bogen getippt (speichert schon beim Tippen), kein Spielereignis
         return Response(status_code=204)
 
     @nur_sl
@@ -1353,6 +1353,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         await status_senden()
         await nachtrag_verwerfen()
         await verteiler.senden({"typ": "kampagne_name", "name": kopf["name"]})
+        await zusatz_senden()  # Hitze und Zusatzregeln fangen neu an
         await verteiler.senden({"typ": "archiv"})
         await verteiler.senden({"typ": "sitzung", "sitzung": kampagne.sitzung_stand()})
         await runde_neu()

@@ -21,6 +21,8 @@ button:hover, .knopf:hover { border-color: var(--cyan); }
 .knopf.gefahr:hover { border-color: var(--rot); color: var(--rot); }
 .leise { background: transparent; color: var(--leise); }
 .mini { padding: .15rem .5rem; font-size: .8rem; }
+.knopf.discord { background: #5865f2; border-color: #5865f2; color: #fff; }
+.mitte { text-align: center; }
 .klein { font-size: .78rem; color: var(--leise); }
 
 .kopf { display: flex; gap: 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--linie);
