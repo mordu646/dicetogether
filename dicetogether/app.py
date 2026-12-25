@@ -35,7 +35,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from . import erschaffung, gedaechtnis as gedaechtnis_mod, inventar, pdf, regeln, regelwerk
-from . import englisch, module as zusatz, pruefung
+from . import englisch, meldungen_en, module as zusatz, pruefung
 from .datenbank import Datenbank, alte_datei_umziehen
 from .kampf import MAX_GEGNER, Kampf, kampf_text, namensschluessel
 from .konten import SITZUNG_TAGE, Konten
@@ -78,8 +78,10 @@ class AnmeldungMiddleware:
         # benachbarten Sub-)Domain kommt – greift auch für Anfragen ohne JSON-Inhalt
         if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD", "OPTIONS") and \
                 verbindung.headers.get("sec-fetch-site") in ("cross-site", "same-site"):
-            return await JSONResponse({"fehler": "Anfrage von einer fremden Seite."}, 403)(scope, receive, send)
+            return await fehler("Anfrage von einer fremden Seite.", 403)(scope, receive, send)
         konto = self.konten.sitzung_pruefen(verbindung.cookies.get(COOKIE))
+        # Sprache der Fehlermeldungen: die Seite schickt sie mit; ohne (z. B. direkter PDF-Link) gilt die des Kontos
+        meldungen_en.SPRACHE.set(verbindung.headers.get("x-sprache") or (konto or {}).get("sprache") or "de")
         if konto is not None and konto["rolle"] == "sl":
             # Ein Spielleitungs-Konto wählt je Browser-Tab, ob es leitet oder mitspielt (Kopfzeile X-Modus, bei der
             # Live-Verbindung ?modus=) – als Spieler wirkt es wie jedes Spielerkonto. Ohne Angabe: Spielleitung.
@@ -97,7 +99,7 @@ class AnmeldungMiddleware:
             await send({"type": "websocket.close", "code": 4401})
             return
         if pfad.startswith("/api/"):
-            return await JSONResponse({"fehler": "Bitte erst anmelden."}, 401)(scope, receive, send)
+            return await fehler("Bitte erst anmelden.", 401)(scope, receive, send)
         ziel = "/einrichten" if self.konten.einrichtungscode else "/anmelden"
         return await RedirectResponse(ziel, 303)(scope, receive, send)
 
@@ -213,7 +215,7 @@ def ist_sl(request: HTTPConnection) -> bool:
 
 
 def fehler(text: str, status: int = 400) -> JSONResponse:
-    return JSONResponse({"fehler": text}, status)
+    return JSONResponse({"fehler": meldungen_en.meldung(text)}, status)
 
 
 def _nur(darf: Callable[[Request], bool], text: str, status: int = 403):

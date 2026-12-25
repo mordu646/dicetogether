@@ -2,18 +2,6 @@
 // Nach der Anmeldung fragt die Seite einmal nach der Sprache, wenn das Konto noch keine hat.
 "use strict";
 
-// Fehlermeldungen des Servers für die Anmeldung auf Englisch (der Server antwortet bisher nur deutsch)
-const FEHLER_EN = {
-  "Name oder Passwort stimmt nicht.": "Name or password is wrong.",
-  "Zu viele Fehlversuche – bitte in 10 Minuten noch einmal.": "Too many failed attempts – please try again in 10 minutes.",
-  "Der Einrichtungscode stimmt nicht.": "The setup code is wrong.",
-  "Dicetogether ist schon eingerichtet.": "Dicetogether is already set up.",
-  "Bitte einen Namen angeben.": "Please enter a name.",
-  "Diesen Namen gibt es schon.": "This name is already taken.",
-  "Das Passwort braucht mindestens 8 Zeichen.": "The password needs at least 8 characters.",
-  "Das Passwort ist zu lang.": "The password is too long.",
-};
-
 document.addEventListener("DOMContentLoaded", async () => {
   const f = document.getElementById("formular");
   const $id = (id) => document.getElementById(id);
@@ -75,7 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       weiter(await api("POST", einrichten ? "/api/anmeldung/einrichten" : "/api/anmeldung",
         { name: f.name.value, passwort: f.passwort.value, code: einrichten ? f.code.value : undefined }));
     } catch (err) {
-      fehler(SPRACHE === "en" ? FEHLER_EN[err.message] || err.message : err.message);
+      fehler(err.message);
     }
   });
 });

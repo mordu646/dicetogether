@@ -575,7 +575,7 @@ function tischNachricht(n) {
     $("#ich-name").textContent = n.ich.name;
     $("#ich-rolle").textContent = istSl() ? "· 🎬 Spielleitung" : "· 🎲 Spieler";
     $("#rolle-waehlen").hidden = !n.ich.sl_konto;
-    if (n.ich.sprache) spracheSetzen(n.ich.sprache);
+    if (n.ich.sprache) spracheWechseln(n.ich.sprache);  // auf einem anderen Gerät umgestellt
     else if (!$("#dlg-sprache")?.open) spracheFragen(); // Konto ohne Sprache (vor der Sprachwahl angemeldet)
     spracheAnzeigen();
     if (n.ich.neues === $("#dlg-neues").dataset.stand) neuesZeigen();
@@ -643,10 +643,8 @@ async function kontenLaden() {
   }));
 }
 
-// Sprache: bisher sind nur Anmeldung und Charaktererstellung übersetzt – hier die Teile des Tisches, die dazu gehören
 function spracheAnzeigen() {
   $("#sprache-knopf").textContent = SPRACHE === "en" ? "🌐 EN" : "🌐 DE";
-  $("#neu").textContent = tr("+ Neuer Charakter (geführt)", "+ New character (guided)");
 }
 
 function spracheFragen() {
@@ -661,7 +659,7 @@ function spracheFragen() {
     spracheWahl((s) => {
       const vorher = zustand.ich.sprache;
       zustand.ich.sprache = s;  // sofort: sonst speichert „close“ (Escape) die alte Sprache hinterher
-      spracheSpeichern(s).then(() => { spracheAnzeigen(); d.close(); })
+      api("PUT", "/api/ich/sprache", { sprache: s }).then(() => { d.close(); spracheWechseln(s); })
         .catch((e) => { zustand.ich.sprache = vorher; fehlerMelden(e); });
     }));
   d.showModal();
@@ -743,10 +741,14 @@ async function start() {
     history.replaceState(null, "", location.pathname + (rest.size ? `?${rest}` : "") + location.hash);
   }
   const [{ ich }, regeln] = await Promise.all([api("GET", "/api/anmeldung"), api("GET", "/api/regeln")]);
+  if (ich?.sprache && spracheWechseln(ich.sprache)) return;
+  document.documentElement.lang = SPRACHE;
+  seiteUebersetzen();
   if (ich?.sl_konto && !tabModus()) await modusWaehlen();
   $("#rolle-waehlen").addEventListener("click", () => { sessionStorage.removeItem(MODUS); location.reload(); });
   zustand.regeln = regeln;
   zustand.auswahl = localStorage.getItem("dicetogether-auswahl") || null;
+  new ResizeObserver(([e]) => document.documentElement.style.setProperty("--kopf", `${e.target.offsetHeight}px`)).observe($(".kopf"));
   kampfBauen();
   protokollKlappeEinrichten();  // figur.js
   kontenEinrichten();

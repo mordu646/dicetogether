@@ -4,11 +4,10 @@ Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „
 
 ## Unveröffentlicht
 
-- Neues Abenteuer: Die Hitze steht sofort wieder auf 0, nicht erst nach dem Neuladen der Seite.
-- Proben: In längeren Szenen prüfte die KI manchmal die Tat von vorhin statt der neuen. Sie bekommt die neuen Taten jetzt
-  ausdrücklich genannt.
-- Erzählung: Kommentare der KI an den Tisch („(Tisch, die Faktenliste …)“) fallen weg. Sie werden weder angezeigt noch
-  vorgelesen.
+- Englisch: Kopfleiste, Dialoge, Kampf, Sitzungsende und alle Fehlermeldungen gibt es jetzt auch auf Englisch. Der Rest
+  des Tisches folgt.
+- Kopfleiste: Auf schmaleren Bildschirmen bricht sie um. Vorher schrumpften die Felder für die Szene fast auf null.
+- Sprache wechseln lädt die Seite neu, damit alles in der neuen Sprache erscheint.
 
 ## 0.7.2 – 25.12.2026: Erzählung ohne Zwischenrufe, Discord
 

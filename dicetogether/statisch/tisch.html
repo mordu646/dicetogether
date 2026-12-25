@@ -24,42 +24,45 @@
 <header class="kopf">
   <div class="marke"><img src="/statisch/logo-wuerfel.webp" alt="" width="28" height="28">DICE<span>TOGETHER</span></div>
   <nav class="ansicht" id="ansicht">
-    <button data-ansicht="bogen" class="aktiv">Bogen</button>
-    <button data-ansicht="erzaehlung">Erzählung <span class="sl-punkt" id="sl-punkt"></span></button>
-    <button data-ansicht="galerie">Galerie</button>
-    <button data-ansicht="archiv">Archiv</button>
+    <button data-ansicht="bogen" class="aktiv" data-en="Sheet">Bogen</button>
+    <button data-ansicht="erzaehlung"><span data-en="Story">Erzählung</span> <span class="sl-punkt" id="sl-punkt"></span></button>
+    <button data-ansicht="galerie" data-en="Gallery">Galerie</button>
+    <button data-ansicht="archiv" data-en="Archive">Archiv</button>
     <button data-ansicht="wiki" class="nur-sl">📖 Wiki</button>
   </nav>
   <form class="szene nur-sl" id="szene">
-    <input name="titel" placeholder="Szene, z. B. „Kapitel 1: Neonregen“" maxlength="120" aria-label="Szenen-Titel">
-    <input name="untertitel" placeholder="Ort / Untertitel" maxlength="120" aria-label="Untertitel">
-    <button type="submit">Szene setzen</button>
+    <input name="titel" placeholder="Szene, z. B. „Kapitel 1: Neonregen“" data-en-placeholder="Scene, e.g. “Chapter 1: Neon Rain”"
+      maxlength="120" aria-label="Szenen-Titel" data-en-aria-label="Scene title">
+    <input name="untertitel" placeholder="Ort / Untertitel" data-en-placeholder="Place / subtitle" maxlength="120"
+      aria-label="Untertitel" data-en-aria-label="Subtitle">
+    <button type="submit" data-en="Set scene">Szene setzen</button>
   </form>
   <span class="platz"></span>
   <div class="ich" id="ich">
     <b id="ich-name"></b><span id="ich-rolle"></span>
-    <button class="mini nur-sl" id="spieler-knopf">Spieler</button>
-    <button class="mini leise" id="neues-knopf" title="Was ist neu?" aria-label="Was ist neu?">📣</button>
+    <button class="mini nur-sl" id="spieler-knopf" data-en="Players">Spieler</button>
+    <button class="mini leise" id="neues-knopf" title="Was ist neu?" data-en-title="What's new?" aria-label="Was ist neu?" data-en-aria-label="What's new?">📣</button>
     <button class="mini leise" id="sprache-knopf" title="Sprache · Language">🌐 DE</button>
     <a class="knopf mini discord" href="https://dice-together.bid/discord" target="_blank" rel="noopener noreferrer" title="Community · Hilfe / Help">💬 Discord</a>
-    <button class="mini leise" id="passwort-knopf">Passwort</button>
-    <button class="mini leise" id="rolle-waehlen" hidden title="In diesem Tab leiten oder mitspielen?">Rolle wählen</button>
-    <button class="mini leise" id="abmelden">Abmelden</button>
+    <button class="mini leise" id="passwort-knopf" data-en="Password">Passwort</button>
+    <button class="mini leise" id="rolle-waehlen" hidden title="In diesem Tab leiten oder mitspielen?"
+      data-en-title="Run the game or play in this tab?" data-en="Choose role">Rolle wählen</button>
+    <button class="mini leise" id="abmelden" data-en="Log out">Abmelden</button>
   </div>
-  <span class="status" id="status" title="Live-Verbindung">●</span>
+  <span class="status" id="status" title="Live-Verbindung" data-en-title="Live connection">●</span>
 </header>
 
 <main class="flaeche">
   <aside class="liste">
-    <h2>Charaktere</h2>
+    <h2 data-en="Characters">Charaktere</h2>
     <ul id="charaktere"></ul>
-    <button id="neu" class="knopf nur-spieler">+ Neuer Charakter (geführt)</button>
+    <button id="neu" class="knopf nur-spieler" data-en="+ New character (guided)">+ Neuer Charakter (geführt)</button>
   </aside>
 
   <aside class="figur" id="meine-figur" hidden></aside>
 
   <section class="bogen" id="bogen">
-    <p class="hinweis">Links einen Charakter wählen oder neu anlegen.</p>
+    <p class="hinweis" data-en="Choose a character on the left or create a new one.">Links einen Charakter wählen oder neu anlegen.</p>
   </section>
 
   <section class="erzaehlung" id="erzaehlung" hidden></section>
@@ -75,11 +78,11 @@
     <section class="zusatz-box" id="zusatz-box"></section>
     <section class="kampf-box" id="kampf" hidden></section>
     <section class="gruppe-box" id="gruppe" hidden></section>
-    <h2>Würfeln</h2>
+    <h2 data-en="Dice">Würfeln</h2>
     <div class="wurfbox" id="wurfbox"></div>
     <details class="protokoll-klapp" id="protokoll-klapp">
-      <summary><b>Würfelprotokoll</b> <span class="klein" id="protokoll-zuletzt"></span></summary>
-      <div class="protokoll-leeren nur-sl"><button id="leeren" class="mini leise" title="Protokoll leeren">leeren</button></div>
+      <summary><b data-en="Dice log">Würfelprotokoll</b> <span class="klein" id="protokoll-zuletzt"></span></summary>
+      <div class="protokoll-leeren nur-sl"><button id="leeren" class="mini leise" title="Protokoll leeren" data-en-title="Clear log" data-en="clear">leeren</button></div>
       <ol class="protokoll" id="protokoll" reversed></ol>
     </details>
   </aside>
@@ -87,26 +90,29 @@
 <div class="meldung" id="meldung" role="status" hidden></div>
 
 <dialog id="dlg-spieler">
-  <h2>Spieler <button class="mini leise" data-schliessen>✕</button></h2>
+  <h2><span data-en="Players">Spieler</span> <button class="mini leise" data-schliessen>✕</button></h2>
   <ul class="konten-liste" id="konten-liste"></ul>
   <form id="konto-neu" class="paar">
-    <input name="name" placeholder="Name des Spielers" maxlength="40" required aria-label="Name">
-    <input name="passwort" placeholder="Start-Passwort (mind. 8 Zeichen)" minlength="8" required aria-label="Passwort">
-    <select name="rolle" aria-label="Rolle"><option value="spieler">Spieler</option><option value="sl">Spielleitung</option></select>
-    <button type="submit">+ Anlegen</button>
+    <input name="name" placeholder="Name des Spielers" data-en-placeholder="Player's name" maxlength="40" required aria-label="Name">
+    <input name="passwort" placeholder="Start-Passwort (mind. 8 Zeichen)" data-en-placeholder="Initial password (min. 8 characters)"
+      minlength="8" required aria-label="Passwort" data-en-aria-label="Password">
+    <select name="rolle" aria-label="Rolle" data-en-aria-label="Role"><option value="spieler" data-en="Player">Spieler</option>
+      <option value="sl" data-en="Game master">Spielleitung</option></select>
+    <button type="submit" data-en="+ Create">+ Anlegen</button>
   </form>
-  <p class="klein">Jeder Spieler meldet sich mit Name und Passwort an, sieht die Bögen der Gruppe, bearbeitet und würfelt aber nur
+  <p class="klein" data-en="Every player logs in with name and password and sees the group's sheets, but only edits and rolls for their own characters. You assign characters on the sheet under “Belongs to”.">Jeder Spieler meldet sich mit Name und Passwort an, sieht die Bögen der Gruppe, bearbeitet und würfelt aber nur
     für seine eigenen Figuren. Figuren weist du im Bogen unter „Gehört“ zu.</p>
-  <p class="klein">Selbst mitspielen? Leg dir hier ein zweites Konto an (z. B. „Alex Spieler“), gib deiner Figur unter
+  <p class="klein" data-en="Want to play yourself? Create a second account here (e.g. “Alex player”), assign your character to it under “Belongs to” and log in with it in a second browser (or a private window) – that keeps game master and player cleanly apart.">Selbst mitspielen? Leg dir hier ein zweites Konto an (z. B. „Alex Spieler“), gib deiner Figur unter
     „Gehört“ dieses Konto und melde dich damit in einem zweiten Browser (oder privaten Fenster) an – dann sind
     Spielleitung und Spieler sauber getrennt.</p>
-  <p class="klein">Es kann mehrere Spielleitungen geben (Rolle beim Anlegen wählen oder in der Liste umstellen) – alle sehen
+  <p class="klein" data-en="There can be several game masters (choose the role when creating the account or change it in the list) – they all see and can do the same, including memory, secret plan and drafts.">Es kann mehrere Spielleitungen geben (Rolle beim Anlegen wählen oder in der Liste umstellen) – alle sehen
     und dürfen dasselbe, auch Gedächtnis, geheimen Plan und Entwürfe.</p>
 </dialog>
 
-<!-- Neue Meldung: Text hier ersetzen und NEUES_STAND in konten.py hochsetzen; dazu ein Eintrag in CHANGELOG.md -->
+<!-- Neue Meldung: Text hier in BEIDEN Blöcken (nur-de, nur-en) ersetzen und NEUES_STAND in konten.py hochsetzen; dazu ein Eintrag in CHANGELOG.md -->
 <dialog id="dlg-neues" class="neues" data-stand="2026-12-15">
-  <h2>📣 Was ist neu? <button class="mini leise" data-schliessen aria-label="Schließen">✕</button></h2>
+  <h2><span data-en="📣 What's new?">📣 Was ist neu?</span> <button class="mini leise" data-schliessen aria-label="Schließen" data-en-aria-label="Close">✕</button></h2>
+  <div class="nur-de">
   <p>Das Würfeln am Tisch funktioniert jetzt anders. Kurz das Wichtigste:</p>
 
   <h3>So läuft eine Runde</h3>
@@ -144,15 +150,56 @@
   </div>
 
   <p class="klein">Später nachlesen: 📣 oben in der Leiste.</p>
-  <button class="knopf voll" data-schliessen>Alles klar</button>
+  </div>
+
+  <div class="nur-en">
+  <p>Rolling dice at the table works differently now. The essentials:</p>
+
+  <h3>How a round works</h3>
+  <ol>
+    <li><b>Everyone writes</b> what their character does and ends their turn.</li>
+    <li><b>The game master looks</b> at all actions together: does anyone need a check?</li>
+    <li><b>If you have to roll, you get a button</b> – on the right in the dice area and below the text.</li>
+    <li><b>Only when everyone has rolled</b> does the story continue. Without a check, it continues right away.</li>
+  </ol>
+
+  <p class="klein">This is what it looks like (example):</p>
+  <div class="verlangt-box" aria-hidden="true">
+    <div class="verlangt offen meine"><b>Kira: Sneak against 8</b>
+      <span class="klein">past the guard without being seen</span>
+      <span class="klein rechnung">2d6 +1 Dexterity · +1 Sneak · −1 circumstances</span>
+      <div class="verlangt-tun"><span class="knopf voll probe">🎲 Roll now</span></div></div>
+  </div>
+
+  <h3>What else changes</h3>
+  <ul>
+    <li><b>The table works out plus and minus</b> – from your sheet and the circumstances. You no longer enter anything.</li>
+    <li><b>Free rolls</b> are now only for the game master. They never count as a check.</li>
+    <li><b>Attacks</b> in combat are still rolled by you.</li>
+    <li><b>Rerolling</b> only works if one of your character's abilities allows it, once per scene.</li>
+    <li><b>Dodging</b> is now a saving throw with the d20. The table rolls for NPCs.</li>
+    <li><b>Under “Group”</b> you can see who still has to roll and which conditions apply, such as “hidden”.</li>
+  </ul>
+
+  <div class="nur-sl">
+    <h3>🎬 For the game master</h3>
+    <ul>
+      <li>Under “Ask for a check” you request a check yourself, with difficulty and circumstances.</li>
+      <li>Use ✕ to waive a check. “Continue – don't wait” is still there.</li>
+    </ul>
+  </div>
+
+  <p class="klein">Read it again later: 📣 in the top bar.</p>
+  </div>
+  <button class="knopf voll" data-schliessen data-en="Got it">Alles klar</button>
 </dialog>
 
 <dialog id="dlg-passwort">
-  <h2>Passwort ändern <button class="mini leise" data-schliessen>✕</button></h2>
+  <h2><span data-en="Change password">Passwort ändern</span> <button class="mini leise" data-schliessen>✕</button></h2>
   <form id="passwort-form">
-    <label class="feld"><span>Bisheriges Passwort</span><input name="alt" type="password" autocomplete="current-password" required></label>
-    <label class="feld"><span>Neues Passwort (mind. 8 Zeichen)</span><input name="neu" type="password" autocomplete="new-password" minlength="8" required></label>
-    <button type="submit" class="knopf voll">Speichern</button>
+    <label class="feld"><span data-en="Current password">Bisheriges Passwort</span><input name="alt" type="password" autocomplete="current-password" required></label>
+    <label class="feld"><span data-en="New password (min. 8 characters)">Neues Passwort (mind. 8 Zeichen)</span><input name="neu" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button type="submit" class="knopf voll" data-en="Save">Speichern</button>
   </form>
 </dialog>
 </body>
