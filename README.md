@@ -169,9 +169,9 @@ auch alle LAN-Geräte von dort – sie könnten dann ihre Adresse fälschen und 
 
 ## Ziele für Version 1.0
 
-Aktuelle Version: **0.7.2** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
+Aktuelle Version: **0.8.0** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
 
-- 🌍 **auch auf Englisch** laufen – zweite Oberflächensprache neben Deutsch.
+- ✅ 🌍 **auch auf Englisch** laufen – seit 0.8.0, jeder wählt seine Sprache selbst.
 - 📱 **auf Tablet und Handy** gut bedienbar sein – Bögen und Würfel auch auf kleinen Bildschirmen.
 - 📚 **weitere Regelwerke** unterstützen – Cities Without Number ist nur der Anfang. **Welches als Nächstes
   kommt, entscheidet ihr!** Wünsche gern als Issue.

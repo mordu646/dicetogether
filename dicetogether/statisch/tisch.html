@@ -110,42 +110,22 @@
 </dialog>
 
 <!-- Neue Meldung: Text hier in BEIDEN Blöcken (nur-de, nur-en) ersetzen und NEUES_STAND in konten.py hochsetzen; dazu ein Eintrag in CHANGELOG.md -->
-<dialog id="dlg-neues" class="neues" data-stand="2026-12-15">
+<dialog id="dlg-neues" class="neues" data-stand="2026-12-26">
   <h2><span data-en="📣 What's new?">📣 Was ist neu?</span> <button class="mini leise" data-schliessen aria-label="Schließen" data-en-aria-label="Close">✕</button></h2>
   <div class="nur-de">
-  <p>Das Würfeln am Tisch funktioniert jetzt anders. Kurz das Wichtigste:</p>
-
-  <h3>So läuft eine Runde</h3>
-  <ol>
-    <li><b>Alle schreiben</b>, was ihre Figur tut, und beenden ihren Zug.</li>
-    <li><b>Die Spielleitung prüft</b> alle Aktionen zusammen: Braucht jemand eine Probe?</li>
-    <li><b>Wer würfeln muss, bekommt einen Knopf</b> – rechts im Würfelbereich und unter dem Text.</li>
-    <li><b>Erst wenn alle gewürfelt haben</b>, geht die Geschichte weiter. Ohne Probe sofort.</li>
-  </ol>
-
-  <p class="klein">So sieht das aus (Beispiel):</p>
-  <div class="verlangt-box" aria-hidden="true">
-    <div class="verlangt offen meine"><b>Kira: Schleichen gegen 8</b>
-      <span class="klein">ungesehen am Posten vorbei</span>
-      <span class="klein rechnung">2W6 +1 Geschick · +1 Schleichen · −1 Umstände</span>
-      <div class="verlangt-tun"><span class="knopf voll probe">🎲 Jetzt würfeln</span></div></div>
-  </div>
-
-  <h3>Was sich sonst ändert</h3>
+  <p>Dicetogether 0.8 spricht jetzt auch Englisch. Kurz das Wichtigste:</p>
   <ul>
-    <li><b>Plus und Minus rechnet der Tisch aus</b> – aus eurem Bogen und den Umständen. Ihr tragt nichts mehr ein.</li>
-    <li><b>Freie Würfe</b> hat nur noch die Spielleitung. Sie zählen nie als Probe.</li>
-    <li><b>Angriffe</b> im Kampf würfelt ihr weiter selbst.</li>
-    <li><b>Wiederholen</b> geht nur, wenn eine Fähigkeit eurer Figur es erlaubt, einmal pro Szene.</li>
-    <li><b>Ausweichen</b> ist jetzt ein Rettungswurf mit dem W20. Für Nebenfiguren würfelt der Tisch.</li>
-    <li><b>Unter „Gruppe“</b> seht ihr, wer noch würfeln muss und welche Zustände gelten, etwa „getarnt“.</li>
+    <li><b>Jeder spielt in seiner Sprache.</b> Umschalten könnt ihr oben mit 🌐. Deutsch und Englisch an einem Tisch geht auch: Aus „Schwere Pistole“ wird „Heavy Pistol“, eigene Namen bleiben, wie sie sind.</li>
+    <li><b>Der PDF-Bogen</b> öffnet sich in eurer Sprache und ist sauberer gedruckt.</li>
+    <li><b>Im Archiv</b> seht ihr Würfe jetzt mit Ergebnis und Farbe, wie in der Erzählung.</li>
+    <li><b>Auf schmalen Bildschirmen</b> bricht die Kopfleiste um, statt die Felder zusammenzudrücken.</li>
   </ul>
 
   <div class="nur-sl">
     <h3>🎬 Für die Spielleitung</h3>
     <ul>
-      <li>Unter „Probe verlangen“ fordert ihr selbst eine Probe an, mit Schwierigkeit und Umständen.</li>
-      <li>Mit ✕ erlasst ihr eine Probe. „Weiter – nicht warten“ gibt es weiterhin.</li>
+      <li><b>Die KI erzählt auf Deutsch oder Englisch.</b> Das stellt ihr im Reiter „Erzählung“ unter „🌐 Erzählt auf“ ein. Es gilt für alle am Tisch, auch für Vorlesestimme und Diktat.</li>
+      <li><b>Das Wiki</b> könnt ihr in eurer Sprache als Datei sichern.</li>
     </ul>
   </div>
 
@@ -153,39 +133,19 @@
   </div>
 
   <div class="nur-en">
-  <p>Rolling dice at the table works differently now. The essentials:</p>
-
-  <h3>How a round works</h3>
-  <ol>
-    <li><b>Everyone writes</b> what their character does and ends their turn.</li>
-    <li><b>The game master looks</b> at all actions together: does anyone need a check?</li>
-    <li><b>If you have to roll, you get a button</b> – on the right in the dice area and below the text.</li>
-    <li><b>Only when everyone has rolled</b> does the story continue. Without a check, it continues right away.</li>
-  </ol>
-
-  <p class="klein">This is what it looks like (example):</p>
-  <div class="verlangt-box" aria-hidden="true">
-    <div class="verlangt offen meine"><b>Kira: Sneak against 8</b>
-      <span class="klein">past the guard without being seen</span>
-      <span class="klein rechnung">2d6 +1 Dexterity · +1 Sneak · −1 circumstances</span>
-      <div class="verlangt-tun"><span class="knopf voll probe">🎲 Roll now</span></div></div>
-  </div>
-
-  <h3>What else changes</h3>
+  <p>Dicetogether 0.8 now speaks English. The essentials:</p>
   <ul>
-    <li><b>The table works out plus and minus</b> – from your sheet and the circumstances. You no longer enter anything.</li>
-    <li><b>Free rolls</b> are now only for the game master. They never count as a check.</li>
-    <li><b>Attacks</b> in combat are still rolled by you.</li>
-    <li><b>Rerolling</b> only works if one of your character's abilities allows it, once per scene.</li>
-    <li><b>Dodging</b> is now a saving throw with the d20. The table rolls for NPCs.</li>
-    <li><b>Under “Group”</b> you can see who still has to roll and which conditions apply, such as “hidden”.</li>
+    <li><b>Everyone plays in their own language.</b> Switch with 🌐 at the top. German and English at one table work too: “Schwere Pistole” becomes “Heavy Pistol”, your own names stay as they are.</li>
+    <li><b>The PDF sheet</b> opens in your language and prints more cleanly.</li>
+    <li><b>In the archive</b>, rolls now show their result and color, just like in the story.</li>
+    <li><b>On narrow screens</b>, the top bar wraps instead of squeezing its fields.</li>
   </ul>
 
   <div class="nur-sl">
     <h3>🎬 For the game master</h3>
     <ul>
-      <li>Under “Ask for a check” you request a check yourself, with difficulty and circumstances.</li>
-      <li>Use ✕ to waive a check. “Continue – don't wait” is still there.</li>
+      <li><b>The AI tells the story in German or English.</b> Set it in the “Story” tab under “🌐 Story in”. It applies to everyone at the table, and to the reading voice and dictation too.</li>
+      <li><b>The wiki</b> can be saved as a file in your language.</li>
     </ul>
   </div>
 

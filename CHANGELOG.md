@@ -1,8 +1,10 @@
 # Änderungen
 
+**Deutsch** · [English](CHANGELOG.en.md)
+
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
-## Unveröffentlicht
+## 0.8.0 – 26.12.2026: Dicetogether auf Englisch
 
 - Englisch: Kopfleiste, Charakterbogen, Proben, Würfelbereich, „Meine Figur“, Gruppe, Kampf, Hitze, Zusatzregeln,
   Regelcheck, Regelkatalog, Erzählung, Wiki, Galerie, Archiv, Sitzungsende, PDF-Bogen und alle Fehlermeldungen gibt es

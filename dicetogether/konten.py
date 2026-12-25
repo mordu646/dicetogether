@@ -22,7 +22,7 @@ from .speicher import Text, Ungueltig, json_laden, json_schreiben
 SITZUNG_TAGE = 30
 ROLLEN = ("sl", "spieler")
 SPRACHEN = ("de", "en")  # Oberfläche je Konto; fehlt sie, fragt der Tisch beim Anmelden einmal nach
-NEUES_STAND = "2026-12-15"  # Stand von „Was ist neu“ (#dlg-neues in tisch.html) – neues Datum = alle sehen es einmal
+NEUES_STAND = "2026-12-26"  # Stand von „Was ist neu“ (#dlg-neues in tisch.html) – neues Datum = alle sehen es einmal
 MIN_PASSWORT = 8
 
 

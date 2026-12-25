@@ -771,6 +771,7 @@ async function start() {
   if (ich?.sprache && spracheWechseln(ich.sprache)) return;
   document.documentElement.lang = SPRACHE;
   seiteUebersetzen();
+  spracheAnzeigen(); // auch schon hinter der Frage „leiten oder mitspielen?“
   if (ich?.sl_konto && !tabModus()) await modusWaehlen();
   $("#rolle-waehlen").addEventListener("click", () => { sessionStorage.removeItem(MODUS); location.reload(); });
   zustand.regeln = regeln;
