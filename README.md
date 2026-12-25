@@ -146,6 +146,7 @@ Reiter **„Erzählung“**: Haben alle geschrieben, was ihre Figuren tun, prüf
 würfeln muss (Knöpfe im Würfelbereich und im Text). Erst mit allen Ergebnissen erzählt es weiter. Dabei führt es ein
 Kampagnen-Gedächtnis. **Kampf:** Die KI legt Gegner an und lässt sie angreifen – Initiative, Angriffe und Schaden
 würfelt der Tisch. **Stimme:** Haken „🗣 Stimme“ (nur Spielleitung) – die Erzählung wird lokal vorgelesen.
+**Sprache:** „🌐 Erzählt auf“ stellt je Kampagne ein, ob die KI auf Deutsch oder Englisch erzählt.
 **Szenenbilder:** Haken „🖼 Bilder“ – bei jedem Szenenwechsel ein Stimmungsbild aus ComfyUI (gesammelt in der „Galerie“).
 **Zusatzregeln:** Die Grundregel „Hitze“ (wie sehr Konzerne und Stadt der Gruppe auf den Fersen sind) schaltet die
 Spielleitung je Kampagne an oder aus.
@@ -168,9 +169,9 @@ auch alle LAN-Geräte von dort – sie könnten dann ihre Adresse fälschen und 
 
 ## Ziele für Version 1.0
 
-Aktuelle Version: **0.7.2** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
+Aktuelle Version: **0.8.0** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
 
-- 🌍 **auch auf Englisch** laufen – zweite Oberflächensprache neben Deutsch.
+- ✅ 🌍 **auch auf Englisch** laufen – seit 0.8.0, jeder wählt seine Sprache selbst.
 - 📱 **auf Tablet und Handy** gut bedienbar sein – Bögen und Würfel auch auf kleinen Bildschirmen.
 - 📚 **weitere Regelwerke** unterstützen – Cities Without Number ist nur der Anfang. **Welches als Nächstes
   kommt, entscheidet ihr!** Wünsche gern als Issue.

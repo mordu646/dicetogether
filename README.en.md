@@ -9,9 +9,6 @@
 installs it on their own computer or server; players simply open an address and log in. No app, no account with a
 provider, no cloud. Everything stays with you.
 
-> **Please note:** Login and character creation are available in **English** (selectable per account). The rest of the
-> user interface is still **German only**. A full English interface is one of the goals for version 1.0 (see below).
-
 > **📚 Rulebooks – this is just the beginning:** Currently **Cities Without Number** is built in, a cyberpunk
 > roleplaying game, using the rules of the [free version](https://www.drivethrurpg.com/product/449873/Cities-Without-Number-Free-Version). But Dicetogether is designed from the start so that
 > **more rulebooks** can be added. **You decide** which one comes next – feel free to open an issue. Optional rules
@@ -150,6 +147,7 @@ Tab **"Erzählung"** (Story): once everyone has written what their characters do
 who has to roll for what (buttons in the dice area and in the text). It only continues the story when all results are
 in. It also keeps a campaign memory. **Combat:** the AI creates enemies and lets them attack – the table rolls initiative, attacks and damage.
 **Voice:** checkbox "🗣 Stimme" (game master only) – the story is read aloud locally.
+**Language:** "🌐 Story in" sets whether the AI tells this campaign's story in German or English.
 **Scene images:** checkbox "🖼 Bilder" – a mood image from ComfyUI on every scene change (collected in the
 "Galerie").
 **Optional rules:** the game master turns the core rule "Heat" (how hard corporations and the city are hunting the
@@ -172,9 +170,9 @@ all LAN devices come from there too – they could then fake their address and b
 
 ## Goals for version 1.0
 
-Current version: **0.7.2** ([changelog, in German](CHANGELOG.md)). By 1.0, Dicetogether should …
+Current version: **0.8.0** ([changelog](CHANGELOG.en.md)). By 1.0, Dicetogether should …
 
-- 🌍 **also run in English** – a second interface language next to German.
+- ✅ 🌍 **also run in English** – done with 0.8.0; everyone picks their own language.
 - 📱 **work well on tablets and phones** – sheets and dice on small screens, too.
 - 📚 **support more rulebooks** – Cities Without Number is just the beginning. **You decide which one comes next!**
   Feel free to open an issue.

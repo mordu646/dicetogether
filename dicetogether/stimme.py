@@ -52,6 +52,27 @@ class Stimme:
         return await asyncio.to_thread(self._vertonen, text)
 
 
+class Stimmen:
+    """Je Erzählsprache eine Stimme, von außen wie eine einzige (`Stimme`): Es spricht die der Kampagne."""
+
+    def __init__(self, stimmen: dict[str, Stimme], sprache: Callable[[], str]):
+        self.stimmen, self.sprache = stimmen, sprache
+
+    @property
+    def _jetzt(self) -> Stimme:
+        return self.stimmen[self.sprache()]
+
+    @property
+    def verfuegbar(self) -> bool:
+        return self._jetzt.verfuegbar
+
+    def laden(self) -> None:
+        self._jetzt.laden()
+
+    async def vertonen(self, text: str) -> bytes:
+        return await self._jetzt.vertonen(text)
+
+
 def stuecke(text: str, laenge: int = 180) -> list[str]:
     """Absatz in Satzgruppen von etwa `laenge` Zeichen teilen – kurze Stücke sind schneller vertont, die Stimme
     beginnt also früher (ein Absatz von 20 s Sprache bräuchte sonst ~2 s, bevor überhaupt etwas zu hören ist)."""

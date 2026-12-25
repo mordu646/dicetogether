@@ -220,6 +220,105 @@ STARTPAKET_EXTRA = {
     "Lurch (6 Dosen)": "Lurch (6 doses)",
 }
 
+# Saving throws, skill descriptions, difficulties and note boxes of the sheet
+RETTUNGSWUERFE = {"koerper": "Physical", "ausweichen": "Evasion", "geist": "Mental", "glueck": "Luck"}
+SCHWIERIGKEITEN = {6: "easy", 8: "challenging", 10: "hard", 12: "very hard", 14: "almost impossible"}
+FERTIGKEIT_TEXT = {
+    "verwalten": "Organizing, paperwork, seeing through companies and agencies, budgets, logistics.",
+    "kontakte": "Knowing people, calling in favors, digging up rumors and the right contact.",
+    "fahren": "Cars, bikes, drones – chases, stunts, getaways.",
+    "kraftakt": "Lifting, climbing, jumping, swimming, kicking in doors, stamina.",
+    "reparieren": "Building, repairing, modifying and sabotaging tech; maintaining vehicles and cyberware.",
+    "heilen": "First aid, stabilizing the dying, giving drugs, installing cyberware (with the right gear).",
+    "wissen": "Education and expertise: history, science, law, the culture of the city.",
+    "fuehren": "Guiding and inspiring others, keeping up morale, giving orders, organizing groups.",
+    "bemerken": "Perceiving, finding tracks and traps, seeing through lies and ambushes.",
+    "auftreten": "Acting, music, public speaking, disguise, putting on a show as a distraction.",
+    "programmieren": "Hacking, cracking systems, writing programs, working in cyberspace and with cyberdecks.",
+    "faustkampf": "Fighting without a weapon – punches, kicks, grapples, cyber fists.",
+    "schiessen": "Using pistols, rifles, shotguns, heavy and thrown weapons.",
+    "schleichen": "Moving unnoticed, hiding, picking locks, picking pockets.",
+    "nahkampf": "Wielding knives, blades, clubs and other melee weapons.",
+    "ueberleben": "Getting by outdoors and on the street: tracking, shelter, food, finding your way.",
+    "reden": "Persuading, lying, negotiating, intimidating, charming.",
+    "handeln": "Buying and selling, haggling, judging goods and the black market.",
+    "arbeiten": "A job or craft (cook, bartender, mechanic …) – the work and its jargon.",
+}
+FREITEXTE = {
+    "unbelastet": "Unencumbered", "eingelagert": "In storage", "cyberdeck": "Cyberdeck & hacking",
+    "fahrzeuge": "Vehicles & drones", "aussehen": "Appearance (for images)", "freunde": "Friends & acquaintances",
+    "decknamen": "Aliases & IDs", "sprachen": "Languages", "ziele": "Current goals", "besitz": "Possessions & real estate",
+    "auftraege": "Notable jobs", "notizen": "Notes",
+}
+
+# Notes on weapons, armor and gear (German text → English), short descriptions of drugs by key
+HINWEISE = {
+    "Nachladen als Bewegung (ab Schießen-1 nebenbei)": "Reload as a Move Action (from Shoot-1 on the side)",
+    "Feuerstoß: 3 Schuss für +2 auf Treffer und Schaden": "Burst fire: 3 rounds for +2 to hit and damage",
+    "Flintenlaufgeschosse: doppelte Reichweite, −1 auf Treffer": "Slugs: double range, −1 to hit",
+    "Nur aufgelegt; sonst Werte wie ein Gewehr": "Only when braced; otherwise works like a rifle",
+    "Nicht tödlich, kein Trauma": "Non-lethal, no Trauma",
+    "Sperrfeuer möglich (abgestützt oder liegend); Schuss kostet 50 $":
+        "Suppressive fire possible (braced or prone); one shot costs $50",
+    "Nicht tödlich, außer gewollt; Faustkampf-Stufe auf den Schaden":
+        "Non-lethal unless intended; add your Punch level to damage",
+    "Nicht tödlich, außer gewollt": "Non-lethal unless intended",
+    "Zweihändig": "Two-handed",
+    "Zweihändig; nicht tödlich, außer gewollt": "Two-handed; non-lethal unless intended",
+    "Ohne Augen-/Ohrenschutz Körper-Rettungswurf, sonst Hauptaktion weg und −2 für 1W6 Runden":
+        "Without eye/ear protection: Physical save or lose your Main Action and take −2 for 1W6 rounds",
+    "5 m Radius, Ausweichen halbiert; Nahkampf-RK über 14 senkt den Schaden":
+        "5 m radius, Evasion save halves; melee AC above 14 reduces the damage",
+    "Nicht tödlich, 10-m-Wolke, Körper-Rettungswurf halbiert; nutzlos gegen Atemschutz":
+        "Non-lethal, 10 m cloud, Physical save halves; useless against breathing protection",
+    "10-m-Rauchkuppel als Deckung": "10 m dome of smoke as cover",
+    "Nur aufgelegt; Trauma auch gegen Maschinen": "Only when braced; Trauma applies to machines, too",
+    "Trauma auch gegen Maschinen": "Trauma applies to machines, too",
+    "Nur aufgelegt; Sperrfeuer von Fahrzeug oder Stellung":
+        "Only when braced; suppressive fire from a vehicle or emplacement",
+    "2 m Radius, Ausweichen halbiert": "2 m radius, Evasion save halves",
+    "5 m Radius, nur durch Fahrzeuge ausgelöst": "5 m radius, triggered by vehicles only",
+    "−1 auf Schleichen und Kraftakt": "−1 to Sneak and Exert",
+    "In einer Hand bereit; schluckt den ersten Nahkampf-Schock pro Runde":
+        "Ready in one hand; absorbs the first melee Shock each round",
+    "−1 auf Schleichen und Kraftakt; nicht für Panzeranzüge": "−1 to Sneak and Exert; not for armored suits",
+    "Schützt vor Lärm, lässt Sprache durch": "Protects against noise, lets speech through",
+    "Restlicht, bis 1 km": "Low light, up to 1 km",
+    "Bereit getragen: immun gegen die meisten Gase": "Worn ready: immune to most gases",
+    "Schutz vor Blendgranaten": "Protects against flash grenades",
+    "Blendschutz + Infrarotsicht bis 50 m": "Flash protection + infrared vision up to 50 m",
+    "Medkit + Cyberwartung/Noteinbau": "Medkit + cyberware maintenance/emergency installation",
+    "Erste Hilfe; ohne Medkit Stabilisieren +2 schwerer": "First aid; stabilizing is +2 harder without a medkit",
+    "Wasserfilter, Feuerzeug & Co. fürs Ödland": "Water filter, lighter & co. for the wasteland",
+    "Mechanisch und elektronisch": "Mechanical and electronic",
+    "12 Stunden HD": "12 hours of HD",
+    "1 km in der Stadt, 6 km im Freien": "1 km in the city, 6 km outdoors",
+    "Billiger Ersatz für eine Schädelbuchse": "Cheap substitute for a cranial jack",
+    "Leuchtet 30 m weit": "Lights up 30 m",
+    "Einfachstes Hackerdeck": "The simplest hacker deck",
+}
+MEDIKAMENTE = {
+    "avalanche": "Combat drug: +10 HP for 1 hour (even above the maximum), −1 on the Major Injury roll.",
+    "boneshaker": "Rage for one scene: +2 to hit, damage, Shock and Morale – but Trauma against you is +2; "
+                  "2 System Strain afterwards.",
+    "chokeout": "Poison in the food: Physical save or unconscious for an hour.",
+    "control_delete": "Erases your memory until you next sleep.",
+    "hellbender": "Poison: Physical save or convulsions, 1W10 damage per round.",
+    "lurch": "Emergency stimulant: heals 1W10 + Heal, 1 System Strain; only for wounded who are stable and awake.",
+    "madeleine": "Lets you relive a memory for 1W6 hours.",
+    "rezept": "Long-term medication for a chronic condition.",
+    "olympus": "Corp combat drug for one scene: +2 to hit, reroll Morale; 1 System Strain afterwards.",
+    "panacea": "Double healing with first aid, at least 6 HP.",
+    "pillow": "Strong sedative: seemingly dead for 24 hours.",
+    "psycho": "+2 Morale and no scruples for an hour.",
+    "reset": "Act of desperation: System Strain gone for a short time, life-threatening afterwards.",
+    "sand": "Cheap drug: high for an hour, ruins you fast.",
+    "traumapflaster": "Stabilizes someone dying (INT or DEX/Heal against 6, +1 per round since they went down; "
+                      "useless after 6 rounds).",
+    "window": "Hacker booster for one scene: trade a move for a cyberspace Main Action, 1 System Strain each time.",
+}
+TARNUNG = {"medizinisch": "Medical (scan only)", "tastbar": "Touch", "sichtbar": "Sight", "offensichtlich": "Obvious"}
+
 _WUERFEL = re.compile(r"(\d*)W(\d+)")
 
 
@@ -231,7 +330,7 @@ def wuerfel(text: str) -> str:
 def katalog(deutsch: dict) -> dict:
     """The catalog for the browser in English: names = original names, descriptions from this file. Takes the
     German catalog as the server builds it (it may carry more entries, e.g. from optional rules) – whatever has no
-    English text here keeps its German one. Also carries the English attribute and skill names."""
+    English text here keeps its German one."""
     k = json.loads(json.dumps(deutsch))  # deep copy, tuples → lists like in the response
     for liste in ("hintergruende", "vorzuege", "schwerpunkte", "waffen", "ruestungen", "ausruestung", "medikamente",
                   "cyberware", "cyberpakete", "startpakete"):
@@ -243,11 +342,32 @@ def katalog(deutsch: dict) -> dict:
                                ("cyberpakete", CYBER_PAKETE, "kurz")):
         for x in k.get(liste, []):
             x[feld] = texte.get(x["key"], x.get(feld))
+    for m in k.get("medikamente", []):
+        m["kurz"] = wuerfel(MEDIKAMENTE.get(m["key"], m.get("kurz")))
+    for x in k.get("waffen", []) + k.get("ruestungen", []) + k.get("ausruestung", []):
+        x["hinweis"] = wuerfel(HINWEISE.get(x.get("hinweis"), x.get("hinweis")))
+    k["tarnung"] = {t: TARNUNG.get(t, name) for t, name in k.get("tarnung", {}).items()}
     for c in k.get("cyberware", []):
         c["art"] = CYBER_ARTEN.get(c["art"], c["art"])
     for p in k.get("startpakete", []):
         p["extra"] = [[STARTPAKET_EXTRA.get(t, t), n] for t, n in p["extra"]]
     for w in k.get("waffen", []):
-        w["schaden"] = wuerfel(w["schaden"])  # mehr zeigt die Erstellung von den Waffen nicht
-    k["attribut_namen"], k["fertigkeit_namen"] = ATTRIBUTE, FERTIGKEITEN
+        w["schaden"], w["trauma_wuerfel"] = wuerfel(w["schaden"]), wuerfel(w["trauma_wuerfel"])
+        w["schock"] = w["schock"].replace("RK", "AC")
     return k
+
+
+def tisch(d: dict) -> dict:
+    """What the table gets from /api/regeln, in English. Edges and Foci stay keyed by their German name – that is what
+    the sheets store."""
+    from . import regelwerk
+    edges = {v["name"]: VORZUEGE[v["key"]] for v in regelwerk.VORZUEGE if v["key"] in VORZUEGE}
+    foci = {x["name"]: SCHWERPUNKTE[x["key"]] for x in regelwerk.SCHWERPUNKTE if x["key"] in SCHWERPUNKTE}
+    return {**d,
+            "attribute": [(k, *ATTRIBUTE.get(k, (kurz, name))) for k, kurz, name in d["attribute"]],
+            "fertigkeiten": [(k, FERTIGKEITEN.get(k, name), attr) for k, name, attr in d["fertigkeiten"]],
+            "schwierigkeiten": [(z, SCHWIERIGKEITEN.get(z, wort)) for z, wort in d["schwierigkeiten"]],
+            "rettungswuerfe": [(k, RETTUNGSWUERFE.get(k, name)) for k, name in d["rettungswuerfe"]],
+            "freitexte": [(k, FREITEXTE.get(k, titel), reiter) for k, titel, reiter in d["freitexte"]],
+            "fertigkeit_text": {**d["fertigkeit_text"], **FERTIGKEIT_TEXT},
+            "vorzuege": {**d["vorzuege"], **edges}, "schwerpunkte": {**d["schwerpunkte"], **foci}}

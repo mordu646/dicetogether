@@ -29,8 +29,9 @@ from typing import Awaitable, Callable, Protocol
 
 from . import gedaechtnis as gedaechtnis_mod
 from . import inventar as inventar_mod
+from . import meldungen_en
 from . import module as zusatz
-from . import regeln, regelwerk
+from . import englisch, regeln, regelwerk
 from .datenbank import Datenbank
 from .protokoll import Protokoll
 from .speicher import Text, Ungueltig, json_aus_text, json_laden, json_schreiben
@@ -47,7 +48,7 @@ LAGE = 6                     # so viele letzte Einträge bestimmen, was aus dem 
 
 SCHWIERIGKEITEN = ", ".join(f"{z} {wort}" for z, wort in regeln.SCHWIERIGKEITEN)
 
-SYSTEM = """Du bist die Spielleitung (SL) einer deutschsprachigen Cyberpunk-Pen-&-Paper-Runde. Die Spielerinnen und \
+SYSTEM = """Du bist die Spielleitung (SL) einer {sprache}sprachigen Cyberpunk-Pen-&-Paper-Runde. Die Spielerinnen und \
 Spieler steuern ihre Figuren – du steuerst die Welt, alle Nebenfiguren und Gegner.
 
 So erzählst du:
@@ -135,8 +136,21 @@ damit die Spielleitung die Geschichte später stimmig weitererzählen kann.
 
 Behalte: Namen von Nebenfiguren und Orten, was die Figuren getan und entschieden haben, Abmachungen und Schulden, \
 Beute, Verletzungen, offene Fäden und Gefahren. Lass Stimmungsbeschreibungen und Würfeldetails weg.
-Antworte nur mit der vollständigen, aktualisierten Zusammenfassung auf Deutsch, höchstens 400 Wörter, gern in \
+Antworte nur mit der vollständigen, aktualisierten Zusammenfassung auf {sprache}, höchstens 400 Wörter, gern in \
 Stichpunkten, chronologisch."""
+
+SPRACHEN = {"de": "Deutsch", "en": "Englisch"}  # Erzählsprache einer Kampagne
+# Regeln, Preisliste und Steuerzeilen bleiben deutsch – so versteht der Tisch die Antwort in jeder Erzählsprache gleich
+ERZAEHLE_ENGLISCH = """## Language: the group plays in ENGLISH
+Write everything the players read or hear in natural American English: the narration, all spoken lines, and the free \
+text inside control lines (reasons, conditions, facts, scene titles, names of threads and decisions). Address the \
+characters as “you”. Use English words for items, skills and rules in the narration (Traumapflaster = trauma patch, \
+Schwere Pistole = heavy pistol), even if the rules, the sheets or earlier entries are in German.
+Only the format of the control lines stays exactly as described above, with its German keywords: \
+[STATUS Kira | unconscious | hit by sleeping gas], [RETTUNG Kira | Ausweichen | 0 | the ceiling collapses], \
+[FADEN The missing courier | Mama Vargas wants him back alive], [FUND Traumapflaster (2 Stück)], [KAMPF ENDE]. \
+Skills, saving throws and items from the price list keep their German names inside control lines."""
+ERINNERE_ENGLISCH = "## Language\nWrite your answer in English."
 
 
 PRUEFEN = """## Deine Aufgabe jetzt: Proben prüfen – NICHT erzählen
@@ -233,6 +247,7 @@ class Ollama:
 def leere_kampagne(kid: str = "", name: str = "") -> dict:
     return {"id": kid, "name": name, "hintergrund": "", "zusammenfassung": "", "fakten": [], "plan": "", "regie": "",
             "verlauf": [], "zusammengefasst": 0, "sitzungen": [], "sitzung_offen": True,
+            "sprache": "de",  # in dieser Sprache erzählt die KI
             "module": zusatz.standard_module(), "hitze": 0,
             "status": [],  # Zustände, die die Spielleitung gemeldet hat: [{"name", "zustand", "text"}]
             "status_rueck": None,  # {"nid", "status"}: Zustände vor der letzten Antwort – „neu erzählen“ stellt sie wieder her
@@ -343,13 +358,18 @@ class Kampagne:
     def kopf(self) -> dict:
         with self.lock:
             return {**{k: self.d[k] for k in ("id", "name", "hintergrund", "zusammenfassung", "fakten", "plan", "regie",
-                                              "hitze", "status")}, "module": zusatz.module_bereinigen(self.d["module"])}
+                                              "hitze", "status", "sprache")}, "module": zusatz.module_bereinigen(self.d["module"])}
 
     @property
     def module(self) -> frozenset[str]:
         """Eingeschaltete Zusatzregeln dieser Kampagne."""
         with self.lock:
             return zusatz.aktiv(self.d["module"])
+
+    @property
+    def sprache(self) -> str:
+        """Erzählsprache ("de" oder "en")."""
+        return self.d["sprache"]
 
     @property
     def hitze(self) -> int:
@@ -387,9 +407,9 @@ class Kampagne:
                 self._abgleichen(self.d["id"], self.d)  # was zwischendurch nicht ins Protokoll kam, gleich nachtragen
             else:  # scheitert das, bleibt das Abenteuer stehen (die Spielleitung bekommt einen Fehler, kann es wiederholen)
                 self.datenbank.loeschen(self.d["id"])  # Protokoll und Gedächtnis
-            module = self.d["module"]  # die Zusatzregeln gelten meist für die ganze Runde – die Hitze beginnt bei 0
+            module, sprache = self.d["module"], self.d["sprache"]  # gelten meist für die ganze Runde – die Hitze beginnt bei 0
             self.d = leere_kampagne(secrets.token_hex(6), Text(80).bereinigen(name))
-            self.d["module"] = zusatz.module_bereinigen(module)
+            self.d["module"], self.d["sprache"] = zusatz.module_bereinigen(module), sprache
             self._schreiben()
             return self.kopf()
 
@@ -403,7 +423,7 @@ class Kampagne:
 
     def _archiv_merken(self, p: Path, zeit: float, d: dict | None) -> tuple[float, dict | None]:
         self._archiv_koepfe[p.stem] = gemerkt = (zeit, d and {
-            "id": p.stem, "name": d.get("name") or "Ohne Namen", "eintraege": len(d.get("verlauf", [])),
+            "id": p.stem, "name": d.get("name") or "", "eintraege": len(d.get("verlauf", [])),
             "beendet": d.get("beendet") or int(zeit)})  # ältere Archive: Dateizeit
         return gemerkt
 
@@ -485,10 +505,15 @@ class Kampagne:
         with self.lock:
             return bool(self.d["verlauf"])
 
-    def aendern(self, hintergrund=None, zusammenfassung=None, fakten=None, name=None, plan=None, regie=None) -> dict:
+    def aendern(self, hintergrund=None, zusammenfassung=None, fakten=None, name=None, plan=None, regie=None,
+                sprache=None) -> dict:
         """`plan`: geheimer Handlungsplan der Spielleitung (geht in jede Antwort); `regie`: Anweisung nur für die
         nächste Antwort (danach automatisch leer)."""
+        if sprache is not None and sprache not in SPRACHEN:
+            raise Ungueltig("Unbekannte Sprache.")
         with self.lock:
+            if sprache is not None:
+                self.d["sprache"] = sprache
             if plan is not None:
                 self.d["plan"] = Text(4000).bereinigen(plan)
             if regie is not None:
@@ -802,7 +827,8 @@ class Kampagne:
 # ---------------------------------------------------------------- Kontext für die KI
 
 _norm = regeln.norm
-STATUS_ENDE = {"", "normal", "wieder normal", "ok", "okay", "keiner", "keine", "beendet", "vorbei", "fit", "unverletzt"}
+STATUS_ENDE = {"", "normal", "wieder normal", "ok", "okay", "keiner", "keine", "beendet", "vorbei", "fit", "unverletzt",
+               "back to normal", "none", "over", "ended", "fine", "unharmed"}
 
 
 def _namen(liste: list[dict]) -> str:
@@ -879,7 +905,8 @@ def proben_stand(e: dict) -> str:
 def system_bauen(kampagne: dict) -> str:
     """Nur was sich selten ändert – so kann Ollama den Anfang des Prompts zwischen zwei Antworten wiederverwenden."""
     module = zusatz.aktiv(kampagne.get("module"))
-    teile = [SYSTEM.format(schwierigkeiten=SCHWIERIGKEITEN, fertigkeiten=", ".join(n for _, n, _ in regeln.FERTIGKEITEN)), regelwerk.REGELN_KURZ.strip(),
+    auf_englisch = kampagne.get("sprache") == "en"
+    teile = [SYSTEM.format(sprache="englisch" if auf_englisch else "deutsch", schwierigkeiten=SCHWIERIGKEITEN, fertigkeiten=", ".join(n for _, n, _ in regeln.FERTIGKEITEN)), regelwerk.REGELN_KURZ.strip(),
              "## Preisliste\n" + regelwerk.preisliste()]
     if zusatz_text := zusatz.regeln_text(module):
         teile.append(zusatz_text)
@@ -890,6 +917,8 @@ def system_bauen(kampagne: dict) -> str:
     if kampagne.get("plan"):
         teile.append("## Geheimer Plan der Spielleitung\nNur für dich – verrate ihn nie direkt. Lenke die Geschichte "
                      "behutsam in diese Richtung; was die Spielerfiguren entscheiden, hat Vorrang.\n" + kampagne["plan"])
+    if auf_englisch:
+        teile.append(ERZAEHLE_ENGLISCH)
     return "\n\n".join(teile)
 
 
@@ -952,6 +981,8 @@ def nachrichten_bauen(kampagne: dict, offene: list[dict], charaktere: list[dict]
     if kampagne.get("regie", "").strip():
         chat[-1]["content"] += ("\n\n## Regieanweisung der echten Spielleitung (geheim)\nSetze sie in dieser Antwort "
                                 "um, ohne sie zu erwähnen:\n" + kampagne["regie"])
+    if kampagne.get("sprache") == "en":  # noch einmal ganz am Ende – sonst zieht der deutsche Verlauf die KI mit
+        chat[-1]["content"] += "\n\n" + ERINNERE_ENGLISCH
     return chat
 
 
@@ -959,16 +990,21 @@ def nachrichten_bauen(kampagne: dict, offene: list[dict], charaktere: list[dict]
 
 # die Gedächtnis-Arten (NSC, ORT, …, ENTSCHEIDUNG) kommen aus gedaechtnis.TYPEN
 # Hinter der Klammer darf noch eine Erklärung in runden Klammern stehen – manche Modelle hängen sie trotz Verbot an
-STEUERZEILE = re.compile(r"^[ \t>*_-]*\[\s*(PROBE|RETTUNG|WURF|STATUS|FAKT|" + "|".join(map(str.upper, gedaechtnis_mod.TYPEN))
+# Auf Englisch erzählend übersetzt die KI (oder die Spielleitung im Entwurf) die Kennwörter gelegentlich mit
+KENNWORT_EN = {"CHECK": "PROBE", "SAVE": "RETTUNG", "ROLL": "WURF", "FACT": "FAKT", "NPC": "NSC", "PLACE": "ORT", "LOCATION": "ORT",
+               "FACTION": "FRAKTION", "THREAD": "FADEN", "DECISION": "ENTSCHEIDUNG", "RESOLVED": "ERLEDIGT", "SCENE": "SZENE",
+               "ENEMY": "GEGNER", "ATTACK": "ANGRIFF", "DAMAGE": "SCHADEN", "COMBAT": "KAMPF", "ITEM": "GEGENSTAND",
+               "GIVE": "ABGEBEN", "MONEY": "GELD", "FIND": "FUND", "LOOT": "FUND", "USE": "BENUTZEN", "HEAT": "HITZE"}
+STEUERZEILE = re.compile(r"^[ \t>*_-]*\[\s*(PROBE|RETTUNG|WURF|STATUS|FAKT|" + "|".join([*map(str.upper, gedaechtnis_mod.TYPEN), *KENNWORT_EN])
                          + r"|ERLEDIGT|SZENE|GEGNER|ANGRIFF|SCHADEN|KAMPF|GEGENSTAND|ABGEBEN|GELD|FUND|BENUTZEN|HITZE)\b\s*:?\s*(.*?)\s*\][ \t*_]*(?:\(([^\n]*)\))?[ \t*_]*$", re.I | re.M)
-WURFZEILE = re.compile(r"^[ \t>*_-]*(\[\s*Wurf\b|Würfelergebnis – )[^\n]*$", re.I | re.M)  # Echo der Würfe
+WURFZEILE = re.compile(r"^[ \t>*_-]*(\[\s*Wurf\b|Würfelergebnis – |(?:Dice|Roll) results?\s*[–:-])[^\n]*$", re.I | re.M)  # Echo der Würfe
 HALBE_STEUERZEILE = re.compile(r"\n?[ \t>*_-]*\[[^\]\n]*$")  # beim Streaming: „[PRO…“ am Ende
 # Markdown-Überschriften: die Erzählung braucht keine – Modelle geben aber gern unsere Kontext-Köpfe mit aus („## Kampf“)
 # „## Kampf“, „##Kampf“ – aber nicht „#3“ oder ein Hashtag wie „#Widerstand“
 UEBERSCHRIFT = re.compile(r"^[ \t]*(?:#{1,6}[ \t]|#{2,6}(?=[^\W\d_])).*$", re.M)
 
 # Kommentare der KI an den Tisch („(Tisch, die Faktenliste …)“) und nachgeplapperte Notizen – immer am Zeilenanfang
-KOMMENTAR = re.compile(r"^[ \t>*_]*[(\[][ \t*_]*(?:Tisch[ \t*_]*[,:]|(?:Hinweis|Anmerkung)[ \t*_]*:|(?:Hinweis|Anmerkung|Notiz|Frage)[ \t]+(?:an|für)[ \t]+"
+KOMMENTAR = re.compile(r"^[ \t>*_]*[(\[][ \t*_]*(?:(?:Tisch|Table)[ \t*_]*[,:]|(?:Hinweis|Anmerkung|Note|GM note)[ \t*_]*:|Note[ \t]+(?:to|for)[ \t]+the[ \t]+(?:table|GM|game master)[ \t*_]*:|(?:Hinweis|Anmerkung|Notiz|Frage)[ \t]+(?:an|für)[ \t]+"
                        r"(?:den[ \t]+Tisch|die[ \t]+Spielleitung)[ \t*_]*:|Am Tisch eingetragen\b)[ \t*_]*", re.I | re.M)
 HALBER_KOMMENTAR = re.compile(r"^[ \t>*_]*\([^)\n]{0,45}\Z", re.M)  # beim Streaming: könnte noch einer werden
 
@@ -981,10 +1017,11 @@ FERTIGKEIT_SYNONYME = {
     "heimlichkeit": "schleichen", "verstecken": "schleichen", "schusswaffen": "schiessen",
     "medizin": "heilen", "erste hilfe": "heilen", "verbinden": "heilen", "netzwerk": "kontakte", "darbieten": "auftreten",
     "verhandeln": "handeln", "feilschen": "handeln", "faust": "faustkampf", "raufen": "faustkampf",
-}
+} | {_norm(en): k for k, en in englisch.FERTIGKEITEN.items()}
 RETTUNG_SYNONYME = {"koerper": "koerper", "physisch": "koerper", "zaehigkeit": "koerper", "ausweichen": "ausweichen",
                     "reflexe": "ausweichen", "geist": "geist", "mental": "geist", "wille": "geist",
-                    "glueck": "glueck", "zufall": "glueck"}
+                    "glueck": "glueck", "zufall": "glueck",
+                    "physical": "koerper", "evasion": "ausweichen", "luck": "glueck"}
 FERTIGKEIT_NORM = {k: _norm(titel) for k, titel in regeln.FERTIGKEIT_NAMEN.items()}
 
 
@@ -1051,19 +1088,26 @@ def fertigkeit_finden(name: str) -> str | None:
     return None
 
 
-def aufforderung(proben: list[dict]) -> str:
+def aufforderung(proben: list[dict], sprache: str = "de") -> str:
     """Würfelaufforderung zum Lesen und Hören, z. B. „Kira, würfle auf Schleichen gegen 8.“"""
-    was = {"probe": lambda p: f"würfle auf {p['titel']} gegen {p['ziel']}.",
-           "rettung": lambda p: f"würfle einen Rettungswurf: {p['titel']}.",
-           "frei": lambda p: f"würfle {p['formel']}" + (f" für {p['grund']}." if p.get("grund") else ".")}
+    if sprache == "en":
+        en = meldungen_en.englisch_text
+        was = {"probe": lambda p: f"roll {en(p['titel'])} against {p['ziel']}.",
+               "rettung": lambda p: f"make a saving throw: {englisch.RETTUNGSWUERFE[p['rettung']]}.",
+               "frei": lambda p: f"roll {en(p['formel'])}" + (f" for {p['grund']}." if p.get("grund") else ".")}
+    else:
+        was = {"probe": lambda p: f"würfle auf {p['titel']} gegen {p['ziel']}.",
+               "rettung": lambda p: f"würfle einen Rettungswurf: {p['titel']}.",
+               "frei": lambda p: f"würfle {p['formel']}" + (f" für {p['grund']}." if p.get("grund") else ".")}
     return " ".join(f"{p['charakter_name']}, {was[p['art']](p)}" for p in proben)
 
 
-def status_ansage(neue: list[dict]) -> str:
-    return " ".join(f"{x['name']}: {'wieder normal' if x['zustand'] == 'normal' else x['zustand']}." for x in neue)
+def status_ansage(neue: list[dict], sprache: str = "de") -> str:
+    normal = "back to normal" if sprache == "en" else "wieder normal"
+    return " ".join(f"{x['name']}: {normal if x['zustand'] == 'normal' else x['zustand']}." for x in neue)
 
 
-ALLE_FIGUREN = {"alle", "gruppe", "die gruppe", "jeder", "alle figuren"}
+ALLE_FIGUREN = {"alle", "gruppe", "die gruppe", "jeder", "alle figuren", "all", "everyone", "group", "the group", "party"}
 SCHWIERIGKEIT = (6, 16)  # 6 einfach … 14 fast unmöglich; mehr nur, wenn es weit hergeholt ist
 
 
@@ -1177,6 +1221,15 @@ def _zahl(text: str, standard: int) -> int:
     return int(m.group()) if m else standard
 
 
+_EINHEIT_EN = re.compile(r"\((\d+) (piece|pc|charge|dose|round)s?\)", re.I)
+_EINHEIT_DE = {"piece": "Stück", "pc": "Stück", "charge": "Ladungen", "dose": "Dosen", "round": "Schuss"}
+
+
+def _gegenstand(name: str) -> str:
+    """Name eines Gegenstands aus einer Steuerzeile, Anzahl auf Deutsch wie im Bogen („Medkit (2 charges)“)."""
+    return _EINHEIT_EN.sub(lambda m: f"({m[1]} {_EINHEIT_DE[m[2].lower()]})", name)[:120]
+
+
 def auswerten(roh: str, charaktere: list[dict]) -> dict:
     """Trennt Erzähltext und Steuerzeilen. Ergebnis: text, proben, status, fakten, szene, kampf, inventar (Befehle für
     den Tisch), funde und gedaechtnis (Einträge fürs Langzeitgedächtnis)."""
@@ -1184,7 +1237,7 @@ def auswerten(roh: str, charaktere: list[dict]) -> dict:
     for art, inhalt, zusatztext in STEUERZEILE.findall(ohne_denken(roh)):
         teile = [t.strip() for t in inhalt.split("|")] + [""] * 5
         figur, zweites, drittes = teile[:3]
-        art = art.upper()
+        art = KENNWORT_EN.get(art.upper(), art.upper())
         if art == "GEGNER" and figur:
             kampf.append({"befehl": "gegner", "name": figur[:60], "lp": _zahl(zweites, 6), "rk": _zahl(drittes, 12),
                           "angriff": _zahl(teile[3], 1), "schaden": teile[4][:20] or "1W6"})
@@ -1192,22 +1245,22 @@ def auswerten(roh: str, charaktere: list[dict]) -> dict:
             kampf.append({"befehl": "angriff", "gegner": figur, "figur": zweites})
         elif art == "SCHADEN" and figur:
             kampf.append({"befehl": "schaden", "figur": figur, "formel": zweites or "1W6"})
-        elif art == "KAMPF" and _norm(inhalt).startswith("ende"):
+        elif art == "KAMPF" and _norm(inhalt).startswith(("ende", "end", "over")):
             kampf.append({"befehl": "ende"})
         elif art == "GEGENSTAND" and figur and zweites:
-            inventar.append({"befehl": "nehmen", "figur": figur, "name": zweites[:120],
-                             "ort": "griffbereit" if _norm(drittes).startswith("griff") else "verstaut"})
+            inventar.append({"befehl": "nehmen", "figur": figur, "name": _gegenstand(zweites),
+                             "ort": "griffbereit" if _norm(drittes).startswith(("griff", "read")) else "verstaut"})
         elif art == "FUND" and inhalt.strip() and len(funde) < 12:
-            fund = " ".join(inhalt.replace("|", " ").split())[:120]
+            fund = _gegenstand(" ".join(inhalt.replace("|", " ").split()))
             k = regelwerk.finden(fund)
             funde.append({"id": secrets.token_hex(4), "name": inventar_mod.katalog_name(k, fund) if k else fund,
                           "typ": k["typ"] if k else "", "genommen": ""})
         elif art == "BENUTZEN" and figur and zweites:
-            inventar.append({"befehl": "benutzen", "figur": figur, "name": zweites[:120], "ziel": drittes or figur})
+            inventar.append({"befehl": "benutzen", "figur": figur, "name": _gegenstand(zweites), "ziel": drittes or figur})
         elif art == "ABGEBEN" and figur and zweites:
-            inventar.append({"befehl": "abgeben", "figur": figur, "name": zweites})
-        elif art == "GELD" and figur and (m := re.search(r"([+\-−]?)\s*(\d[\d.]*)", zweites)):
-            betrag = int(m.group(2).replace(".", "")[:9])  # erste Zahl, Tausenderpunkte weg; Vorzeichen direkt davor
+            inventar.append({"befehl": "abgeben", "figur": figur, "name": _gegenstand(zweites)})
+        elif art == "GELD" and figur and (m := re.search(r"([+\-−]?)\s*\$?\s*(\d+(?:[.,]\d{3})*)", zweites)):
+            betrag = int(re.sub(r"[.,]", "", m.group(2))[:9])  # erste Zahl, Tausenderpunkte (oder -kommas) weg; Vorzeichen direkt davor
             inventar.append({"befehl": "geld", "figur": figur, "betrag": -betrag if m.group(1) in ("-", "−") else betrag})
         elif art == "HITZE" and (m := re.match(r"\s*([+\-−]?)\s*(\d{1,2})\b", figur)):  # Zahl am Anfang
             inventar.append({"befehl": "hitze", "figur": "", "um": -int(m.group(2)) if m.group(1) in ("-", "−") else int(m.group(2)),
@@ -1379,12 +1432,13 @@ class Spielleiter:
         Spielleitung). Für Nebenfiguren (und Figuren der Spielleitung) würfelt der Tisch sofort."""
         spieler = [p for p in proben if self._spieler_wuerfelt(p)]
         if spieler:
-            text = text or aufforderung(spieler)
+            if not text:  # im Verlauf sieht sie jeder in seiner Sprache
+                text, mehr["en"] = aufforderung(spieler), aufforderung(spieler, "en")
             n = self.kampagne.anhaengen("spielleitung", "Spielleitung", text, proben=spieler, ruf=ruf, **mehr)
             await self.senden({"typ": "sl_nachricht", "nachricht": n})
             await self.proben_senden()
             if self.vorleser:
-                self.vorleser.absatz(n["id"], 0, aufforderung(spieler))
+                self.vorleser.absatz(n["id"], 0, aufforderung(spieler, self.kampagne.sprache))
         await self._tisch_wuerfelt(proben)
 
     def _spieler_wuerfelt(self, p: dict) -> bool:
@@ -1415,6 +1469,8 @@ class Spielleiter:
         # ausdrücklich nennen: Nach einigen Runden prüft das Modell sonst gern die Tat von vorhin noch einmal
         chat[-1]["content"] += ("\n## Diese Taten prüfst du jetzt – nur sie, jede genau so, wie sie hier steht. Alles davor ist "
                                 "erledigt.\n" + "\n".join(f"- {t}" for t in neu["taten"]))
+        if kopf["sprache"] == "en":  # den Grund lesen die Spieler; die Auswahlwerte legt das Schema fest
+            chat[-1]["content"] += "\n\nSchreibe „aktion“ und „grund“ auf Englisch."
         for _ in range(2):
             try:
                 proben = pruefung_auswerten(await self.llm.chat(chat, temperatur=0.2, format=pruef_schema()), charaktere, nur)
@@ -1548,7 +1604,7 @@ class Spielleiter:
             await self.proben_senden()
             vorlesen(n["text"], fertig=True)
             if self.vorleser and n["proben"]:  # die Aufforderung immer auch hören – falls die KI sie nicht ausspricht
-                self.vorleser.absatz(nid, vorgelesen, aufforderung(n["proben"]))
+                self.vorleser.absatz(nid, vorgelesen, aufforderung(n["proben"], self.kampagne.sprache))
                 vorgelesen += 1
             # (nicht kurz schreiben: alle müssen laufen)
             if self.kampagne.fakten_hinzu(erg["fakten"]) | self.kampagne.regie_erledigt(kopf["regie"]):
@@ -1566,7 +1622,7 @@ class Spielleiter:
                 self.kampagne.ergaenzen(nid, zustaende=neu)
                 await self.senden({"typ": "sl_zustaende", "id": nid, "zustaende": neu})
                 if self.vorleser:
-                    self.vorleser.absatz(nid, vorgelesen, status_ansage(neu))
+                    self.vorleser.absatz(nid, vorgelesen, status_ansage(neu, self.kampagne.sprache))
             await self._tisch_wuerfelt(proben)  # Nebenfiguren – die Ergebnisse stehen hinter der Antwort
             gebucht = zuletzt_gebucht(offene)  # die KI wiederholt sich gern – schon Gebuchtes nicht noch einmal
             inventar = [b for b in erg["inventar"] if b not in gebucht]
@@ -1607,7 +1663,7 @@ class Spielleiter:
             return
         vorher = self.kampagne.kopf()["zusammenfassung"]
         neu = await self.llm.chat([
-            {"role": "system", "content": ZUSAMMENFASSEN},
+            {"role": "system", "content": ZUSAMMENFASSEN.format(sprache=SPRACHEN[self.kampagne.sprache])},
             {"role": "user", "content": f"Bisherige Zusammenfassung:\n{vorher or '(noch keine)'}\n\n"
                                         f"Neue Ereignisse:\n" + "\n".join(map(zeile, alt))},
         ], temperatur=0.3)

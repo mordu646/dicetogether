@@ -1,14 +1,25 @@
 # Änderungen
 
+**Deutsch** · [English](CHANGELOG.en.md)
+
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
-## Unveröffentlicht
+## 0.8.0 – 26.12.2026: Dicetogether auf Englisch
 
-- Neues Abenteuer: Die Hitze steht sofort wieder auf 0, nicht erst nach dem Neuladen der Seite.
-- Proben: In längeren Szenen prüfte die KI manchmal die Tat von vorhin statt der neuen. Sie bekommt die neuen Taten jetzt
-  ausdrücklich genannt.
-- Erzählung: Kommentare der KI an den Tisch („(Tisch, die Faktenliste …)“) fallen weg. Sie werden weder angezeigt noch
-  vorgelesen.
+- Englisch: Kopfleiste, Charakterbogen, Proben, Würfelbereich, „Meine Figur“, Gruppe, Kampf, Hitze, Zusatzregeln,
+  Regelcheck, Regelkatalog, Erzählung, Wiki, Galerie, Archiv, Sitzungsende, PDF-Bogen und alle Fehlermeldungen gibt es
+  jetzt auch auf Englisch. Damit ist der ganze Tisch zweisprachig.
+- PDF-Bogen: „PDF ↗“ öffnet ihn in der eigenen Sprache. Die automatisch gespeicherten PDFs richten sich nach dem Konto,
+  dem die Figur gehört. Beschriftungen ragen nicht mehr aus ihren Kästchen.
+- Archiv: Würfe sehen dort jetzt aus wie in der Erzählung, mit Ergebnis und Farbe.
+- Erzählsprache: Die Spielleitung stellt im Reiter „Erzählung“ ein, ob die KI auf Deutsch oder Englisch erzählt. Das gilt
+  für alle am Tisch und bleibt für das nächste Abenteuer. Auch Rückblick, Gedächtnis, Vorlesestimme und Diktat richten
+  sich danach. Knöpfe und Meldungen des Tisches sieht weiterhin jeder in seiner eigenen Sprache.
+- Deutsch und Englisch an einem Tisch: Jeder sieht Waffen, Vorzüge, Würfe und Wirkungen in seiner Sprache. Aus
+  „Schwere Pistole“ wird „Heavy Pistol“; eigene Namen bleiben, wie sie sind.
+- Würfelprotokoll: Der Trauma-Faktor steht nicht mehr doppelt da („×x3“).
+- Kopfleiste: Auf schmaleren Bildschirmen bricht sie um. Vorher schrumpften die Felder für die Szene fast auf null.
+- Sprache wechseln lädt die Seite neu, damit alles in der neuen Sprache erscheint.
 
 ## 0.7.2 – 25.12.2026: Erzählung ohne Zwischenrufe, Discord
 

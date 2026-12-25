@@ -7,6 +7,7 @@ Umgebung: DICETOGETHER_DATEN   Datenordner (Standard ./daten)
           SPIELLEITER_MODELL Sprachmodell für die KI-Spielleitung (Standard gemma4:26b-a4b)
           SPIELLEITER_KONTEXT Kontextlänge in Token (Standard 16384)
           DICETOGETHER_STIMME  Piper-Stimmmodell (.onnx) für die Sprachausgabe (im Image: thorsten-high)
+          DICETOGETHER_STIMME_EN dasselbe für englische Erzählung (Standard: stimme-en.onnx daneben)
           DICETOGETHER_COMFYUI ComfyUI-Adresse für Szenenbilder, z. B. http://<rechner>:8188 (leer = aus)
           DICETOGETHER_FLUX    Flux-Checkpoint in ComfyUI (Standard flux1-dev-fp8.safetensors)
 
@@ -35,7 +36,7 @@ from starlette.staticfiles import StaticFiles
 from starlette.websockets import WebSocket, WebSocketDisconnect
 
 from . import erschaffung, gedaechtnis as gedaechtnis_mod, inventar, pdf, regeln, regelwerk
-from . import englisch, module as zusatz, pruefung
+from . import englisch, meldungen_en, module as zusatz, pruefung
 from .datenbank import Datenbank, alte_datei_umziehen
 from .kampf import MAX_GEGNER, Kampf, kampf_text, namensschluessel
 from .konten import SITZUNG_TAGE, Konten
@@ -44,7 +45,7 @@ from .spielleiter import probe_bauen, probe_offen
 from .spielleiter import zeile as sl_zeile
 from .speicher import FREITEXTE, NichtGefunden, Speicher, Text, Ungueltig, json_laden, json_schreiben
 from .bilder import STIL, ComfyUI, Szenenbilder
-from .stimme import Stimme, Vorleser
+from .stimme import Stimme, Stimmen, Vorleser
 from .diktat import MAX_BYTES as DIKTAT_MAX, Diktat
 from .runde import Runde
 from . import sitzung as sitzung_mod
@@ -78,8 +79,11 @@ class AnmeldungMiddleware:
         # benachbarten Sub-)Domain kommt – greift auch für Anfragen ohne JSON-Inhalt
         if scope["type"] == "http" and scope["method"] not in ("GET", "HEAD", "OPTIONS") and \
                 verbindung.headers.get("sec-fetch-site") in ("cross-site", "same-site"):
-            return await JSONResponse({"fehler": "Anfrage von einer fremden Seite."}, 403)(scope, receive, send)
+            return await fehler("Anfrage von einer fremden Seite.", 403)(scope, receive, send)
         konto = self.konten.sitzung_pruefen(verbindung.cookies.get(COOKIE))
+        # Sprache der Fehlermeldungen: die Seite schickt sie mit (Links als ?sprache=), sonst gilt die des Kontos
+        meldungen_en.SPRACHE.set(verbindung.headers.get("x-sprache") or verbindung.query_params.get("sprache")
+                                 or (konto or {}).get("sprache") or "de")
         if konto is not None and konto["rolle"] == "sl":
             # Ein Spielleitungs-Konto wählt je Browser-Tab, ob es leitet oder mitspielt (Kopfzeile X-Modus, bei der
             # Live-Verbindung ?modus=) – als Spieler wirkt es wie jedes Spielerkonto. Ohne Angabe: Spielleitung.
@@ -97,7 +101,7 @@ class AnmeldungMiddleware:
             await send({"type": "websocket.close", "code": 4401})
             return
         if pfad.startswith("/api/"):
-            return await JSONResponse({"fehler": "Bitte erst anmelden."}, 401)(scope, receive, send)
+            return await fehler("Bitte erst anmelden.", 401)(scope, receive, send)
         ziel = "/einrichten" if self.konten.einrichtungscode else "/anmelden"
         return await RedirectResponse(ziel, 303)(scope, receive, send)
 
@@ -213,7 +217,7 @@ def ist_sl(request: HTTPConnection) -> bool:
 
 
 def fehler(text: str, status: int = 400) -> JSONResponse:
-    return JSONResponse({"fehler": text}, status)
+    return JSONResponse({"fehler": meldungen_en.meldung(text)}, status)
 
 
 def _nur(darf: Callable[[Request], bool], text: str, status: int = 403):
@@ -277,7 +281,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         hintergrund.add(t := asyncio.create_task(coro))
         t.add_done_callback(hintergrund.discard)
 
-    stimme = stimme or Stimme(os.environ.get("DICETOGETHER_STIMME"))
+    pfad_de = os.environ.get("DICETOGETHER_STIMME")
+    pfad_en = os.environ.get("DICETOGETHER_STIMME_EN") or (Path(pfad_de).with_name("stimme-en.onnx") if pfad_de else None)
+    stimme = Stimmen({"de": stimme or Stimme(pfad_de), "en": Stimme(pfad_en)}, lambda: kampagne.sprache)
     vorleser = Vorleser(stimme, verteiler.senden, an=lambda: einstellungen["stimme"])
     spielleiter = Spielleiter(kampagne, speicher, llm, verteiler.senden, kampf_stand=lambda: kampf_kontext(),
                               kampf_befehle=lambda befehle: kampf_befehle(befehle),
@@ -327,7 +333,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         return {"stimme": einstellungen["stimme"], "stimme_verfuegbar": stimme.verfuegbar,
                 "bilder": einstellungen["bilder"], "bilder_verfuegbar": szenenbilder.verfuegbar,
                 "bildstil": einstellungen["bildstil"], "bildstil_standard": STIL,
-                "runde": einstellungen["runde"], "freigabe": einstellungen["freigabe"],
+                "runde": einstellungen["runde"], "freigabe": einstellungen["freigabe"], "sprache": kampagne.sprache,
                 "diktat_verfuegbar": diktat.verfuegbar}
 
     # ---------------------------------------------------------------- Gruppenrunde
@@ -482,8 +488,12 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             raise Verboten("Das ist nicht deine Figur.")
         return c
 
+    def pdf_vormerken(c: dict) -> None:
+        """Bogen als PDF ablegen – in der Sprache dessen, dem die Figur gehört"""
+        pdfs.vormerken(c, (konten.holen(c["besitzer"]) or {}).get("sprache") or "de")
+
     async def geaendert(c: dict, **mehr) -> None:
-        pdfs.vormerken(c)
+        pdf_vormerken(c)
         await verteiler.senden({"typ": "charakter", "charakter": mit_werten(c), **mehr})
 
     async def wurf_veroeffentlichen(wurf: dict) -> None:
@@ -578,7 +588,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
     async def tisch_hinweis(text: str, **mehr) -> None:
         """Hinweis des Tisches in der Erzählung – die KI liest ihn bei der nächsten Antwort."""
-        n = kampagne.anhaengen("spieler", "Tisch", text, charakter_id=None, **mehr)
+        n = kampagne.anhaengen("spieler", "Tisch", text, charakter_id=None, en=meldungen_en.englisch_zeilen(text), **mehr)
         await verteiler.senden({"typ": "erzaehlung", "nachricht": n})
 
     async def inventar_befehle(befehle: list[dict]) -> None:
@@ -748,6 +758,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         except Ungueltig:
             bremse.fehlschlag(wer)
             raise
+        if meldungen_en.SPRACHE.get() == "en" and not kampagne.begonnen():  # wer englisch anfängt, spielt auch so
+            kampagne.aendern(sprache="en")
         return sitzung_setzen(request, JSONResponse(k, 201), k["id"])
 
     @nur_angemeldet
@@ -765,6 +777,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     async def api_ich_sprache(request: Request):
         """Eigene Sprache der Oberfläche: {sprache: "de" | "en"}."""
         k = konten.sprache_setzen(konto(request)["id"], (await json_body(request)).get("sprache"))
+        for c in speicher.liste():
+            if c["besitzer"] == k["id"]:
+                pdf_vormerken(c)
         return JSONResponse({"sprache": k["sprache"]})
 
     @nur_angemeldet
@@ -824,21 +839,24 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         return JSONResponse(zustand(konto(request)))
 
     async def api_regeln(_):
-        return JSONResponse({"attribute": regeln.ATTRIBUTE, "fertigkeiten": regeln.FERTIGKEITEN,
-                             "schwierigkeiten": regeln.SCHWIERIGKEITEN,
-                             "rettungswuerfe": [(k, n) for k, n, _ in regeln.RETTUNGSWUERFE],
-                             "kampf_fertigkeiten": regeln.KAMPF_FERTIGKEITEN, "freitexte": FREITEXTE,
-                             "fertigkeit_text": regeln.FERTIGKEIT_TEXT,
-                             "vorzuege": {v["name"]: v["kurz"] for v in regelwerk.VORZUEGE},
-                             "schwerpunkte": {x["name"]: x["stufen"] for x in regelwerk.SCHWERPUNKTE},
-                             "module": zusatz.MODULE, "hitze_anlaesse": zusatz.HITZE_ANLAESSE,
-                             "punkte_je_stufe": regeln.PUNKTE_JE_STUFE, "schwerpunkt_bei": regeln.SCHWERPUNKT_BEI_STUFE})
+        d = {"attribute": regeln.ATTRIBUTE, "fertigkeiten": regeln.FERTIGKEITEN,
+             "schwierigkeiten": regeln.SCHWIERIGKEITEN,
+             "rettungswuerfe": [(k, n) for k, n, _ in regeln.RETTUNGSWUERFE],
+             "kampf_fertigkeiten": regeln.KAMPF_FERTIGKEITEN, "freitexte": FREITEXTE,
+             "fertigkeit_text": regeln.FERTIGKEIT_TEXT,
+             "vorzuege": {v["name"]: v["kurz"] for v in regelwerk.VORZUEGE},
+             "schwerpunkte": {x["name"]: x["stufen"] for x in regelwerk.SCHWERPUNKTE},
+             "module": zusatz.MODULE, "hitze_anlaesse": zusatz.HITZE_ANLAESSE,
+             "punkte_je_stufe": regeln.PUNKTE_JE_STUFE, "schwerpunkt_bei": regeln.SCHWERPUNKT_BEI_STUFE}
+        if meldungen_en.SPRACHE.get() == "en":
+            d = englisch.tisch(d) | {"englisch": meldungen_en.fuer_browser()}
+        return JSONResponse(d)
 
     @nur_angemeldet
     async def api_anlegen(request: Request):
         spieler_handelt(request)
         body = await json_body(request)
-        c = speicher.anlegen(str(body.get("name") or "Neuer Charakter"), besitzer=konto(request)["id"])
+        c = speicher.anlegen(str(body.get("name") or meldungen_en.meldung("Neuer Charakter")), besitzer=konto(request)["id"])
         await geaendert(c)
         return JSONResponse(mit_werten(c), 201)
 
@@ -879,18 +897,19 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     @nur_angemeldet
     async def api_pdf(request: Request):
         c = figur_bearbeiten(request, request.path_params["cid"])
+        sprache = meldungen_en.SPRACHE.get()
         try:
-            daten = await asyncio.to_thread(pdf.erzeugen, c)
+            daten = await asyncio.to_thread(pdf.erzeugen, c, sprache)
         except Exception:
             log.exception("PDF fehlgeschlagen")
             return fehler("PDF konnte nicht erzeugt werden.", 500)
         return Response(daten, media_type="application/pdf",
-                        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(pdf.dateiname(c))}"})
+                        headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(pdf.dateiname(c, sprache))}"})
 
     # ---------------------------------------------------------------- Regelwerk & Charaktererstellung
     @nur_angemeldet
     async def api_regelwerk(request: Request):
-        """Katalog für Erstellung und Bogen (?sprache=en: englisch, bisher nur für die Charaktererstellung)."""
+        """Katalog für Erstellung und Bogen (?sprache=en: englisch)."""
         kat = regelwerk.katalog_json()
         if request.query_params.get("sprache") == "en":
             kat = englisch.katalog(kat)
@@ -945,6 +964,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         k = konto(request)
         neu = erschaffung.bauen(body, erschaffung_staende.get(k["id"]) or erschaffung.neuer_stand())
         lp = erschaffung.lebenspunkte(neu)
+        neu["notizen"] = meldungen_en.meldungen(neu["notizen"])
         neu.update(lp={"aktuell": lp["summe"], "max": lp["summe"]}, spieler=k["name"])
         c = speicher.anlegen(besitzer=k["id"], daten=neu)
         erschaffung_staende.pop(k["id"], None)
@@ -1232,9 +1252,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     @nur_sl
     async def api_gedaechtnis_export(_):
         """Das Wiki als Markdown-Datei."""
-        name = kampagne.kopf()["name"]
-        datei = f"Wiki-{pdf.sicherer_name(name, 'Kampagne')[:60]}.md"
-        return Response(gedaechtnis_mod.markdown(kampagne.gedaechtnis_liste(), name),
+        name, sprache = kampagne.kopf()["name"], meldungen_en.SPRACHE.get()
+        datei = f"Wiki-{pdf.sicherer_name(name, 'Campaign' if sprache == 'en' else 'Kampagne')[:60]}.md"
+        return Response(gedaechtnis_mod.markdown(kampagne.gedaechtnis_liste(), name, sprache),
                         media_type="text/markdown; charset=utf-8",
                         headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(datei)}",
                                  "Cache-Control": "no-store"})
@@ -1268,7 +1288,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                     nachtrag.fehler = (f"Schon {sitzung_mod.MAX_NACHTRAG} Vorschläge – erst diese übernehmen, dann noch einmal nachtragen "
                                        "(Notiertes schlägt die KI nicht wieder vor).")
                     break
-                roh = await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, kontext, z, ueberschrift), temperatur=0.3,
+                roh = await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, kontext, z, ueberschrift, kopf["sprache"]), temperatur=0.3,
                                      format=sitzung_mod.GEDAECHTNIS_SCHEMA)
                 neue = sitzung_mod.gedaechtnis_vorschlaege(ohne_denken(roh), kontext, figuren)
                 nachtrag.vorschlaege += sitzung_mod.nachtrag_einordnen(kontext, neue, nr)
@@ -1401,7 +1421,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         await geaendert(neu)
         await verteiler.senden({"typ": "sl_funde", "id": nid, "funde": funde})
         await tisch_hinweis(text, eingetragen=True, befehle=[b])
-        return JSONResponse({"funde": funde, "text": text})
+        return JSONResponse({"funde": funde, "text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_benutzen(request: Request):
@@ -1419,7 +1439,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
                 await geaendert(speicher.aendern_mehrere(cid, felder))
         await tisch_hinweis(text, eingetragen=True, befehle=[{"befehl": "benutzen", "figur": c["name"], "name": name,
                                                                "ziel": ziel["name"]}])
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_aufstieg(request: Request):
@@ -1428,7 +1448,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         felder, text = stufe_mod.aufsteigen(c)
         await geaendert(speicher.aendern_mehrere(c["id"], felder))
         await tisch_hinweis(text)
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_punkte(request: Request):
@@ -1437,7 +1457,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         body = await json_body(request)
         felder, text = stufe_mod.punkte_ausgeben(c, str(body.get("art", "")), str(body.get("key", "")))
         await geaendert(speicher.aendern_mehrere(c["id"], felder))
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     # ---------------------------------------------------------------- Regelcheck
     @nur_angemeldet
@@ -1447,15 +1467,20 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         c = figur_bearbeiten(request, request.path_params["cid"])
         befunde = pruefung.pruefen(c)
         if request.method == "GET":
-            return JSONResponse({"befunde": befunde})
+            sichtbar = ("titel", "warum", "ist", "soll")
+            return JSONResponse({"befunde": [{**b, **{f: meldungen_en.meldung(b[f]) for f in sichtbar}} for b in befunde]})
         keys = (await json_body(request)).get("keys")
         wahl = [b for b in befunde if not keys or b["key"] in keys]
         if not wahl:
-            return JSONResponse({"text": "Nichts anzupassen."})
-        text = f"🛠 {c['name']}: Bogen ans Regelwerk angepasst – " + "; ".join(f"{b['titel']} → {b['soll']}" for b in wahl)
+            return JSONResponse({"text": meldungen_en.meldung("Nichts anzupassen.")})
+
+        def text(sprache=str) -> str:
+            punkte = "; ".join(f"{sprache(b['titel'])} → {sprache(b['soll'])}" for b in wahl)
+            return sprache(f"🛠 {c['name']}: Bogen ans Regelwerk angepasst – {punkte}")
+
         await geaendert(speicher.aendern_mehrere(c["id"], pruefung.anwenden(c, wahl)))
-        await tisch_hinweis(text)
-        return JSONResponse({"text": text})
+        await tisch_hinweis(text())
+        return JSONResponse({"text": text(meldungen_en.meldung)})
 
     # ---------------------------------------------------------------- Hitze
     def modul_noetig(key: str) -> None:
@@ -1493,7 +1518,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         um = body.get("um")
         if isinstance(um, bool) or not isinstance(um, int) or not -30 <= um <= 30 or um == 0:
             raise Ungueltig("Um wie viel? (−30 bis +30)")
-        return JSONResponse({"text": await hitze_aendern(um, str(body.get("grund") or "")[:120])})
+        return JSONResponse({"text": meldungen_en.meldung(await hitze_aendern(um, str(body.get("grund") or "")[:120]))})
 
     @nur_sl
     async def api_hitze_strafe(request: Request):
@@ -1510,7 +1535,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             raise Ungueltig(f"Die Strafe beträgt {wurf['betrag']} $ – {c['name']} hat nur {c['geld']} $.")
         await geaendert(speicher.aendern(c["id"], "geld", c["geld"] - wurf["betrag"]))
         await protokoll_wurf(wurf)
-        return JSONResponse({"text": await hitze_aendern(-1, f"{c['name']} zahlt {wurf['betrag']} $ Strafe")})
+        text = await hitze_aendern(-1, f"{c['name']} zahlt {wurf['betrag']} $ Strafe")
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     @nur_angemeldet
     async def api_wirkung_ende(request: Request):
@@ -1524,7 +1550,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
         text = inventar.wirkung_beenden(c, x, felder)
         await geaendert(speicher.aendern_mehrere(c["id"], felder))
         await tisch_hinweis(text)
-        return JSONResponse({"text": text})
+        return JSONResponse({"text": meldungen_en.meldung(text)})
 
     # ---------------------------------------------------------------- Sitzungen: Ende mit EP, Neubeginn mit Rückblick
     def sitzungsfiguren() -> list[dict]:
@@ -1545,7 +1571,7 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
         async def gedaechtnis_roh() -> str:  # scheitert er, gibt es eben keine Vorschläge (Rückblick und EP gehen vor)
             try:
-                return await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, eintraege, ereignisse), temperatur=0.3,
+                return await llm.chat(sitzung_mod.gedaechtnis_anfrage(figuren, eintraege, ereignisse, sprache=kampagne.sprache), temperatur=0.3,
                                       format=sitzung_mod.GEDAECHTNIS_SCHEMA)
             except Exception:
                 log.exception("Sitzungsende: Gedächtnis-Vorschlag fehlgeschlagen")
@@ -1553,12 +1579,13 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
 
         aufgabe = asyncio.create_task(gedaechtnis_roh())
         try:
-            roh = await llm.chat(sitzung_mod.anfrage(figuren, ereignisse, kampagne.kopf()["zusammenfassung"]), temperatur=0.4)
+            roh = await llm.chat(sitzung_mod.anfrage(figuren, ereignisse, kampagne.kopf()["zusammenfassung"], kampagne.sprache),
+                                 temperatur=0.4)
         except BaseException:
             aufgabe.cancel()  # ohne Rückblick kein Dialog – dann soll die KI auch nicht weiter daran rechnen
             raise
         roh_gedaechtnis = await aufgabe
-        return JSONResponse(sitzung_mod.auswerten(ohne_denken(roh), figuren)
+        return JSONResponse(sitzung_mod.auswerten(ohne_denken(roh), figuren, kampagne.sprache)
                             | {"gedaechtnis": sitzung_mod.gedaechtnis_vorschlaege(ohne_denken(roh_gedaechtnis), eintraege, figuren)
                                                + sitzung_mod.doppelte_vorschlaege(eintraege)})
 
@@ -1631,7 +1658,8 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             return False
         if letzte["rueckblick"]:
             n = kampagne.anhaengen("spieler", "Rückblick", f"📜 Was bisher geschah (Sitzung {letzte['nr']}):\n\n"
-                                                         f"{letzte['rueckblick']}", charakter_id=None, rueckblick=True)
+                                                         f"{letzte['rueckblick']}", charakter_id=None, rueckblick=True,
+                                   en=f"📜 The story so far (session {letzte['nr']}):\n\n{letzte['rueckblick']}")
             await verteiler.senden({"typ": "erzaehlung", "nachricht": n})
         await verteiler.senden({"typ": "sitzung", "sitzung": kampagne.sitzung_stand()})
         return True
@@ -1715,7 +1743,9 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
             raise Ungueltig("Nichts aufgenommen.")
         namen = ", ".join(c["name"] for c in speicher.liste() if c["name"])
         try:
-            text = await diktat.umschreiben(bytes(audio), f"Cyberpunk-Rollenspiel. Figuren: {namen}." if namen else "")
+            en = kampagne.sprache == "en"
+            hinweis = f"Cyberpunk role-playing game. Characters: {namen}." if en else f"Cyberpunk-Rollenspiel. Figuren: {namen}."
+            text = await diktat.umschreiben(bytes(audio), hinweis if namen else "", kampagne.sprache)
         except Exception:
             log.exception("Diktat fehlgeschlagen")
             return fehler("Die Aufnahme ließ sich nicht umschreiben.", 500)
@@ -1756,8 +1786,13 @@ def erstellen(daten: Path | None = None, export: Path | None = None, pdf_pause: 
     # ---------------------------------------------------------------- Einstellungen & Stimme
     @nur_sl
     async def api_einstellungen(request: Request):
-        """{"stimme": true, "bilder": true} – Sprachausgabe bzw. Szenenbilder für den ganzen Tisch an/aus."""
+        """{"stimme": true, "bilder": true} – Sprachausgabe bzw. Szenenbilder für den ganzen Tisch an/aus.
+        {"sprache": "de"|"en"}: Erzählsprache dieser Kampagne."""
         body = await json_body(request)
+        if "sprache" in body:
+            kampagne.aendern(sprache=body["sprache"])
+            if einstellungen["stimme"]:
+                im_hintergrund(stimme_vorladen())
         if "stimme" in body:
             if body["stimme"] and not stimme.verfuegbar:
                 raise Ungueltig("Keine Stimme installiert (DICETOGETHER_STIMME).")

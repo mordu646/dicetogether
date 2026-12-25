@@ -25,7 +25,8 @@ button:hover, .knopf:hover { border-color: var(--cyan); }
 .mitte { text-align: center; }
 .klein { font-size: .78rem; color: var(--leise); }
 
-.kopf { display: flex; gap: 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--linie);
+:root { --kopf: 3.4rem; }  /* Höhe der Kopfleiste: tisch.js misst sie, weil sie umbrechen kann */
+.kopf { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; padding: .6rem 1rem; border-bottom: 1px solid var(--linie);
         background: linear-gradient(90deg, #160a18, #0b1420); position: sticky; top: 0; z-index: 5; }
 .marke { font-weight: 800; letter-spacing: .2em; color: var(--text); }
 .marke span { color: var(--pink); }
@@ -34,7 +35,7 @@ button:hover, .knopf:hover { border-color: var(--cyan); }
 .szene { display: flex; gap: .5rem; flex: 1; }
 .platz { flex: 1; }
 body.rolle-sl .platz { display: none; }
-.szene input { max-width: 22rem; }
+.szene input { flex: 1; min-width: 9rem; max-width: 22rem; }
 .status { color: var(--rot); font-size: 1.1rem; }
 .status.an { color: var(--gruen); text-shadow: 0 0 8px var(--gruen); }
 
@@ -90,8 +91,8 @@ body.rolle-sl .platz { display: none; }
 .liste-bearb .kopfzeile > span:last-child, .zeilenknoepfe { flex: 0 0 4.2rem; display: flex; gap: .2rem; justify-content: flex-end; }
 .liste-bearb > button { justify-self: start; }
 
-.wuerfel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem; position: sticky; top: 4.2rem;
-           max-height: calc(100vh - 5.2rem); overflow-y: auto; }
+.wuerfel { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem; position: sticky; top: calc(var(--kopf) + .8rem);
+           max-height: calc(100vh - var(--kopf) - 1.8rem); overflow-y: auto; }
 .wurfbox .waffen-knoepfe, .schnell { display: flex; flex-wrap: wrap; gap: .3rem; }
 .frei { display: grid; grid-template-columns: 6rem 1fr auto; gap: .3rem; }
 .frei .schnell { grid-column: 1 / -1; }
@@ -110,7 +111,7 @@ body.rolle-sl .platz { display: none; }
 .wurf .detail { font-size: .75rem; color: var(--leise); }
 
 /* Umschalter Bogen / Erzählung */
-.ansicht { display: flex; gap: .2rem; }
+.ansicht { display: flex; flex-wrap: wrap; gap: .2rem; }
 .ansicht button { border-radius: 4px; background: transparent; color: var(--leise); }
 .ansicht button.aktiv { color: var(--text); border-color: var(--pink); background: var(--flaeche2); }
 .sl-punkt { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; }
@@ -119,7 +120,7 @@ body.rolle-sl .platz { display: none; }
 
 /* Erzählung */
 .erzaehlung { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: 1rem;
-              display: flex; flex-direction: column; gap: .7rem; height: calc(100vh - 5.2rem); position: sticky; top: 4.2rem; }
+              display: flex; flex-direction: column; gap: .7rem; height: calc(100vh - var(--kopf) - 1.8rem); position: sticky; top: calc(var(--kopf) + .8rem); }
 .erz-kopf { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
 .sl-status { color: var(--leise); margin-right: auto; }
 .sl-status.aktiv { color: var(--pink); }
@@ -201,8 +202,8 @@ body.rolle-sl .platz { display: none; }
 
 /* ---------------------------------------------------------------- Meine Figur, Gruppe, Protokoll (figur.js) */
 body.mit-figur .flaeche { grid-template-columns: 300px minmax(0, 1fr) 300px; }
-.figur { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: .8rem; position: sticky; top: 4.2rem;
-         max-height: calc(100vh - 5.2rem); overflow-y: auto; display: grid; gap: .55rem; align-content: start; }
+.figur { background: var(--flaeche); border: 1px solid var(--linie); border-radius: 8px; padding: .8rem; position: sticky; top: calc(var(--kopf) + .8rem);
+         max-height: calc(100vh - var(--kopf) - 1.8rem); overflow-y: auto; display: grid; gap: .55rem; align-content: start; }
 .fkopf-block { display: grid; gap: .3rem; }
 .fkopf { display: flex; justify-content: space-between; align-items: center; gap: .4rem; }
 .fkopf select { width: auto; font-weight: 700; color: var(--gelb); }
@@ -267,7 +268,6 @@ details.protokoll-klapp[open] > summary { margin-bottom: .5rem; }
   .erz-eingabe { grid-template-columns: 1fr; }
   .r3, .r5 { grid-template-columns: 1fr 1fr; }
   .bogenkopf { grid-template-columns: 1fr 1fr; }
-  .kopf { flex-wrap: wrap; }
 }
 @media (max-width: 640px) {
   .r2, .r3, .r5 { grid-template-columns: 1fr; }
@@ -285,9 +285,11 @@ details.protokoll-klapp[open] > summary { margin-bottom: .5rem; }
 .logo-gross img { display: block; width: 100%; height: auto;  /* Rand des dunklen Bildes weich in den Seitengrund auslaufen lassen */
                   mask-image: radial-gradient(closest-side, #000 72%, transparent 100%); }
 .fehlertext { color: var(--rot); margin: .6rem 0 0; }
-.ich { display: flex; gap: .4rem; align-items: center; color: var(--leise); font-size: .85rem; }
+.ich { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; color: var(--leise); font-size: .85rem; }
+.ich #ich-rolle { white-space: nowrap; }
 .ich b { color: var(--text); }
 body:not(.rolle-sl) .nur-sl { display: none !important; }
+html:lang(en) .nur-de, html:lang(de) .nur-en { display: none; }  /* längere Texte stehen in tisch.html je Sprache einmal */
 body.rolle-sl .nur-spieler { display: none !important; }  /* Figuren erschaffen und spielen nur Spieler */
 .nur-lesen-hinweis { background: #2a1f00; border: 1px solid var(--gelb); color: var(--gelb); border-radius: 4px;
                      padding: .3rem .6rem; font-size: .8rem; margin-top: .6rem; }
@@ -319,8 +321,8 @@ dialog h2 { margin-top: 0; }
 .gegner-knoepfe select { width: auto; flex: 1; padding: .1rem .3rem; font-size: .8rem; }
 .gegner-neu summary { cursor: pointer; color: var(--cyan); margin-top: .5rem; font-size: .85rem; }
 .r4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.erz-ton { display: flex; gap: .8rem; margin-left: auto; }
-.erz-ton .feld { margin: 0; }
+.erz-ton { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .4rem .8rem; margin-left: auto; }
+.erz-ton .feld { margin: 0; white-space: nowrap; }
 .szenenbild { position: relative; margin: 0; border-radius: 8px; overflow: hidden; cursor: zoom-in; flex-shrink: 0;
   border: 1px solid var(--linie); }
 .szenenbild img { display: block; width: 100%; height: 150px; object-fit: cover; transition: height .3s ease; }

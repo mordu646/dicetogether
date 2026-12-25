@@ -4,33 +4,33 @@
 "use strict";
 
 let kampfStand = { aktiv: false, runde: 0, am_zug: null, ini: {}, gegner: [] };
-const SEITE = { gruppe: "Gruppe", gegner: "Gegner" };
+const SEITE = { gruppe: tr("Gruppe", "Group"), gegner: tr("Gegner", "Enemies") };
 const lebendeGegner = () => kampfStand.gegner.filter((g) => g.lp > 0);
 
 function kampfBauen() {
   const zahl = (name, beschriftung, wert, min, max) => el("label", { class: "feld" }, el("span", { text: beschriftung }),
     el("input", { name, type: "number", value: wert, min, max, required: true }));
   $("#kampf").replaceChildren(
-    el("h2", {}, el("span", { id: "kampf-kopf", text: "Kampf" }),
+    el("h2", {}, el("span", { id: "kampf-kopf", text: tr("Kampf", "Combat") }),
       el("span", { class: "nur-sl kampf-knoepfe" },
-        el("button", { class: "mini", id: "kampf-beginnen", text: "Beginnen", onclick: () => kampfAktion("beginnen") }),
-        el("button", { class: "mini", id: "kampf-weiter", text: "Zug weiter ▶", onclick: () => kampfAktion("weiter") }),
-        el("button", { class: "mini leise gefahr", id: "kampf-beenden", text: "Beenden", onclick: () => {
-          if (confirm("Kampf beenden? Alle Gegner werden entfernt.")) kampfAktion("beenden");
+        el("button", { class: "mini", id: "kampf-beginnen", text: tr("Beginnen", "Start"), onclick: () => kampfAktion("beginnen") }),
+        el("button", { class: "mini", id: "kampf-weiter", text: tr("Zug weiter ▶", "Next turn ▶"), onclick: () => kampfAktion("weiter") }),
+        el("button", { class: "mini leise gefahr", id: "kampf-beenden", text: tr("Beenden", "End"), onclick: () => {
+          if (confirm(tr("Kampf beenden? Alle Gegner werden entfernt.", "End the combat? All enemies will be removed."))) kampfAktion("beenden");
         } }))),
     el("ul", { class: "gegner-liste", id: "gegner-liste" }),
     el("details", { class: "nur-sl gegner-neu" },
-      el("summary", { text: "+ Gegner" }),
+      el("summary", { text: tr("+ Gegner", "+ Enemy") }),
       el("form", { id: "gegner-form", onsubmit: gegnerAnlegen },
-        el("label", { class: "feld" }, el("span", { text: "Name" }), el("input", { name: "name", maxlength: 60, required: true, placeholder: "z. B. Ganger" })),
-        el("div", { class: "raster r4" }, zahl("lp", "LP", 6, 1, 999), zahl("rk", "RK", 12, 0, 30),
-          zahl("angriff", "Angriff", 1, -5, 20),
-          el("label", { class: "feld" }, el("span", { text: "Schaden" }), el("input", { name: "schaden", value: "1W6", maxlength: 20 }))),
+        el("label", { class: "feld" }, el("span", { text: "Name" }), el("input", { name: "name", maxlength: 60, required: true, placeholder: tr("z. B. Ganger", "e.g. Ganger") })),
+        el("div", { class: "raster r4" }, zahl("lp", tr("LP", "HP"), 6, 1, 999), zahl("rk", tr("RK", "AC"), 12, 0, 30),
+          zahl("angriff", tr("Angriff", "Attack"), 1, -5, 20),
+          el("label", { class: "feld" }, el("span", { text: tr("Schaden", "Damage") }), el("input", { name: "schaden", value: wuerfelText("1W6"), maxlength: 20 }))),
         el("div", { class: "paar" },
-          el("select", { name: "art", "aria-label": "Angriffsart" }, el("option", { value: "fern", text: "greift auf Distanz an" }),
-            el("option", { value: "nah", text: "greift im Nahkampf an" })),
-          el("input", { name: "anzahl", type: "number", value: 1, min: 1, max: 10, "aria-label": "Anzahl", title: "Anzahl" })),
-        el("button", { type: "submit", class: "knopf voll", text: "Hinzufügen" }))),
+          el("select", { name: "art", "aria-label": tr("Angriffsart", "Type of attack") }, el("option", { value: "fern", text: tr("greift auf Distanz an", "attacks at range") }),
+            el("option", { value: "nah", text: tr("greift im Nahkampf an", "attacks in melee") })),
+          el("input", { name: "anzahl", type: "number", value: 1, min: 1, max: 10, "aria-label": tr("Anzahl", "Number"), title: tr("Anzahl", "Number") })),
+        el("button", { type: "submit", class: "knopf voll", text: tr("Hinzufügen", "Add") }))),
   );
 }
 
@@ -52,27 +52,27 @@ async function gegnerAnlegen(e) {
 function gegnerEintrag(g) {
   const anteil = g.lp_max > 0 ? Math.max(0, g.lp / g.lp_max) : 0;
   const lpAendern = (d) => api("PATCH", `/api/kampf/gegner/${g.id}`, { lp: g.lp + d }).catch(fehlerMelden);
-  const balken = el("div", { class: "lp-balken" }, el("i"), el("span", { text: `LP ${g.lp}/${g.lp_max}` }));
+  const balken = el("div", { class: "lp-balken" }, el("i"), el("span", { text: tr(`LP ${g.lp}/${g.lp_max}`, `HP ${g.lp}/${g.lp_max}`) }));
   balken.firstChild.style.width = `${anteil * 100}%`;
   return el("li", { class: g.lp <= 0 ? "aus" : "" },
     el("div", { class: "gegner-kopf" }, el("b", { text: g.name }),
-      el("span", { class: "klein", text: `RK ${g.rk} · ${zeichen(g.angriff)} · ${g.schaden}${g.lp <= 0 ? " · ausgeschaltet" : ""}` })),
+      el("span", { class: "klein", text: `${tr("RK", "AC")} ${g.rk} · ${zeichen(g.angriff)} · ${wuerfelText(g.schaden)}${g.lp <= 0 ? tr(" · ausgeschaltet", " · out of action") : ""}` })),
     balken,
     istSl() ? el("div", { class: "gegner-knoepfe" },
-      el("button", { class: "mini", text: "−1", title: "1 LP abziehen", onclick: () => lpAendern(-1) }),
-      el("button", { class: "mini", text: "+1", title: "1 LP dazu", onclick: () => lpAendern(1) }),
+      el("button", { class: "mini", text: "−1", title: tr("1 LP abziehen", "Remove 1 HP"), onclick: () => lpAendern(-1) }),
+      el("button", { class: "mini", text: "+1", title: tr("1 LP dazu", "Add 1 HP"), onclick: () => lpAendern(1) }),
       g.lp > 0 ? angriffAuswahl(g) : null,
-      el("button", { class: "mini leise", text: "✕", title: "Gegner entfernen",
+      el("button", { class: "mini leise", text: "✕", title: tr("Gegner entfernen", "Remove enemy"),
         onclick: () => api("DELETE", `/api/kampf/gegner/${g.id}`).catch(fehlerMelden) })) : null);
 }
 
 // Gegner greift eine Spielerfigur an – der Server würfelt und zieht Schaden ab
 function angriffAuswahl(g) {
-  const s = el("select", { class: "mini", "aria-label": `${g.name} greift an`, onchange: () => {
+  const s = el("select", { class: "mini", "aria-label": tr(`${g.name} greift an`, `${g.name} attacks`), onchange: () => {
     if (s.value) api("POST", `/api/kampf/gegner/${g.id}/angriff`, { charakter_id: s.value }).catch(fehlerMelden);
     s.value = "";
-  } }, el("option", { value: "", text: "🗡 greift an …" }),
-  [...zustand.charaktere.values()].sort(nachName).map((c) => el("option", { value: c.id, text: c.name || "Ohne Namen" })));
+  } }, el("option", { value: "", text: tr("🗡 greift an …", "🗡 attacks …") }),
+  [...zustand.charaktere.values()].sort(nachName).map((c) => el("option", { value: c.id, text: c.name || tr("Ohne Namen", "Unnamed") })));
   return s;
 }
 
@@ -82,8 +82,8 @@ function kampfZeigen(stand) {
   // Spieler sehen den Kasten nur, wenn es etwas zu sehen gibt; die Spielleitung bereitet hier Kämpfe vor
   kasten.hidden = !istSl() && !stand.aktiv && !stand.gegner.length;
   $("#kampf-kopf").textContent = stand.aktiv
-    ? `Kampf · Runde ${stand.runde} · am Zug: ${SEITE[stand.am_zug]}`
-    : stand.gegner.length ? "Kampf · noch nicht begonnen" : "Kampf";
+    ? tr(`Kampf · Runde ${stand.runde} · am Zug: ${SEITE[stand.am_zug]}`, `Combat · round ${stand.runde} · turn: ${SEITE[stand.am_zug]}`)
+    : stand.gegner.length ? tr("Kampf · noch nicht begonnen", "Combat · not started yet") : tr("Kampf", "Combat");
   kasten.classList.toggle("laeuft", stand.aktiv);
   kasten.classList.toggle("gegner-dran", stand.aktiv && stand.am_zug === "gegner");
   $("#kampf-beginnen").hidden = stand.aktiv || !stand.gegner.length;
@@ -98,8 +98,8 @@ function zielAuswahlAktualisieren() {
   const s = $("#w-ziel-gegner");
   if (!s) return;
   const vorher = s.value;
-  s.replaceChildren(el("option", { value: "", text: "– RK selbst eintragen –" }),
-    ...lebendeGegner().map((g) => el("option", { value: g.id, text: `${g.name} (RK ${g.rk}, LP ${g.lp})` })));
+  s.replaceChildren(el("option", { value: "", text: tr("– RK selbst eintragen –", "– enter AC yourself –") }),
+    ...lebendeGegner().map((g) => el("option", { value: g.id, text: tr(`${g.name} (RK ${g.rk}, LP ${g.lp})`, `${g.name} (AC ${g.rk}, HP ${g.lp})`) })));
   s.value = lebendeGegner().some((g) => g.id === vorher) ? vorher : "";
   s.closest("label").hidden = !lebendeGegner().length;
   $("#w-rk").closest("label").hidden = Boolean(s.value);
