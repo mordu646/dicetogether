@@ -4,6 +4,10 @@
 
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
+## Unveröffentlicht
+
+- KI-Spielleitung: Das Modell gemma4:12b verlangt Proben jetzt zuverlässig. Vorher ließ es viele einfach ausfallen.
+
 ## 0.8.0 – 26.12.2026: Dicetogether auf Englisch
 
 - Englisch: Kopfleiste, Charakterbogen, Proben, Würfelbereich, „Meine Figur“, Gruppe, Kampf, Hitze, Zusatzregeln,
