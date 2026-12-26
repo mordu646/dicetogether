@@ -6,7 +6,8 @@
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
 
 **Dicetogether** is a digital game table for pen & paper roleplaying games that runs in the browser. The game master
-installs it on their own computer or server; players simply open an address and log in. No app, no account with a
+installs it on their own computer or server; players simply open an address and log in. Everyone picks their own
+language, and German and English can be mixed at one table. No app, no account with a
 provider, no cloud. Everything stays with you.
 
 > **📚 Rulebooks – this is just the beginning:** Currently **Cities Without Number** is built in, a cyberpunk
@@ -76,6 +77,14 @@ Sheets, dice, combat and rules work fully without AI, voice and images.
 - **For the AI**, the table talks to an **Ollama** server, and optionally to **ComfyUI** for images – both run
   separately, ideally on a machine with a strong graphics card. Sheets and dice work without them.
 
+## Installation with the launcher (Linux)
+
+The easiest way, without Docker or technical knowledge: download the launcher from
+[dice-together.bid](https://dice-together.bid/en/) and open it. It installs, starts and updates Dicetogether, in German
+or English. If you like, it also sets up the **AI game master**: it checks your graphics card and memory, suggests a
+suitable language model, and downloads it automatically or shows you the steps to do it yourself. A Windows launcher is
+planned; you can already join a game there in your browser.
+
 ## Installation with Docker
 
 **Requirements:** Docker with Compose. For the AI also [Ollama](https://ollama.com), for images ComfyUI.
@@ -112,7 +121,8 @@ Then open `http://<server>:8940/einrichten?code=…` in your browser and create 
 
 - Docker Compose reads `.env` automatically and it overrides the defaults – `compose.yaml` itself stays untouched,
   so updates work without conflicts. Write values without quotes.
-- **Download the language model** (once, on the Ollama machine): `ollama pull gemma4:26b-a4b`
+- **Download the language model** (once, on the Ollama machine): `ollama pull gemma4:26b-a4b`. It needs a graphics card with
+  about 24 GB of memory. For 12 GB, use `gemma4:12b` and set `SPIELLEITER_MODELL` accordingly.
 - **If Ollama runs on the same machine**, it must be reachable for containers: start Ollama with
   `OLLAMA_HOST=0.0.0.0` (the default is only `127.0.0.1`).
 - **Scene images** need the model `flux1-dev-fp8.safetensors` in ComfyUI (can be changed with `DICETOGETHER_FLUX`).
@@ -133,23 +143,23 @@ the volume, the rule check and rule links open exactly the right page:
 ## Login
 
 On first start there is no account yet: `docker logs dicetogether` shows the link `…/einrichten?code=…`.
-There you create the **game master**. The game master then creates players in Dicetogether under **"Spieler"**
-(Players) – name plus a starting password to pass on.
+There you create the **game master**. The game master then creates players in Dicetogether under
+**“Players”** – name plus a starting password to pass on.
 
 - Players see the group's sheets, but only edit, roll and write for their own characters.
-- The game master assigns characters on the sheet via "Gehört: …" (Belongs to).
+- The game master assigns characters on the sheet via “Belongs to: …”.
 - Campaign memory, scene, game master buttons and accounts are for the game master only.
 - Passwords are stored with scrypt; after 5 failed attempts there is a 10 minute pause.
 
 ## AI game master
 
-Tab **"Erzählung"** (Story): once everyone has written what their characters do, the language model first decides
+Tab **“Story”**: once everyone has written what their characters do, the language model first decides
 who has to roll for what (buttons in the dice area and in the text). It only continues the story when all results are
 in. It also keeps a campaign memory. **Combat:** the AI creates enemies and lets them attack – the table rolls initiative, attacks and damage.
-**Voice:** checkbox "🗣 Stimme" (game master only) – the story is read aloud locally.
+**Voice:** checkbox “🗣 Voice” (game master only) – the story is read aloud locally.
 **Language:** "🌐 Story in" sets whether the AI tells this campaign's story in German or English.
-**Scene images:** checkbox "🖼 Bilder" – a mood image from ComfyUI on every scene change (collected in the
-"Galerie").
+**Scene images:** checkbox “🖼 Pictures” – a mood image from ComfyUI on every scene change (collected in the
+“Gallery”).
 **Optional rules:** the game master turns the core rule "Heat" (how hard corporations and the city are hunting the
 group) on or off per campaign.
 
@@ -170,13 +180,16 @@ all LAN devices come from there too – they could then fake their address and b
 
 ## Goals for version 1.0
 
-Current version: **0.8.0** ([changelog](CHANGELOG.en.md)). By 1.0, Dicetogether should …
+Current version: **0.8.1** ([changelog](CHANGELOG.en.md)). By 1.0, Dicetogether should …
 
 - ✅ 🌍 **also run in English** – done with 0.8.0; everyone picks their own language.
 - 📱 **work well on tablets and phones** – sheets and dice on small screens, too.
 - 📚 **support more rulebooks** – Cities Without Number is just the beginning. **You decide which one comes next!**
   Feel free to open an issue.
-- 🧭 **get a guided installation** that adapts to your operating system and can be configured step by step.
+- 🧭 **get a guided installation**:
+  - ✅ **Linux** – launcher with installation, start, updates and backups, in German and English.
+  - ✅ **AI game master** – the launcher checks your PC, suggests a model and sets it up.
+  - ⬜ **Windows** – planned next.
 - 📺 **get an OBS overlay** – sheets, rolls and story directly in your stream.
 
 ## Tests
