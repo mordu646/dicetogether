@@ -10,9 +10,8 @@
 > **Gefällt euch der Tisch?** Unterstützt Woitzi mit einem [☕ Kaffee](https://buymeacoffee.com/woitzi)
 > oder schaut einfach bei ihm auf [Twitch](https://www.twitch.tv/woitzi) vorbei.
 >
-> 🚀 **Loslegen ohne Docker:** Auf [dice-together.bid](https://dice-together.bid/) gibt es einen Launcher für
-> Linux (64 Bit), der Dicetogether installiert, startet und aktualisiert. Windows ist in Arbeit.
-> Lieber auf einem Server? Dann hilft die [Docker-Anleitung](https://dice-together.bid/#server).
+> 🚀 **Loslegen:** [mit dem Launcher für Linux](#installation-mit-dem-launcher-linux) oder
+> [auf einem Server mit Docker](https://dice-together.bid/#server). Mehr auf [dice-together.bid](https://dice-together.bid/).
 >
 > 🐛 [Fehler melden](https://github.com/mordu646/dicetogether/issues/new?template=bug.yml) · ❓ [Frage stellen](https://github.com/mordu646/dicetogether/issues/new?template=frage.yml) · 💡 [Wunsch äußern](https://github.com/mordu646/dicetogether/issues/new?template=wunsch.yml)
 
