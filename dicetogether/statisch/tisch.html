@@ -24,41 +24,45 @@
 <header class="kopf">
   <div class="marke"><img src="/statisch/logo-wuerfel.webp" alt="" width="28" height="28">DICE<span>TOGETHER</span></div>
   <nav class="ansicht" id="ansicht">
-    <button data-ansicht="bogen" class="aktiv">Bogen</button>
-    <button data-ansicht="erzaehlung">Erzählung <span class="sl-punkt" id="sl-punkt"></span></button>
-    <button data-ansicht="galerie">Galerie</button>
-    <button data-ansicht="archiv">Archiv</button>
+    <button data-ansicht="bogen" class="aktiv" data-en="Sheet">Bogen</button>
+    <button data-ansicht="erzaehlung"><span data-en="Story">Erzählung</span> <span class="sl-punkt" id="sl-punkt"></span></button>
+    <button data-ansicht="galerie" data-en="Gallery">Galerie</button>
+    <button data-ansicht="archiv" data-en="Archive">Archiv</button>
     <button data-ansicht="wiki" class="nur-sl">📖 Wiki</button>
   </nav>
   <form class="szene nur-sl" id="szene">
-    <input name="titel" placeholder="Szene, z. B. „Kapitel 1: Neonregen“" maxlength="120" aria-label="Szenen-Titel">
-    <input name="untertitel" placeholder="Ort / Untertitel" maxlength="120" aria-label="Untertitel">
-    <button type="submit">Szene setzen</button>
+    <input name="titel" placeholder="Szene, z. B. „Kapitel 1: Neonregen“" data-en-placeholder="Scene, e.g. “Chapter 1: Neon Rain”"
+      maxlength="120" aria-label="Szenen-Titel" data-en-aria-label="Scene title">
+    <input name="untertitel" placeholder="Ort / Untertitel" data-en-placeholder="Place / subtitle" maxlength="120"
+      aria-label="Untertitel" data-en-aria-label="Subtitle">
+    <button type="submit" data-en="Set scene">Szene setzen</button>
   </form>
   <span class="platz"></span>
   <div class="ich" id="ich">
     <b id="ich-name"></b><span id="ich-rolle"></span>
-    <button class="mini nur-sl" id="spieler-knopf">Spieler</button>
-    <button class="mini leise" id="neues-knopf" title="Was ist neu?" aria-label="Was ist neu?">📣</button>
+    <button class="mini nur-sl" id="spieler-knopf" data-en="Players">Spieler</button>
+    <button class="mini leise" id="neues-knopf" title="Was ist neu?" data-en-title="What's new?" aria-label="Was ist neu?" data-en-aria-label="What's new?">📣</button>
     <button class="mini leise" id="sprache-knopf" title="Sprache · Language">🌐 DE</button>
-    <button class="mini leise" id="passwort-knopf">Passwort</button>
-    <button class="mini leise" id="rolle-waehlen" hidden title="In diesem Tab leiten oder mitspielen?">Rolle wählen</button>
-    <button class="mini leise" id="abmelden">Abmelden</button>
+    <a class="knopf mini discord" href="https://dice-together.bid/discord" target="_blank" rel="noopener noreferrer" title="Community · Hilfe / Help">💬 Discord</a>
+    <button class="mini leise" id="passwort-knopf" data-en="Password">Passwort</button>
+    <button class="mini leise" id="rolle-waehlen" hidden title="In diesem Tab leiten oder mitspielen?"
+      data-en-title="Run the game or play in this tab?" data-en="Choose role">Rolle wählen</button>
+    <button class="mini leise" id="abmelden" data-en="Log out">Abmelden</button>
   </div>
-  <span class="status" id="status" title="Live-Verbindung">●</span>
+  <span class="status" id="status" title="Live-Verbindung" data-en-title="Live connection">●</span>
 </header>
 
 <main class="flaeche">
   <aside class="liste">
-    <h2>Charaktere</h2>
+    <h2 data-en="Characters">Charaktere</h2>
     <ul id="charaktere"></ul>
-    <button id="neu" class="knopf nur-spieler">+ Neuer Charakter (geführt)</button>
+    <button id="neu" class="knopf nur-spieler" data-en="+ New character (guided)">+ Neuer Charakter (geführt)</button>
   </aside>
 
   <aside class="figur" id="meine-figur" hidden></aside>
 
   <section class="bogen" id="bogen">
-    <p class="hinweis">Links einen Charakter wählen oder neu anlegen.</p>
+    <p class="hinweis" data-en="Choose a character on the left or create a new one.">Links einen Charakter wählen oder neu anlegen.</p>
   </section>
 
   <section class="erzaehlung" id="erzaehlung" hidden></section>
@@ -74,11 +78,11 @@
     <section class="zusatz-box" id="zusatz-box"></section>
     <section class="kampf-box" id="kampf" hidden></section>
     <section class="gruppe-box" id="gruppe" hidden></section>
-    <h2>Würfeln</h2>
+    <h2 data-en="Dice">Würfeln</h2>
     <div class="wurfbox" id="wurfbox"></div>
     <details class="protokoll-klapp" id="protokoll-klapp">
-      <summary><b>Würfelprotokoll</b> <span class="klein" id="protokoll-zuletzt"></span></summary>
-      <div class="protokoll-leeren nur-sl"><button id="leeren" class="mini leise" title="Protokoll leeren">leeren</button></div>
+      <summary><b data-en="Dice log">Würfelprotokoll</b> <span class="klein" id="protokoll-zuletzt"></span></summary>
+      <div class="protokoll-leeren nur-sl"><button id="leeren" class="mini leise" title="Protokoll leeren" data-en-title="Clear log" data-en="clear">leeren</button></div>
       <ol class="protokoll" id="protokoll" reversed></ol>
     </details>
   </aside>
@@ -86,72 +90,76 @@
 <div class="meldung" id="meldung" role="status" hidden></div>
 
 <dialog id="dlg-spieler">
-  <h2>Spieler <button class="mini leise" data-schliessen>✕</button></h2>
+  <h2><span data-en="Players">Spieler</span> <button class="mini leise" data-schliessen>✕</button></h2>
   <ul class="konten-liste" id="konten-liste"></ul>
   <form id="konto-neu" class="paar">
-    <input name="name" placeholder="Name des Spielers" maxlength="40" required aria-label="Name">
-    <input name="passwort" placeholder="Start-Passwort (mind. 8 Zeichen)" minlength="8" required aria-label="Passwort">
-    <select name="rolle" aria-label="Rolle"><option value="spieler">Spieler</option><option value="sl">Spielleitung</option></select>
-    <button type="submit">+ Anlegen</button>
+    <input name="name" placeholder="Name des Spielers" data-en-placeholder="Player's name" maxlength="40" required aria-label="Name">
+    <input name="passwort" placeholder="Start-Passwort (mind. 8 Zeichen)" data-en-placeholder="Initial password (min. 8 characters)"
+      minlength="8" required aria-label="Passwort" data-en-aria-label="Password">
+    <select name="rolle" aria-label="Rolle" data-en-aria-label="Role"><option value="spieler" data-en="Player">Spieler</option>
+      <option value="sl" data-en="Game master">Spielleitung</option></select>
+    <button type="submit" data-en="+ Create">+ Anlegen</button>
   </form>
-  <p class="klein">Jeder Spieler meldet sich mit Name und Passwort an, sieht die Bögen der Gruppe, bearbeitet und würfelt aber nur
+  <p class="klein" data-en="Every player logs in with name and password and sees the group's sheets, but only edits and rolls for their own characters. You assign characters on the sheet under “Belongs to”.">Jeder Spieler meldet sich mit Name und Passwort an, sieht die Bögen der Gruppe, bearbeitet und würfelt aber nur
     für seine eigenen Figuren. Figuren weist du im Bogen unter „Gehört“ zu.</p>
-  <p class="klein">Selbst mitspielen? Leg dir hier ein zweites Konto an (z. B. „Alex Spieler“), gib deiner Figur unter
+  <p class="klein" data-en="Want to play yourself? Create a second account here (e.g. “Alex player”), assign your character to it under “Belongs to” and log in with it in a second browser (or a private window) – that keeps game master and player cleanly apart.">Selbst mitspielen? Leg dir hier ein zweites Konto an (z. B. „Alex Spieler“), gib deiner Figur unter
     „Gehört“ dieses Konto und melde dich damit in einem zweiten Browser (oder privaten Fenster) an – dann sind
     Spielleitung und Spieler sauber getrennt.</p>
-  <p class="klein">Es kann mehrere Spielleitungen geben (Rolle beim Anlegen wählen oder in der Liste umstellen) – alle sehen
+  <p class="klein" data-en="There can be several game masters (choose the role when creating the account or change it in the list) – they all see and can do the same, including memory, secret plan and drafts.">Es kann mehrere Spielleitungen geben (Rolle beim Anlegen wählen oder in der Liste umstellen) – alle sehen
     und dürfen dasselbe, auch Gedächtnis, geheimen Plan und Entwürfe.</p>
 </dialog>
 
-<!-- Neue Meldung: Text hier ersetzen und NEUES_STAND in konten.py hochsetzen; dazu ein Eintrag in CHANGELOG.md -->
-<dialog id="dlg-neues" class="neues" data-stand="2026-12-15">
-  <h2>📣 Was ist neu? <button class="mini leise" data-schliessen aria-label="Schließen">✕</button></h2>
-  <p>Das Würfeln am Tisch funktioniert jetzt anders. Kurz das Wichtigste:</p>
-
-  <h3>So läuft eine Runde</h3>
-  <ol>
-    <li><b>Alle schreiben</b>, was ihre Figur tut, und beenden ihren Zug.</li>
-    <li><b>Die Spielleitung prüft</b> alle Aktionen zusammen: Braucht jemand eine Probe?</li>
-    <li><b>Wer würfeln muss, bekommt einen Knopf</b> – rechts im Würfelbereich und unter dem Text.</li>
-    <li><b>Erst wenn alle gewürfelt haben</b>, geht die Geschichte weiter. Ohne Probe sofort.</li>
-  </ol>
-
-  <p class="klein">So sieht das aus (Beispiel):</p>
-  <div class="verlangt-box" aria-hidden="true">
-    <div class="verlangt offen meine"><b>Kira: Schleichen gegen 8</b>
-      <span class="klein">ungesehen am Posten vorbei</span>
-      <span class="klein rechnung">2W6 +1 Geschick · +1 Schleichen · −1 Umstände</span>
-      <div class="verlangt-tun"><span class="knopf voll probe">🎲 Jetzt würfeln</span></div></div>
-  </div>
-
-  <h3>Was sich sonst ändert</h3>
+<!-- Neue Meldung: Text hier in BEIDEN Blöcken (nur-de, nur-en) ersetzen und NEUES_STAND in konten.py hochsetzen; dazu ein Eintrag in CHANGELOG.md -->
+<dialog id="dlg-neues" class="neues" data-stand="2026-12-26">
+  <h2><span data-en="📣 What's new?">📣 Was ist neu?</span> <button class="mini leise" data-schliessen aria-label="Schließen" data-en-aria-label="Close">✕</button></h2>
+  <div class="nur-de">
+  <p>Dicetogether 0.8 spricht jetzt auch Englisch. Kurz das Wichtigste:</p>
   <ul>
-    <li><b>Plus und Minus rechnet der Tisch aus</b> – aus eurem Bogen und den Umständen. Ihr tragt nichts mehr ein.</li>
-    <li><b>Freie Würfe</b> hat nur noch die Spielleitung. Sie zählen nie als Probe.</li>
-    <li><b>Angriffe</b> im Kampf würfelt ihr weiter selbst.</li>
-    <li><b>Wiederholen</b> geht nur, wenn eine Fähigkeit eurer Figur es erlaubt, einmal pro Szene.</li>
-    <li><b>Ausweichen</b> ist jetzt ein Rettungswurf mit dem W20. Für Nebenfiguren würfelt der Tisch.</li>
-    <li><b>Unter „Gruppe“</b> seht ihr, wer noch würfeln muss und welche Zustände gelten, etwa „getarnt“.</li>
+    <li><b>Jeder spielt in seiner Sprache.</b> Umschalten könnt ihr oben mit 🌐. Deutsch und Englisch an einem Tisch geht auch: Aus „Schwere Pistole“ wird „Heavy Pistol“, eigene Namen bleiben, wie sie sind.</li>
+    <li><b>Der PDF-Bogen</b> öffnet sich in eurer Sprache und ist sauberer gedruckt.</li>
+    <li><b>Im Archiv</b> seht ihr Würfe jetzt mit Ergebnis und Farbe, wie in der Erzählung.</li>
+    <li><b>Auf schmalen Bildschirmen</b> bricht die Kopfleiste um, statt die Felder zusammenzudrücken.</li>
   </ul>
 
   <div class="nur-sl">
     <h3>🎬 Für die Spielleitung</h3>
     <ul>
-      <li>Unter „Probe verlangen“ fordert ihr selbst eine Probe an, mit Schwierigkeit und Umständen.</li>
-      <li>Mit ✕ erlasst ihr eine Probe. „Weiter – nicht warten“ gibt es weiterhin.</li>
+      <li><b>Die KI erzählt auf Deutsch oder Englisch.</b> Das stellt ihr im Reiter „Erzählung“ unter „🌐 Erzählt auf“ ein. Es gilt für alle am Tisch, auch für Vorlesestimme und Diktat.</li>
+      <li><b>Das Wiki</b> könnt ihr in eurer Sprache als Datei sichern.</li>
     </ul>
   </div>
 
   <p class="klein">Später nachlesen: 📣 oben in der Leiste.</p>
-  <button class="knopf voll" data-schliessen>Alles klar</button>
+  </div>
+
+  <div class="nur-en">
+  <p>Dicetogether 0.8 now speaks English. The essentials:</p>
+  <ul>
+    <li><b>Everyone plays in their own language.</b> Switch with 🌐 at the top. German and English at one table work too: “Schwere Pistole” becomes “Heavy Pistol”, your own names stay as they are.</li>
+    <li><b>The PDF sheet</b> opens in your language and prints more cleanly.</li>
+    <li><b>In the archive</b>, rolls now show their result and color, just like in the story.</li>
+    <li><b>On narrow screens</b>, the top bar wraps instead of squeezing its fields.</li>
+  </ul>
+
+  <div class="nur-sl">
+    <h3>🎬 For the game master</h3>
+    <ul>
+      <li><b>The AI tells the story in German or English.</b> Set it in the “Story” tab under “🌐 Story in”. It applies to everyone at the table, and to the reading voice and dictation too.</li>
+      <li><b>The wiki</b> can be saved as a file in your language.</li>
+    </ul>
+  </div>
+
+  <p class="klein">Read it again later: 📣 in the top bar.</p>
+  </div>
+  <button class="knopf voll" data-schliessen data-en="Got it">Alles klar</button>
 </dialog>
 
 <dialog id="dlg-passwort">
-  <h2>Passwort ändern <button class="mini leise" data-schliessen>✕</button></h2>
+  <h2><span data-en="Change password">Passwort ändern</span> <button class="mini leise" data-schliessen>✕</button></h2>
   <form id="passwort-form">
-    <label class="feld"><span>Bisheriges Passwort</span><input name="alt" type="password" autocomplete="current-password" required></label>
-    <label class="feld"><span>Neues Passwort (mind. 8 Zeichen)</span><input name="neu" type="password" autocomplete="new-password" minlength="8" required></label>
-    <button type="submit" class="knopf voll">Speichern</button>
+    <label class="feld"><span data-en="Current password">Bisheriges Passwort</span><input name="alt" type="password" autocomplete="current-password" required></label>
+    <label class="feld"><span data-en="New password (min. 8 characters)">Neues Passwort (mind. 8 Zeichen)</span><input name="neu" type="password" autocomplete="new-password" minlength="8" required></label>
+    <button type="submit" class="knopf voll" data-en="Save">Speichern</button>
   </form>
 </dialog>
 </body>

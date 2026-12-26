@@ -24,10 +24,12 @@
 
 **🌍 Sprache:** Deutsch · [English](README.en.md)
 
+[![Discord](https://img.shields.io/badge/Discord-Dice%20Together-5865F2?logo=discord&logoColor=white)](https://dice-together.bid/discord)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-woitzi-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/woitzi)
 
 **Dicetogether** ist ein digitaler Spieltisch für Pen-&-Paper-Rollenspiele, der im Browser läuft. Die Spielleitung
 installiert ihn auf ihrem eigenen Rechner oder Server, die Mitspieler öffnen einfach eine Adresse und melden sich an.
+Jeder wählt seine Sprache selbst, Deutsch und Englisch gehen auch gemischt an einem Tisch.
 Es gibt keine App, kein Konto bei einem Anbieter und keine Cloud. Alles bleibt bei euch.
 
 > **📚 Regelwerk – das ist erst der Anfang:** Aktuell ist **Cities Without Number** eingebaut, ein
@@ -96,6 +98,14 @@ Ohne KI, Stimme und Bilder funktionieren Bögen, Würfel, Kampf und Regeln volls
 - **Für die KI** spricht der Tisch mit einem **Ollama**-Server, für Bilder optional mit **ComfyUI** – beide laufen
   getrennt, gern auf einem Rechner mit starker Grafikkarte. Ohne sie funktionieren Bögen und Würfel trotzdem.
 
+## Installation mit dem Launcher (Linux)
+
+Der einfachste Weg, ohne Docker und ohne Vorkenntnisse: den Launcher von [dice-together.bid](https://dice-together.bid)
+herunterladen und öffnen. Er installiert, startet und aktualisiert Dicetogether, auf Deutsch oder Englisch. Auf Wunsch
+richtet er auch die **KI-Spielleitung** ein: Er prüft Grafikkarte und Speicher, schlägt ein passendes Sprachmodell vor
+und lädt es automatisch oder zeigt die Schritte für „Von Hand“. Ein Windows-Launcher ist geplant; mitspielen geht dort
+schon jetzt im Browser.
+
 ## Installation mit Docker
 
 **Voraussetzungen:** Docker mit Compose. Für die KI zusätzlich [Ollama](https://ollama.com), für Bilder ComfyUI.
@@ -132,7 +142,8 @@ Dann `http://<server>:8940/einrichten?code=…` im Browser öffnen und die **Spi
 
 - Die `.env` wird von Docker Compose automatisch gelesen und überschreibt die Standardwerte – `compose.yaml` selbst
   bleibt unverändert, Updates gehen dadurch ohne Konflikte. Werte ohne Anführungszeichen schreiben.
-- **Sprachmodell laden** (einmalig, auf dem Ollama-Rechner): `ollama pull gemma4:26b-a4b`
+- **Sprachmodell laden** (einmalig, auf dem Ollama-Rechner): `ollama pull gemma4:26b-a4b`. Es braucht eine Grafikkarte
+  mit etwa 24 GB Speicher. Für 12 GB passt `gemma4:12b`, dann `SPIELLEITER_MODELL` entsprechend setzen.
 - **Läuft Ollama auf demselben Rechner**, muss es auch für Container erreichbar sein: Ollama mit
   `OLLAMA_HOST=0.0.0.0` starten (Standard ist nur `127.0.0.1`).
 - **Szenenbilder** brauchen in ComfyUI das Modell `flux1-dev-fp8.safetensors` (änderbar über `DICETOGETHER_FLUX`).
@@ -167,6 +178,7 @@ Reiter **„Erzählung“**: Haben alle geschrieben, was ihre Figuren tun, prüf
 würfeln muss (Knöpfe im Würfelbereich und im Text). Erst mit allen Ergebnissen erzählt es weiter. Dabei führt es ein
 Kampagnen-Gedächtnis. **Kampf:** Die KI legt Gegner an und lässt sie angreifen – Initiative, Angriffe und Schaden
 würfelt der Tisch. **Stimme:** Haken „🗣 Stimme“ (nur Spielleitung) – die Erzählung wird lokal vorgelesen.
+**Sprache:** „🌐 Erzählt auf“ stellt je Kampagne ein, ob die KI auf Deutsch oder Englisch erzählt.
 **Szenenbilder:** Haken „🖼 Bilder“ – bei jedem Szenenwechsel ein Stimmungsbild aus ComfyUI (gesammelt in der „Galerie“).
 **Zusatzregeln:** Die Grundregel „Hitze“ (wie sehr Konzerne und Stadt der Gruppe auf den Fersen sind) schaltet die
 Spielleitung je Kampagne an oder aus.
@@ -189,14 +201,16 @@ auch alle LAN-Geräte von dort – sie könnten dann ihre Adresse fälschen und 
 
 ## Ziele für Version 1.0
 
-Aktuelle Version: **0.7.1** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
+Aktuelle Version: **0.8.1** ([was sich geändert hat](CHANGELOG.md)). Bis zur 1.0 soll Dicetogether …
 
-- 🌍 **auch auf Englisch** laufen – zweite Oberflächensprache neben Deutsch.
+- ✅ 🌍 **auch auf Englisch** laufen – seit 0.8.0, jeder wählt seine Sprache selbst.
 - 📱 **auf Tablet und Handy** gut bedienbar sein – Bögen und Würfel auch auf kleinen Bildschirmen.
 - 📚 **weitere Regelwerke** unterstützen – Cities Without Number ist nur der Anfang. **Welches als Nächstes
   kommt, entscheidet ihr!** Wünsche gern als Issue.
-- 🧭 **eine geführte Installation** bekommen, die sich an euer Betriebssystem anpasst und Schritt für Schritt
-  einstellbar ist.
+- 🧭 **eine geführte Installation** bekommen:
+  - ✅ **Linux** – Launcher mit Installation, Start, Updates und Sicherung, auf Deutsch und Englisch.
+  - ✅ **KI-Spielleitung** – der Launcher prüft den PC, schlägt ein Modell vor und richtet es ein.
+  - ⬜ **Windows** – als Nächstes geplant.
 - 📺 **ein OBS-Overlay** bekommen – Bögen, Würfe und Erzählung direkt im Stream.
 
 ## Tests
@@ -226,6 +240,10 @@ nach Absprache mit mir erlaubt.** Ohne jede Gewährleistung.
 
 **Kommerzielle Nutzung oder ein bezahltes Projekt geplant?** Melde dich vorher bei mir über
 [GitHub](https://github.com/Woitzi) – dann finden wir gemeinsam eine Lösung.
+
+## Community
+
+Fragen, Ideen und Mitspieler findet ihr auf unserem Discord-Server (Deutsch und Englisch): 💬 https://dice-together.bid/discord
 
 ## Unterstützen
 

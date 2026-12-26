@@ -78,3 +78,15 @@ def test_ablauf_am_tisch(app_bauen):
 def test_hitze_zahl_steht_am_anfang():
     erg = sl.auswerten("[HITZE +100 | Unsinn]\n[HITZE −2 | 3 Zeugen bestochen]", [figur()])
     assert erg["inventar"] == [{"befehl": "hitze", "figur": "", "um": -2, "grund": "3 Zeugen bestochen"}]
+
+
+def test_neues_abenteuer_meldet_hitze_zurueckgesetzt(app_bauen):
+    with TestClient(app_bauen(pdf_pause=60)) as c:
+        anmelden(c)
+        assert c.post("/api/hitze", json={"um": 7}).status_code == 200
+        with c.websocket_connect("/live") as ws:
+            assert ws.receive_json()["zusatz"]["hitze"] == 7
+            assert c.post("/api/kampagne/neu", json={"name": "Teil 2"}).status_code == 201
+            while (n := ws.receive_json())["typ"] != "zusatz":
+                assert n["typ"] != "archiv"  # kommt danach – ohne die Meldung hinge der Test sonst
+            assert n["zusatz"]["hitze"] == 0

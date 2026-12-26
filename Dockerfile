@@ -24,6 +24,12 @@ soll = dict(x.split('=') for x in '$DIKTAT_SHA256'.split()); \
 [u.urlretrieve(f'https://huggingface.co/$DIKTAT_MODELL/resolve/$DIKTAT_STAND/{n}', f'{d}/{n}') for n in soll]; \
 falsch = [n for n, h in soll.items() if hashlib.file_digest(open(f'{d}/{n}', 'rb'), 'sha256').hexdigest() != h]; \
 sys.exit(f'Prüfsumme falsch: {falsch}' if falsch else 0)"
+# Englische Stimme für Runden, die auf Englisch erzählen (Piper, „norman“, Aufnahmen von LibriVox – gemeinfrei)
+ARG STIMME_EN=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/norman/medium/en_US-norman-medium.onnx
+ARG STIMME_EN_SHA256=b9739443232a80a59c7d18810dd856899bf16a7964725f5ab81ea49b1351cb71
+RUN python -c "import hashlib, sys, urllib.request as u; p = '/app/stimmen/stimme-en.onnx'; \
+u.urlretrieve('$STIMME_EN', p); u.urlretrieve('$STIMME_EN.json', p + '.json'); \
+h = hashlib.file_digest(open(p, 'rb'), 'sha256').hexdigest(); sys.exit(0 if h == '$STIMME_EN_SHA256' else 'Prüfsumme der Stimme falsch')"
 COPY requirements.txt requirements-test.txt ./
 ARG TESTS=0
 RUN pip install --no-cache-dir -r $([ "$TESTS" = "1" ] && echo requirements-test.txt || echo requirements.txt)

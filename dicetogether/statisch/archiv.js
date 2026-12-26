@@ -4,10 +4,10 @@
 "use strict";
 
 const arch = { bereit: false, liste: null, offen: null, anfrage: 0 };
-const tag = (s) => new Date(s * 1000).toLocaleDateString("de-DE", { dateStyle: "medium" });
+const tag = (s) => new Date(s * 1000).toLocaleDateString(tr("de-DE", "en-US"), { dateStyle: "medium" });
 
 function archivBauen() {
-  $("#archiv").replaceChildren(el("h2", { text: "Archiv – beendete Abenteuer" }), el("div", { id: "archiv-inhalt" }));
+  $("#archiv").replaceChildren(el("h2", { text: tr("Archiv – beendete Abenteuer", "Archive – finished adventures") }), el("div", { id: "archiv-inhalt" }));
 }
 
 // Geladen wird nur, wenn der Reiter offen ist – sonst beim nächsten Öffnen
@@ -30,8 +30,8 @@ function archivListeZeichnen() {
   $("#archiv-inhalt").replaceChildren(arch.liste.length
     ? el("ul", { class: "archiv-liste" }, ...arch.liste.map((a) => el("li", {},
       el("button", { class: "archiv-karte", onclick: () => archivOeffnen(a.id) },
-        el("b", { text: a.name }), el("span", { class: "klein", text: `beendet am ${tag(a.beendet)} · ${a.eintraege} Einträge` })))))
-    : el("p", { class: "hinweis", text: "Noch kein Abenteuer beendet. Die Spielleitung beendet eines im Reiter „Erzählung“ unter „Kampagnen-Gedächtnis“ – dann landet es hier zum Nachlesen." }));
+        el("b", { text: a.name || OHNE_NAMEN }), el("span", { class: "klein", text: tr(`beendet am ${tag(a.beendet)} · ${a.eintraege} Einträge`, `ended on ${tag(a.beendet)} · ${a.eintraege} entries`) })))))
+    : el("p", { class: "hinweis", text: tr("Noch kein Abenteuer beendet. Die Spielleitung beendet eines im Reiter „Erzählung“ unter „Kampagnen-Gedächtnis“ – dann landet es hier zum Nachlesen.", "No finished adventures yet. The game master ends one in the “Story” tab under “Campaign memory” – then you can read it here.") }));
 }
 
 async function archivOeffnen(kid) {
@@ -43,30 +43,32 @@ async function archivOeffnen(kid) {
     const sl = (titel, text) => (istSl() && text ? el("details", { class: "kasten" }, el("summary", { text: titel }), absaetze(text)) : null);
     $("#archiv-inhalt").replaceChildren(...[ // (replaceChildren schriebe null als „null“ hin – daher gefiltert)
       el("div", { class: "archiv-kopf" },
-        el("button", { class: "knopf leise", text: "← alle Abenteuer", onclick: archivListeZeichnen }),
-        el("h3", { text: a.name || "Ohne Namen" }),
-        el("span", { class: "klein", text: a.beendet ? `beendet am ${tag(a.beendet)}` : "" }),
+        el("button", { class: "knopf leise", text: tr("← alle Abenteuer", "← all adventures"), onclick: archivListeZeichnen }),
+        el("h3", { text: a.name || OHNE_NAMEN }),
+        el("span", { class: "klein", text: a.beendet ? tr(`beendet am ${tag(a.beendet)}`, `ended on ${tag(a.beendet)}`) : "" }),
         el("span", { class: "luecke" }),
-        el("button", { class: "knopf leise", text: "🖼 Szenenbilder", onclick: () => { gal.gewaehlt = kid; ansichtWechseln("galerie"); galerieAuffrischen(); } }),
-        istSl() ? el("button", { class: "knopf leise gefahr", text: "🗑 Endgültig löschen", onclick: () => archivLoeschen(a) }) : null),
-      sl("Gedächtnis: Was bisher geschah", a.zusammenfassung),
-      sl("Welt & Kampagne", a.hintergrund),
-      sl("Wichtige Fakten", a.fakten?.join("\n")),
-      sl("Geheimer Plan", a.plan),
+        el("button", { class: "knopf leise", text: tr("🖼 Szenenbilder", "🖼 Scene pictures"), onclick: () => { gal.gewaehlt = kid; ansichtWechseln("galerie"); galerieAuffrischen(); } }),
+        istSl() ? el("button", { class: "knopf leise gefahr", text: tr("🗑 Endgültig löschen", "🗑 Delete for good"), onclick: () => archivLoeschen(a) }) : null),
+      sl(tr("Gedächtnis: Was bisher geschah", "Memory: The story so far"), a.zusammenfassung),
+      sl(tr("Welt & Kampagne", "World & campaign"), a.hintergrund),
+      sl(tr("Wichtige Fakten", "Important facts"), a.fakten?.join("\n")),
+      sl(tr("Geheimer Plan", "Secret plan"), a.plan),
       el("ol", { class: "erz-verlauf archiv-verlauf" }, ...(a.verlauf.length ? a.verlauf.map(archivEintrag)
-        : [el("li", { class: "hinweis", text: "In diesem Abenteuer wurde nichts erzählt." })]))].filter(Boolean));
+        : [el("li", { class: "hinweis", text: tr("In diesem Abenteuer wurde nichts erzählt.", "Nothing was told in this adventure.") })]))].filter(Boolean));
   } catch (err) { fehlerMelden(err); archivAuffrischen(); }
 }
 
 function archivEintrag(e) {
-  if (e.rolle === "wurf") return el("li", { class: "erz wurfzeile", text: `🎲 ${e.name} – ${e.text}` });
-  const art = e.rolle === "spielleitung" ? "sl" : `spieler ${e.name === "Tisch" ? "tisch" : ""}`;
-  return el("li", { class: `erz ${art}` }, el("div", { class: "wer", text: e.rolle === "spielleitung" ? "Spielleitung" : e.name }), absaetze(e.text));
+  if (e.rolle === "wurf") return e.wurf ? verlaufWurf(e) : el("li", { class: "erz wurfzeile", text: `🎲 ${vonWem(e)} – ${e.text}` });
+  const art = e.rolle === "spielleitung" ? "sl" : `spieler ${e.name === "Tisch" ? "tisch" : ""}`; // nicht übersetzen: Schlüssel
+  return el("li", { class: `erz ${art}` }, el("div", { class: "wer", text: vonWem(e) }), absaetze(textVon(e)));
 }
 
 function archivLoeschen(a) {
-  if (!confirm(`„${a.name}“ endgültig löschen?\n\nVerlauf, Protokoll, Gedächtnis, Szenenbilder dieses Abenteuers sind danach weg – auch für die Spieler.`)) return;
-  api("DELETE", `/api/archiv/${a.id}`).then(() => { melden(`„${a.name}“ gelöscht`); arch.offen = null; archivAuffrischen(); })
+  const name = a.name || OHNE_NAMEN;
+  if (!confirm(tr(`„${name}“ endgültig löschen?\n\nVerlauf, Protokoll, Gedächtnis, Szenenbilder dieses Abenteuers sind danach weg – auch für die Spieler.`,
+    `Delete “${name}” for good?\n\nThe story, log, memory and scene pictures of this adventure will be gone – for the players too.`))) return;
+  api("DELETE", `/api/archiv/${a.id}`).then(() => { melden(tr(`„${name}“ gelöscht`, `“${name}” deleted`)); arch.offen = null; archivAuffrischen(); })
     .catch(fehlerMelden);
 }
 
@@ -75,28 +77,31 @@ function archivLoeschen(a) {
 function abenteuerBeenden() {
   let d = $("#dlg-beenden");
   if (!d) { d = el("dialog", { id: "dlg-beenden" }); document.body.append(d); }
-  const name = $("#k-name").value.trim() || "dieses Abenteuer";
-  const neu = el("input", { maxlength: 80, placeholder: "z. B. „Neonregen – Teil 2“", required: true });
+  const name = $("#k-name").value.trim() || tr("dieses Abenteuer", "this adventure");
+  const neu = el("input", { maxlength: 80, placeholder: tr("z. B. „Neonregen – Teil 2“", "e.g. “Neon Rain – Part 2”"), required: true });
   const los = (alte) => {
-    if (!neu.value.trim()) { neu.focus(); return melden("Bitte dem neuen Abenteuer einen Namen geben.", true); }
-    if (alte === "loeschen" && !confirm(`„${name}“ wirklich endgültig löschen?\n\nVerlauf, Protokoll, Gedächtnis und Szenenbilder sind danach weg.`)) return;
+    if (!neu.value.trim()) { neu.focus(); return melden(tr("Bitte dem neuen Abenteuer einen Namen geben.", "Please give the new adventure a name."), true); }
+    if (alte === "loeschen" && !confirm(tr(`„${name}“ wirklich endgültig löschen?\n\nVerlauf, Protokoll, Gedächtnis und Szenenbilder sind danach weg.`,
+      `Really delete “${name}” for good?\n\nThe story, log, memory and scene pictures will be gone.`))) return;
     const knoepfe = [...d.querySelectorAll("button")];
     knoepfe.forEach((b) => { b.disabled = true; }); // ein Doppelklick würde sonst auch das neue Abenteuer gleich beenden
     api("POST", "/api/kampagne/neu", { name: neu.value, alte })
-      .then(() => { d.close(); melden(alte === "loeschen" ? `„${name}“ gelöscht – „${neu.value.trim()}“ beginnt` : `„${name}“ liegt im Archiv – „${neu.value.trim()}“ beginnt`); })
+      .then(() => { d.close(); melden(alte === "loeschen"
+        ? tr(`„${name}“ gelöscht – „${neu.value.trim()}“ beginnt`, `“${name}” deleted – “${neu.value.trim()}” begins`)
+        : tr(`„${name}“ liegt im Archiv – „${neu.value.trim()}“ beginnt`, `“${name}” is in the archive – “${neu.value.trim()}” begins`)); })
       .catch(fehlerMelden)
       .finally(() => knoepfe.forEach((b) => { b.disabled = false; }));
   };
   d.replaceChildren(
-    el("h3", { text: `„${name}“ beenden` }),
-    el("label", { class: "feld" }, el("span", { text: "Name des neuen Abenteuers" }), neu),
-    el("p", { class: "klein", text: "Was soll mit dem bisherigen passieren? Die Figuren bleiben in beiden Fällen erhalten." }),
+    el("h3", { text: tr(`„${name}“ beenden`, `End “${name}”`) }),
+    el("label", { class: "feld" }, el("span", { text: tr("Name des neuen Abenteuers", "Name of the new adventure") }), neu),
+    el("p", { class: "klein", text: tr("Was soll mit dem bisherigen passieren? Die Figuren bleiben in beiden Fällen erhalten.", "What should happen to the current one? The characters are kept either way.") }),
     el("div", { class: "beenden-wahl" },
       el("button", { class: "knopf", onclick: () => los("archiv") },
-        el("b", { text: "📚 Ins Archiv" }), el("span", { class: "klein", text: "Alle können es im Reiter „Archiv“ nachlesen. Szenenbilder bleiben." })),
+        el("b", { text: tr("📚 Ins Archiv", "📚 To the archive") }), el("span", { class: "klein", text: tr("Alle können es im Reiter „Archiv“ nachlesen. Szenenbilder bleiben.", "Everyone can read it in the “Archive” tab. Scene pictures are kept.") })),
       el("button", { class: "knopf gefahr", onclick: () => los("loeschen") },
-        el("b", { text: "🗑 Komplett löschen" }), el("span", { class: "klein", text: "Verlauf, Protokoll, Gedächtnis und Szenenbilder – endgültig." }))),
-    el("div", { class: "aktionen" }, el("button", { class: "knopf leise", text: "Abbrechen", onclick: () => d.close() })));
+        el("b", { text: tr("🗑 Komplett löschen", "🗑 Delete completely") }), el("span", { class: "klein", text: tr("Verlauf, Protokoll, Gedächtnis und Szenenbilder – endgültig.", "Story, log, memory and scene pictures – for good.") }))),
+    el("div", { class: "aktionen" }, el("button", { class: "knopf leise", text: tr("Abbrechen", "Cancel"), onclick: () => d.close() })));
   d.showModal();
   neu.focus();
 }

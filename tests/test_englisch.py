@@ -37,9 +37,9 @@ def test_englischer_katalog_aendert_den_deutschen_nicht():
     assert en["hintergruende"][0]["kurz"] == englisch.HINTERGRUENDE["streuner"]
     assert en["schwerpunkte"][0]["stufen"] == englisch.SCHWERPUNKTE["fahrass"]
     assert next(w for w in en["waffen"] if w["key"] == "leichte_pistole")["schaden"] == "1d6"
+    assert next(w for w in en["waffen"] if w["key"] == "messer")["schock"] == "1/AC 15"
     assert next(w for w in deutsch["waffen"] if w["key"] == "leichte_pistole")["schaden"] == "1W6"
-    assert en["fertigkeit_namen"]["nahkampf"] == "Stab" and en["attribut_namen"]["ges"] == ["DEX", "Dexterity"]
-    assert "attribut_namen" not in deutsch
+    assert next(w for w in deutsch["waffen"] if w["key"] == "messer")["schock"] == "1/RK 15"
 
 
 def test_unbekannte_eintraege_bleiben_deutsch():

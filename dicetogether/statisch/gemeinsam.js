@@ -18,6 +18,8 @@ function el(tag, attrs = {}, ...kinder) {
   return e;
 }
 
+// Würfel („1W6+2“) in der Schreibweise der Sprache; eintippen darf man beide
+const wuerfelText = (s) => String(s).replace(/(\d*)[dDwW](\d+)/g, tr("$1W$2", "$1d$2"));
 const zeichen = (n) => (n >= 0 ? `+${n}` : `${n}`);
 
 // Rolle dieses Browser-Tabs bei Spielleitungs-Konten: „sl“ (leiten) oder „spieler“ (mitspielen). Je Tab
@@ -34,7 +36,10 @@ for (const alt of Object.keys(localStorage).filter((k) => k.startsWith("spieltis
   localStorage.removeItem(alt);
 }
 // Sprache der Oberfläche („de“/„en“): gehört zum Konto (Server), hier zusätzlich gemerkt für die Anmeldeseite.
-// Englisch gibt es bisher für Anmeldung und Charaktererstellung – der Rest des Tisches folgt nach und nach.
+// So wird übersetzt (Regeln und Wortliste: UEBERSETZEN.md):
+//   im Skript   tr("deutsch", "english")
+//   in HTML     <button data-en="english">deutsch</button>, data-en-title/-placeholder/-aria-label für Attribute
+//   Servermeldungen übersetzt der Server selbst (meldungen_en.py)
 const SPRACHE_MERKEN = "dicetogether-sprache";
 let SPRACHE = "de";
 try {
@@ -44,21 +49,71 @@ const tr = (de, en) => (SPRACHE === "en" ? en : de);
 function spracheSetzen(s) {
   SPRACHE = s === "en" ? "en" : "de";
   document.documentElement.lang = SPRACHE;
-  try { localStorage.setItem(SPRACHE_MERKEN, SPRACHE); } catch { /* egal */ }
+  try { localStorage.setItem(SPRACHE_MERKEN, SPRACHE); } catch { return false; }
+  return true;
 }
-const EN_HINWEIS = "English is a work in progress: login and character creation are already in English, "
-  + "the rest of the table is still German and will follow step by step.";
+// Sprache am Tisch wechseln: neu laden, weil viele Texte schon gebaut sind. true = die Seite lädt gleich neu.
+// Kann der Browser sich die Sprache nicht merken, wird nicht geladen – sonst liefe das im Kreis.
+function spracheWechseln(s) {
+  if (s === SPRACHE || !spracheSetzen(s)) return false;
+  location.reload();
+  return true;
+}
 // Auswahl Deutsch / English (Anmeldung und Tisch); `gewaehlt(s)` bekommt „de“ oder „en“
 function spracheWahl(gewaehlt) {
   return el("div", { class: "sprachwahl" },
-    el("p", { text: "Sprache wählen · Choose your language" }),
+    el("p", { text: "Sprache wählen · Choose your language" }), // nicht übersetzen
     el("div", { class: "paar" },
-      el("button", { type: "button", class: "knopf", text: "🇩🇪 Deutsch", onclick: () => gewaehlt("de") }),
-      el("button", { type: "button", class: "knopf", text: "🇬🇧 English", onclick: () => gewaehlt("en") })),
-    el("p", { class: "klein", text: `English: ${EN_HINWEIS}` }));
+      el("button", { type: "button", class: "knopf", text: "🇩🇪 Deutsch", onclick: () => gewaehlt("de") }), // nicht übersetzen
+      el("button", { type: "button", class: "knopf", text: "🇬🇧 English", onclick: () => gewaehlt("en") }))); // nicht übersetzen
+}
+// Feste Texte einer Seite auf Englisch umstellen. Zurück auf Deutsch geht nur durch Neuladen.
+function seiteUebersetzen() {
+  if (SPRACHE !== "en") return;
+  document.querySelectorAll("[data-en]").forEach((e) => { e.textContent = e.dataset.en; });
+  for (const a of ["title", "placeholder", "aria-label"]) {
+    document.querySelectorAll(`[data-en-${a}]`).forEach((e) => e.setAttribute(a, e.getAttribute(`data-en-${a}`)));
+  }
 }
 // Sprache des Kontos speichern (angemeldet)
 const spracheSpeichern = (s) => api("PUT", "/api/ich/sprache", { sprache: s }).then(() => spracheSetzen(s));
+
+// Gespeichertes und an alle Gesendetes ist deutsch (Namen in den Bögen, Würfe, Wirkungen) und wird erst beim Anzeigen
+// übersetzt. Namen und Satzmuster kommen auf Englisch mit /api/regeln (`englisch`, gebaut in meldungen_en.py).
+let TEXTE = null;
+function texteSetzen(t) {
+  if (!t) return;
+  const wort = (o) => new Map(Object.entries(o));
+  const zurueck = (o) => new Map(Object.entries(o).map(([de, en]) => [en.toLowerCase(), de]));
+  const wortlaut = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  TEXTE = { begriffe: wort(t.begriffe), saetze: new Map(t.muster),
+    muster: t.muster.filter(([de]) => de.includes("{}"))
+      .map(([de, en]) => [new RegExp(`^${de.split("{}").map(wortlaut).join("(.*?)")}$`, "s"), en]),
+    namen: wort(t.namen), einheiten: wort(t.einheiten), cyberware: wort(t.cyberware), wahl: wort(t.wahl),
+    namenZurueck: zurueck(t.namen), einheitenZurueck: zurueck(t.einheiten), cyberwareZurueck: zurueck(t.cyberware),
+    wahlZurueck: zurueck(t.wahl) };
+}
+// Satz des Tisches („Kira verliert 5 LP (1/6)“) – wie meldungen_en.py: {0}, {0:t} = Wert übersetzen, {0:l} = Aufzählung, {0:g} = Geld
+function satzUebersetzt(text) {
+  if (!TEXTE || !text) return text;
+  if (TEXTE.saetze.has(text)) return TEXTE.saetze.get(text);
+  for (const [muster, en] of TEXTE.muster) {
+    const werte = muster.exec(text)?.slice(1);
+    if (werte) {
+      return en.replace(/\{(\d+)(?::(\w))?\}/g, (_, i, art) => (art === "t" ? uebersetzt(werte[i])
+        : art === "l" ? werte[i].split(/, (?![^()]*\))/).map(satzUebersetzt).join(", ")
+          : art === "g" ? `$${werte[i].replace(/ \$$/, "").replaceAll(".", ",")}` : werte[i]));
+    }
+  }
+  return /^\d{0,2}[dw]\d{1,3}([+-]\d+)?$/i.test(text) ? wuerfelText(text) : text;
+}
+const uebersetzt = (text) => TEXTE?.begriffe.get(text) ?? satzUebersetzt(text); // Begriff der Regeln oder Satz
+// Name aus dem Regelwerk, auch mit Anzahl: „Traumapflaster (3 Stück)“ ↔ “Trauma Patch (3 pcs)”
+const nameTauschen = (name, namen, einheiten, form = (s) => s) => {
+  const m = /^(.*) \((\d+) ([^\s)]+)\)$/s.exec(name);
+  return namen.get(form(name)) ?? (m ? `${namen.get(form(m[1])) ?? m[1]} (${m[2]} ${einheiten.get(form(m[3])) ?? m[3]})` : name);
+};
+const nameZeigen = (name) => (TEXTE && name ? nameTauschen(name, TEXTE.namen, TEXTE.einheiten) : name);
 
 // Parameter an eine Adresse hängen (ohne Wert: Adresse unverändert)
 const mitParam = (pfad, name, wert) => (wert ? `${pfad}${pfad.includes("?") ? "&" : "?"}${name}=${encodeURIComponent(wert)}` : pfad);
@@ -67,7 +122,8 @@ const mitModus = (pfad) => mitParam(pfad, "modus", tabModus());
 // `daten`: Objekt (als JSON) oder Blob (z. B. eine Tonaufnahme – mit seinem eigenen Typ)
 async function api(methode, pfad, daten) {
   const roh = daten instanceof Blob;
-  const kopf = tabModus() ? { "X-Modus": tabModus() } : {};
+  const kopf = { "X-Sprache": SPRACHE };
+  if (tabModus()) kopf["X-Modus"] = tabModus();
   if (daten) kopf["Content-Type"] = roh ? daten.type : "application/json";
   const antwort = await fetch(pfad, {
     method: methode,
@@ -79,7 +135,7 @@ async function api(methode, pfad, daten) {
     location.href = "/anmelden"; // Sitzung abgelaufen oder Konto geändert
   }
   const json = await antwort.json().catch(() => ({}));
-  if (!antwort.ok) throw new Error(json.fehler || `Fehler ${antwort.status}`);
+  if (!antwort.ok) throw new Error(json.fehler || tr(`Fehler ${antwort.status}`, `Error ${antwort.status}`));
   return json;
 }
 
@@ -111,14 +167,18 @@ function verbinden(beiNachricht, beiStatus = () => {}, beiAbmeldung = () => { lo
 
 // Wurf als lesbarer Text: „2W6 [3, 5] +1 Schießen = 9“
 function wurfZeile(w) {
-  const teile = w.zuschlaege.map((z) => `${zeichen(z.wert)} ${z.name}`);
-  const weg = w.weg?.length ? ` (weg: ${w.weg.join(", ")})` : "";  // Spezialist/Heiler: schlechtere Würfel fallen weg
+  const teile = w.zuschlaege.map((z) => `${zeichen(z.wert)} ${uebersetzt(z.name)}`);
+  const weg = w.weg?.length ? tr(` (weg: ${w.weg.join(", ")})`, ` (dropped: ${w.weg.join(", ")})`) : "";  // Spezialist/Heiler: schlechtere Würfel fallen weg
   return `[${w.wuerfel.join(", ")}]${weg} ${teile.join(" ")}`.trim();
 }
 
+// Freie Würfe benennen die Spieler selbst: dort nur ganze Sätze des Tisches übersetzen, keine einzelnen Begriffe
+const wurfTitel = (w) => (w.art === "frei" ? satzUebersetzt(w.titel) : uebersetzt(w.titel));
+const schockText = (s) => s.replace("RK", tr("RK", "AC"));
+
 function wurfErgebnisText(w) {
-  if (w.erfolg === true) return "Erfolg";
-  if (w.erfolg === false) return "Fehlschlag";
+  if (w.erfolg === true) return tr("Erfolg", "Success");
+  if (w.erfolg === false) return tr("Fehlschlag", "Failure");
   return "";
 }
 
@@ -127,11 +187,11 @@ const wurfKlasse = (w) => (w.erfolg === true ? "ok" : w.erfolg === false ? "nein
 // Schaden/Schock/Trauma eines Angriffs als Textzeilen: daneben zählt nur ein möglicher Schock,
 // Schaden und Trauma nur bei Treffer (oder wenn die RK des Ziels nicht angegeben war)
 function wurfExtras(w) {
-  if (w.erfolg === false) return w.schock ? [`Schock ${w.schock}`] : [];
+  if (w.erfolg === false) return w.schock ? [`${tr("Schock", "Shock")} ${schockText(w.schock)}`] : [];
   const zeilen = [];
-  if (w.schaden) zeilen.push(`Schaden ${w.schaden.summe}${w.schock ? ` · Schock ${w.schock}` : ""}`);
-  if (w.trauma) zeilen.push(`Trauma-Würfel ${w.trauma.summe}${w.trauma.faktor ? ` (×${w.trauma.faktor})` : ""}`);
-  if (w.folge) zeilen.push(w.folge); // z. B. „Ganger verliert 5 LP (1/6)“
+  if (w.schaden) zeilen.push(tr(`Schaden ${w.schaden.summe}`, `Damage ${w.schaden.summe}`) + (w.schock ? ` · ${tr("Schock", "Shock")} ${schockText(w.schock)}` : ""));
+  if (w.trauma) zeilen.push(tr(`Trauma-Würfel ${w.trauma.summe}`, `Trauma Die ${w.trauma.summe}`) + (w.trauma.faktor ? ` (×${String(w.trauma.faktor).replace(/^[x×]\s*/i, "")})` : ""));
+  if (w.folge) zeilen.push(satzUebersetzt(w.folge)); // z. B. „Ganger verliert 5 LP (1/6)“
   return zeilen;
 }
 

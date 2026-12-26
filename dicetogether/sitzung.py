@@ -10,13 +10,13 @@ from dataclasses import dataclass, field
 
 from . import gedaechtnis as gedaechtnis_mod, regeln
 from .speicher import json_aus_text
-from .spielleiter import MAX_GEDAECHTNIS, auswerten as steuerzeilen, figur_finden
+from .spielleiter import MAX_GEDAECHTNIS, SPRACHEN, auswerten as steuerzeilen, figur_finden
 
 MAX_EP = 10  # mehr als das in einer Sitzung ist sicher ein Lesefehler
 STANDARD_EP = 2
 
 SITZUNG_ENDE = """Du bist die Spielleitung einer Pen-&-Paper-Runde (Cyberpunk, Regeln „Cities Without Number“). Die \
-heutige Sitzung ist vorbei. Lies, was passiert ist, und antworte auf Deutsch genau in diesem Format:
+heutige Sitzung ist vorbei. Lies, was passiert ist, und antworte auf {sprache} genau in diesem Format (die Überschriften RÜCKBLICK und EP bleiben so):
 
 RÜCKBLICK:
 <„Was bisher geschah“ zum Vorlesen zu Beginn der nächsten Sitzung: 5–8 Sätze, lebendig erzählt, in der \
@@ -31,20 +31,20 @@ vorangebracht hat; +1 für eine besonders mutige, clevere oder gut gespielte Sze
 Vergib nur EP an die unten genannten Spielerfiguren."""
 
 
-def anfrage(figuren: list[dict], ereignisse: list[str], bisher: str) -> list[dict]:
+def anfrage(figuren: list[dict], ereignisse: list[str], bisher: str, sprache: str = "de") -> list[dict]:
     """Nachrichten für die KI: Figuren (mit Zielen), Gedächtnis der Kampagne und was in dieser Sitzung geschah."""
     namen = "\n".join(f"- {c['name']}" + (f" (Ziele: {' '.join(c['ziele'].split())[:200]})" if c.get("ziele") else "")
                       for c in figuren)
-    return [{"role": "system", "content": SITZUNG_ENDE},
+    return [{"role": "system", "content": SITZUNG_ENDE.format(sprache=SPRACHEN[sprache])},
             {"role": "user", "content": f"Spielerfiguren:\n{namen}\n\nBisher in der Kampagne:\n{bisher or '(nichts)'}"
                                         f"\n\nDiese Sitzung:\n" + ("\n".join(ereignisse) or "(kaum etwas passiert)")}]
 
 
-def auswerten(roh: str, figuren: list[dict]) -> dict:
+def auswerten(roh: str, figuren: list[dict], sprache: str = "de") -> dict:
     """Antwort der KI → {"rueckblick": Text, "ep": [{charakter_id, name, ep, grund}]} – jede Figur genau einmal;
     wen die KI vergisst oder falsch schreibt, der bekommt den Standardwert (die Spielleitung sieht es ohnehin)."""
-    teile = re.split(r"^\s*\**\s*EP\s*:?\s*\**\s*$", roh, maxsplit=1, flags=re.M | re.I)
-    rueckblick = re.sub(r"^\s*\**\s*R(?:Ü|UE|U)CKBLICK\s*:?\s*\**\s*", "", teile[0].strip(), flags=re.I).strip()
+    teile = re.split(r"^\s*\**\s*(?:EP|XP)\s*:?\s*\**\s*$", roh, maxsplit=1, flags=re.M | re.I)
+    rueckblick = re.sub(r"^\s*\**\s*(?:R(?:Ü|UE|U)CKBLICK|RECAP)\s*:?\s*\**\s*", "", teile[0].strip(), flags=re.I).strip()
     vorschlaege: dict[str, tuple[int, str]] = {}
     for zeile in (teile[1] if len(teile) > 1 else "").splitlines():
         stuecke = [s.strip(" -*•\t") for s in zeile.split("|")]
@@ -53,9 +53,10 @@ def auswerten(roh: str, figuren: list[dict]) -> dict:
         c = figur_finden(stuecke[0], figuren)
         if c and c["id"] not in vorschlaege:
             vorschlaege[c["id"]] = (min(int(m.group()), MAX_EP), " ".join(stuecke[2:]).strip()[:200])
+    dabei = "was there" if sprache == "en" else "dabei gewesen"
     ep = [{"charakter_id": c["id"], "name": c["name"],
            "ep": vorschlaege.get(c["id"], (STANDARD_EP, ""))[0],
-           "grund": vorschlaege.get(c["id"], (0, ""))[1] or ("dabei gewesen" if c["id"] not in vorschlaege else "")}
+           "grund": vorschlaege.get(c["id"], (0, ""))[1] or (dabei if c["id"] not in vorschlaege else "")}
           for c in figuren]
     return {"rueckblick": rueckblick[:3000], "ep": ep}
 
@@ -98,13 +99,14 @@ MAX_ZEILE = 6000  # eine Zeile (lange Erzählung) darf einen Abschnitt nicht all
 
 
 def gedaechtnis_anfrage(figuren: list[dict], eintraege: list[dict], ereignisse: list[str],
-                        ueberschrift: str = "Diese Sitzung") -> list[dict]:
+                        ueberschrift: str = "Diese Sitzung", sprache: str = "de") -> list[dict]:
     """Nachrichten für die KI: Spielerfiguren (nicht notieren), was schon notiert ist (nur Namen – kurz), die Sitzung."""
     bekannt = []
     for typ, status, titel in gedaechtnis_mod.GRUPPEN:
         if namen := [e["name"] for e in gedaechtnis_mod.gruppe(eintraege[:MAX_NAMEN], typ, status)]:
             bekannt.append(f"{titel}: {', '.join(namen)}")
-    return [{"role": "system", "content": GEDAECHTNIS_ENDE},
+    return [{"role": "system", "content": GEDAECHTNIS_ENDE + ("\nSchreibe neue Namen und alle Texte auf Englisch."
+                                                                  if sprache == "en" else "")},
             {"role": "user", "content": f"Spielerfiguren (nicht notieren): {', '.join(c['name'] for c in figuren) or '–'}"
                                         f"\n\nSchon notiert:\n" + ("\n".join(bekannt) or "(noch nichts)")
                                         + f"\n\n{ueberschrift}:\n" + ("\n".join(ereignisse) or "(kaum etwas passiert)")}]

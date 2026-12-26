@@ -3,33 +3,32 @@
 // Nutzt el, api, melden, zustand, waehlen aus tisch.js / gemeinsam.js.
 "use strict";
 
-const SCHRITTE = ["Start", "Attribute", "Hintergrund", "Vorzüge", "Schwerpunkt", "Fertigkeiten", "Ausrüstung", "Cyberware", "Fertig"];
-const SCHRITTE_EN = { Start: "Start", Attribute: "Attributes", Hintergrund: "Background", "Vorzüge": "Edges", Schwerpunkt: "Focus",
-  Fertigkeiten: "Skills", "Ausrüstung": "Gear", Cyberware: "Cyberware", Fertig: "Done" };
-const schrittName = (s) => tr(s, SCHRITTE_EN[s]);
+const SCHRITTE = [
+  ["start", tr("Start", "Start")], ["attribute", tr("Attribute", "Attributes")], ["hintergrund", tr("Hintergrund", "Background")],
+  ["vorzuege", tr("Vorzüge", "Edges")], ["schwerpunkt", tr("Schwerpunkt", "Focus")], ["fertigkeiten", tr("Fertigkeiten", "Skills")],
+  ["ausruestung", tr("Ausrüstung", "Gear")], ["cyberware", "Cyberware"], ["fertig", tr("Fertig", "Done")],
+];
 const KOERPER = ["str", "ges", "kon"], GEIST = ["int", "wei", "cha"];
 let E = null; // Zustand des Assistenten
-let KAT = null; // Regelkatalog vom Server – deutsch, für die Charaktererstellung auf Englisch auch englisch
-const katSprache = () => (KAT?.attribut_namen ? "en" : "de"); // nur der englische bringt eigene Namen mit
-async function katalogLaden(sprache) { // ein Platz wie bisher: Bogen und Zusatzregeln (zusatz.js) lesen KAT deutsch
-  if (!KAT || katSprache() !== sprache) KAT = await api("GET", `/api/regelwerk?v=2${sprache === "en" ? "&sprache=en" : ""}`);
+let KAT = null; // Regelkatalog vom Server in der Sprache der Seite
+async function katalogLaden() {
+  KAT ??= await api("GET", `/api/regelwerk?v=2${SPRACHE === "en" ? "&sprache=en" : ""}`);
 }
-// Englischer Katalog bringt eigene Attribut- und Fertigkeitsnamen mit (der übrige Tisch ist noch deutsch)
-const attribute = () => zustand.regeln.attribute.map(([k, kurz, name]) => (KAT?.attribut_namen ? [k, ...KAT.attribut_namen[k]] : [k, kurz, name]));
+const attribute = () => zustand.regeln.attribute;
 // englischer Originalname in Klammern – nur, wenn der angezeigte Name ein anderer ist
 const orig = (x) => (x.original && x.original !== x.name ? ` (${x.original})` : "");
 
-const fertName = (k) => KAT?.fertigkeit_namen?.[k] || zustand.regeln.fertigkeiten.find(([x]) => x === k)?.[1] || k;
+const fertName = (k) => zustand.regeln.fertigkeiten.find(([x]) => x === k)?.[1] || k;
 const attrName = (k) => attribute().find(([x]) => x === k)?.[2] || k;
-const alleFert = () => zustand.regeln.fertigkeiten.map(([k, n]) => [k, KAT?.fertigkeit_namen?.[k] || n]);
+const alleFert = () => zustand.regeln.fertigkeiten.map(([k, n]) => [k, n]);
 const kampfFert = () => zustand.regeln.kampf_fertigkeiten.map((k) => [k, fertName(k)]);
 const mod = (w) => (w <= 3 ? -2 : w <= 7 ? -1 : w <= 13 ? 0 : w <= 17 ? 1 : 2);
 const ZAHL = { de: new Intl.NumberFormat("de-DE"), en: new Intl.NumberFormat("en-US") }; // einmal statt je Preis
 const dollar = (n) => (SPRACHE === "en" ? `$${ZAHL.en.format(n)}` : `${ZAHL.de.format(n)} $`);
-const TOKEN = { stat1: ["+1 auf ein Attribut", "+1 to an attribute"], koerper2: ["+2 körperlich", "+2 physical"],
-  geist2: ["+2 geistig", "+2 mental"], kampf: ["Kampffertigkeit nach Wahl", "Any combat skill"],
-  fertigkeit: ["Fertigkeit nach Wahl", "Any skill"] };
-const tokenText = (t) => (TOKEN[t] ? tr(...TOKEN[t]) : fertName(t));
+const TOKEN = { stat1: tr("+1 auf ein Attribut", "+1 to an attribute"), koerper2: tr("+2 körperlich", "+2 physical"),
+  geist2: tr("+2 geistig", "+2 mental"), kampf: tr("Kampffertigkeit nach Wahl", "Any combat skill"),
+  fertigkeit: tr("Fertigkeit nach Wahl", "Any skill") };
+const tokenText = (t) => TOKEN[t] || fertName(t);
 
 function auswahl(optionen, wert, beiAenderung, leer = tr("– wählen –", "– choose –")) {
   const s = el("select", { onchange: () => { beiAenderung(s.value); zeichnen(); } },
@@ -40,15 +39,13 @@ function auswahl(optionen, wert, beiAenderung, leer = tr("– wählen –", "–
 }
 
 async function erschaffungStarten() {
-  await katalogLaden(SPRACHE);
+  await katalogLaden();
   E = { schritt: 0, name: "", ziele: "", methode: "", wurf: null, vierzehn: "", verteilt: {}, hg: "", hgArt: "",
     lernWahl: ["", ""], wuerfe: [], vorzuege: [], vorzugWahl: {}, schwerpunkte: [], fokusWahl: {}, bonus: "",
     ersatz: {}, ausr: "paket", paket: "", einkauf: [], startteil: "", cyber: [] };
   let d = $("#dlg-erschaffung");
   if (!d) {
     d = el("dialog", { id: "dlg-erschaffung", class: "breit" });
-    // Bogen und Zusatzregeln lesen KAT auf Deutsch: den englischen nach der Erstellung wieder vergessen
-    d.addEventListener("close", () => { if (katSprache() === "en") KAT = null; });
     document.body.append(d);
   }
   zeichnen();
@@ -131,7 +128,6 @@ function schrittStart() {
   return el("div", {},
     el("p", { text: tr("Der Assistent führt durch die Erstellung nach dem Regelwerk. Würfe macht der Server – sie stehen offen im Protokoll.",
       "The wizard guides you through character creation by the rules. The server rolls the dice – every roll is shown openly in the log.") }),
-    SPRACHE === "en" ? el("p", { class: "klein", text: EN_HINWEIS }) : null,
     el("label", { class: "feld" }, el("span", { text: tr("Name", "Name") }),
       el("input", { value: E.name, maxlength: 80, oninput: (e) => { E.name = e.target.value; knopfPruefen(); } })),
     el("label", { class: "feld" }, el("span", { text: tr("Ziel – was treibt die Figur an? (Geld, Rache, eine bessere Welt …)",
@@ -320,7 +316,7 @@ function schrittAusruestung() {
   const einkaufbar = [...KAT.waffen, ...KAT.ruestungen, ...KAT.ausruestung, ...KAT.medikamente]
     .filter((x) => !x.kontakt && x.preis > 0);
   const kosten = E.einkauf.reduce((s, k) => s + einkaufbar.find((x) => x.key === k).preis, 0);
-  const eintrag = (x) => [x.key, `${x.name} – ${dollar(x.preis)}${x.schaden ? ` (${x.schaden})` : ""}${x.rk_fern ? ` (${tr("RK", "AC")} ${x.rk_fern}/${x.rk_nah})` : ""}`];
+  const eintrag = (x) => [x.key, `${x.name} – ${dollar(x.preis)}${x.schaden ? ` (${wuerfelText(x.schaden)})` : ""}${x.rk_fern ? ` (${tr("RK", "AC")} ${x.rk_fern}/${x.rk_nah})` : ""}`];
   const art = el("div", { class: "paar" },
     el("button", { class: E.ausr === "paket" ? "knopf aktiv" : "knopf", text: tr("Startpaket", "Starting package"), onclick: () => { E.ausr = "paket"; zeichnen(); } }),
     el("button", { class: E.ausr === "einkauf" ? "knopf aktiv" : "knopf", text: tr(`Selbst einkaufen (${dollar(KAT.startgeld)} + 1 Teil bis ${dollar(KAT.startteil_max)})`, `Buy your own (${dollar(KAT.startgeld)} + 1 item up to ${dollar(KAT.startteil_max)})`), onclick: () => { E.ausr = "einkauf"; zeichnen(); } }));
@@ -403,27 +399,27 @@ function schrittFertig(b) {
 // ---------------------------------------------------------------- Prüfen, blättern, abschicken
 
 function fehlt(b) {
-  switch (SCHRITTE[E.schritt]) {
-    case "Start": return E.name.trim() ? "" : tr("Bitte einen Namen eingeben.", "Please enter a name.");
-    case "Attribute": return attribute().every(([k]) => b.attr[k] >= 3) ? "" : tr("Bitte Attribute würfeln oder verteilen.", "Please roll or assign your attributes.");
-    case "Hintergrund":
+  switch (SCHRITTE[E.schritt][0]) {
+    case "start": return E.name.trim() ? "" : tr("Bitte einen Namen eingeben.", "Please enter a name.");
+    case "attribute": return attribute().every(([k]) => b.attr[k] >= 3) ? "" : tr("Bitte Attribute würfeln oder verteilen.", "Please roll or assign your attributes.");
+    case "hintergrund":
       if (!E.hg || !E.hgArt) return tr("Bitte Hintergrund und Art der Fertigkeiten wählen.", "Please choose a background and how to get your skills.");
       if (E.hgArt === "waehlen" && E.lernWahl.some((x) => !x)) return tr("Bitte zwei Fertigkeiten wählen.", "Please pick two skills.");
       if (E.hgArt === "wuerfeln" && (E.wuerfe.filter(Boolean).length < 3 || E.wuerfe.some((w) => ["stat1", "koerper2", "geist2"].includes(w.token)
         && w.attr.filter(Boolean).length < (w.token === "stat1" ? 1 : 2)))) return tr("Bitte alle drei Würfe machen und Attribute wählen.", "Please make all three rolls and choose the attributes.");
       return b.offen.some((p) => /^(frei|schnell|lern|wurf)/.test(p.wahl)) ? tr("Bitte die Fertigkeiten nach Wahl festlegen.", "Please pick the skills of your choice.") : "";
-    case "Vorzüge":
+    case "vorzuege":
       if (E.vorzuege.length !== b.vorzugSoll) return tr(`Bitte genau ${b.vorzugSoll} Vorzüge wählen.`, `Please choose exactly ${b.vorzugSoll} edges.`);
       if (b.aussenseiter && E.vorzuege.includes("wunderkind")) return tr("„Wunderkind“ geht nicht zusammen mit der Außenseiter-Regel.", "“Prodigy” can't be combined with the outsider rule.");
       if (b.offen.some((p) => p.wahl.startsWith("vz_"))) return tr("Bitte die Bonusfertigkeit der Vorzüge wählen.", "Please choose the bonus skill of your edges.");
       return E.vorzuege.includes("wunderkind") && !E.vorzugWahl.wunderkind_attr ? tr("Bitte das Attribut für „Wunderkind“ wählen.", "Please choose the attribute for “Prodigy”.") : "";
-    case "Schwerpunkt":
+    case "schwerpunkt":
       if (E.schwerpunkte.length !== b.fokusSoll) return tr(`Bitte genau ${b.fokusSoll} Schwerpunkt-Stufe(n) wählen.`, `Please choose exactly ${b.fokusSoll} focus level(s).`);
       if (E.schwerpunkte.includes("naturbelassen") && !E.vorzugWahl.natur_attr) return tr("Bitte das Attribut für „Naturbelassen“ wählen.", "Please choose the attribute for “All Natural”.");
       return b.offen.some((p) => p.wahl.startsWith("sp_")) ? tr("Bitte die Fertigkeit des Schwerpunkts wählen.", "Please choose the skill of your focus.") : "";
-    case "Fertigkeiten": return b.offen.length || b.ueberlauf.length ? tr("Bitte die offenen Fertigkeiten auswählen.", "Please choose the open skills.") : "";
-    case "Ausrüstung": return E.ausr === "paket" && !E.paket ? tr("Bitte ein Startpaket wählen.", "Please choose a starting package.") : "";
-    case "Cyberware": {
+    case "fertigkeiten": return b.offen.length || b.ueberlauf.length ? tr("Bitte die offenen Fertigkeiten auswählen.", "Please choose the open skills.") : "";
+    case "ausruestung": return E.ausr === "paket" && !E.paket ? tr("Bitte ein Startpaket wählen.", "Please choose a starting package.") : "";
+    case "cyberware": {
       if (!cyberErlaubt()) return "";
       const s = cyberStand(b);
       const einmal = E.cyber.concat(s.mit.map((x) => x.key)).filter((k) => !KAT.cyber_mehrfach.includes(k));
@@ -461,9 +457,9 @@ function zeichnen() {
   const fehler = fehlt(b);
   const letzter = E.schritt === SCHRITTE.length - 1;
   d.replaceChildren(
-    el("h2", {}, `${tr("Charakter erstellen", "Create character")} · ${E.schritt + 1}/${SCHRITTE.length} ${schrittName(SCHRITTE[E.schritt])} `,
+    el("h2", {}, `${tr("Charakter erstellen", "Create character")} · ${E.schritt + 1}/${SCHRITTE.length} ${SCHRITTE[E.schritt][1]} `,
       el("button", { class: "mini leise", text: "✕", onclick: () => d.close() })),
-    el("nav", { class: "schritte" }, SCHRITTE.map((s, i) => el("span", { class: i === E.schritt ? "aktiv" : i < E.schritt ? "erledigt" : "", text: schrittName(s) }))),
+    el("nav", { class: "schritte" }, SCHRITTE.map(([, name], i) => el("span", { class: i === E.schritt ? "aktiv" : i < E.schritt ? "erledigt" : "", text: name }))),
     el("div", { class: "schritt-inhalt" }, INHALT[E.schritt](b)),
     el("div", { class: "paar schritt-knoepfe" },
       el("button", { class: "knopf leise", text: tr("◀ Zurück", "◀ Back"), disabled: E.schritt === 0, onclick: () => { E.schritt -= 1; zeichnen(); } }),
@@ -483,12 +479,12 @@ function knopfPruefen() { // nach Eingaben, die nicht neu zeichnen (sonst spring
 // ---------------------------------------------------------------- Auswahl aus dem Regelwerk im Bogen
 
 async function katalogWaehlen(typen, titel) {
-  await katalogLaden("de"); // der Bogen ist (noch) deutsch
+  await katalogLaden();
   const c = aktuell();
   const liste = typen.flatMap((t) => KAT[t]).filter((x) => x.preis > 0 || x.typ === "waffe");
   let d = $("#dlg-katalog");
   if (!d) { d = el("dialog", { id: "dlg-katalog", class: "breit" }); document.body.append(d); }
-  const suche = el("input", { type: "search", placeholder: "Suchen …", "aria-label": "Suchen", oninput: () => fuellen() });
+  const suche = el("input", { type: "search", placeholder: tr("Suchen …", "Search …"), "aria-label": tr("Suchen", "Search"), oninput: () => fuellen() });
   const ul = el("ul", { class: "katalog-liste" });
   let geld = c.geld; // nach Käufen hier mitgeführt (der Live-Stand kommt etwas später)
   const kopf = el("h2", {});
@@ -497,29 +493,31 @@ async function katalogWaehlen(typen, titel) {
   const holen = async (x, kaufen) => {
     try {
       await api("POST", `/api/charaktere/${c.id}/gegenstand`, { key: x.key, kaufen });
-      melden(`${x.name} eingetragen${kaufen ? ` (−${dollar(x.preis)})` : ""}`);
+      melden(tr(`${x.name} eingetragen`, `${x.name} added`) + (kaufen ? ` (−${dollar(x.preis)})` : ""));
       if (kaufen) { geld -= x.preis; kopfZeigen(); fuellen(); }
     } catch (e) { melden(e.message, true); }
   };
-  const werte = (x) => [x.schaden && `Schaden ${x.schaden}`, x.schock && `Schock ${x.schock}`, x.trauma_wuerfel && `Trauma ${x.trauma_wuerfel} ${x.trauma_faktor}`,
-    x.reichweite && `Reichweite ${x.reichweite}`, x.rk_fern && `RK ${x.rk_fern}/${x.rk_nah}`, x.abfangen && `Abfangen ${x.abfangen}`,
-    x.typ === "cyberware" && `${x.art} · ${KAT.tarnung[x.tarnung]} · Systembelastung ${x.belastung}`,
-    x.typ !== "cyberware" && x.last != null && `Last ${x.last}`, x.kontakt && "nur über Kontakt", x.hinweis, x.kurz].filter(Boolean).join(" · ");
+  const werte = (x) => [x.schaden && tr(`Schaden ${wuerfelText(x.schaden)}`, `Damage ${wuerfelText(x.schaden)}`), x.schock && tr(`Schock ${x.schock}`, `Shock ${x.schock}`), x.trauma_wuerfel && `Trauma ${wuerfelText(x.trauma_wuerfel)} ${x.trauma_faktor}`,
+    x.reichweite && tr(`Reichweite ${x.reichweite}`, `Range ${x.reichweite}`), x.rk_fern && tr(`RK ${x.rk_fern}/${x.rk_nah}`, `AC ${x.rk_fern}/${x.rk_nah}`), x.abfangen && tr(`Abfangen ${x.abfangen}`, `Soak ${x.abfangen}`),
+    x.typ === "cyberware" && `${x.art} · ${KAT.tarnung[x.tarnung]} · ${tr("Systembelastung", "System Strain")} ${x.belastung}`,
+    x.typ !== "cyberware" && x.last != null && tr(`Last ${x.last}`, `Enc. ${x.last}`), x.kontakt && tr("nur über Kontakt", "only through a contact"), x.hinweis, x.kurz].filter(Boolean).join(" · ");
   function fuellen() {
     const s = suche.value.trim().toLowerCase();
     ul.replaceChildren(...liste.filter((x) => !s || `${x.name} ${x.original}`.toLowerCase().includes(s)).map((x) => el("li", {},
-      el("div", {}, el("b", { text: `${x.name} ` }), el("span", { class: "klein", text: `(${x.original}) · ${dollar(x.preis)}` })),
+      el("div", {}, el("b", { text: x.name }), el("span", { class: "klein", text: `${orig(x)} · ${dollar(x.preis)}` })),
       el("div", { class: "klein", text: werte(x) }),
-      el("span", {}, el("button", { class: "mini", text: "Eintragen", onclick: () => holen(x, false) }), kaufKnopf(x)))));
+      el("span", {}, el("button", { class: "mini", text: tr("Eintragen", "Add"), onclick: () => holen(x, false) }), kaufKnopf(x)))));
   }
   function kaufKnopf(x) {
     if (!darf(c)) return null; // kaufen ist Sache des Spielers – die Spielleitung trägt nur ein (berichtigen, schenken)
-    return el("button", { class: "mini", text: `Kaufen −${dollar(x.preis)}`, disabled: x.preis > geld, onclick: () => holen(x, true) });
+    return el("button", { class: "mini", text: tr(`Kaufen −${dollar(x.preis)}`, `Buy −${dollar(x.preis)}`), disabled: x.preis > geld, onclick: () => holen(x, true) });
   }
   kopfZeigen();
   d.replaceChildren(kopf, suche, ul, el("p", { class: "klein", text: typen.includes("cyberware")
-    ? "Preise ohne Eingriff beim Cyberdoc. Wirkung auf Attribute, Rüstung und Waffen trägt der Tisch selbst ein; Wartung 5 % im Monat."
-    : "Werte aus dem Regelwerk. Waffen landen mit allen Werten in der Waffenliste, Rüstung wird angezogen." }));
+    ? tr("Preise ohne Eingriff beim Cyberdoc. Wirkung auf Attribute, Rüstung und Waffen trägt der Tisch selbst ein; Wartung 5 % im Monat.",
+      "Prices without the ripperdoc's fee. The table enters effects on attributes, armor and weapons itself; maintenance is 5% per month.")
+    : tr("Werte aus dem Regelwerk. Waffen landen mit allen Werten in der Waffenliste, Rüstung wird angezogen.",
+      "Values from the rules. Weapons go into the weapon list with all their values, armor is put on.") }));
   fuellen();
   d.showModal();
 }

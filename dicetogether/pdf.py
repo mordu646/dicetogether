@@ -9,16 +9,25 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from . import regeln
+from . import englisch, meldungen_en, regeln
 from .speicher import FREITEXTE, atomar_schreiben
 
 log = logging.getLogger("dicetogether.pdf")
 VORLAGEN = Path(__file__).parent / "vorlagen"
 _umgebung = Environment(loader=FileSystemLoader(VORLAGEN), autoescape=select_autoescape(["html"]))
 _umgebung.filters["zeichen"] = regeln.zeichen
-# 1.0 → „1“, 0.25 → „0,25“, 12000 → „12.000“ (deutsche Schreibweise)
-_umgebung.filters["zahl"] = lambda z: f"{z:,.2f}".rstrip("0").rstrip(".").replace(",", "X").replace(".", ",").replace("X", ".")
 _umgebung.globals["zip"] = zip
+
+
+def _zahl(z: float, sprache: str) -> str:
+    """1.0 → „1“, 0.25 → „0,25“, 12000 → „12.000“ (englisch „0.25“ und „12,000“)"""
+    text = f"{z:,.2f}".rstrip("0").rstrip(".")
+    return text if sprache == "en" else text.translate(str.maketrans(",.", ".,"))
+
+
+def _geld(z: float, sprache: str) -> str:
+    """„12.000 $“, englisch „$12,000“"""
+    return f"{'-' if z < 0 else ''}${_zahl(abs(z), sprache)}" if sprache == "en" else f"{_zahl(z, sprache)} $"
 
 
 def sicherer_name(text: str, ersatz: str) -> str:
@@ -26,15 +35,20 @@ def sicherer_name(text: str, ersatz: str) -> str:
     return re.sub(r"[^A-Za-z0-9ÄÖÜäöüß_-]+", "-", text).strip("-") or ersatz
 
 
-def dateiname(c: dict) -> str:
-    return f"{sicherer_name(c['name'], 'Charakter')}-{c['id']}.pdf"
+def dateiname(c: dict, sprache: str = "de") -> str:
+    return f"{sicherer_name(c['name'], 'Character' if sprache == 'en' else 'Charakter')}-{c['id']}.pdf"
 
 
-def html_fuer(c: dict) -> str:
+def html_fuer(c: dict, sprache: str = "de") -> str:
+    en = sprache == "en"
     return _umgebung.get_template("bogen_pdf.html").render(
-        c=c, w=regeln.abgeleitet(c), attribute=regeln.ATTRIBUTE,
-        fertigkeiten=regeln.FERTIGKEITEN,
-        rettungswuerfe=regeln.RETTUNGSWUERFE, freitexte=FREITEXTE)
+        c=meldungen_en.bogen(c) if en else c, w=regeln.abgeleitet(c),  # gerechnet wird mit den deutschen Namen
+        attribute=[(k, englisch.ATTRIBUTE[k][1] if en else name) for k, _, name in regeln.ATTRIBUTE],
+        fertigkeiten=[(k, englisch.FERTIGKEITEN[k] if en else name) for k, name, _ in regeln.FERTIGKEITEN],
+        rettungswuerfe=[(k, englisch.RETTUNGSWUERFE[k] if en else name) for k, name, _ in regeln.RETTUNGSWUERFE],
+        freitexte=[(k, englisch.FREITEXTE[k] if en else titel) for k, titel, _ in FREITEXTE],
+        sprache="en" if en else "de", t=lambda deutsch, english: english if en else deutsch,
+        zahl=lambda z: _zahl(z, sprache), geld=lambda z: _geld(z, sprache))
 
 
 def _nur_lokal(url: str, *args, **kwargs):
@@ -50,8 +64,8 @@ def pdf_aus_html(html: str) -> bytes:
     return HTML(string=html, url_fetcher=_nur_lokal).write_pdf()
 
 
-def erzeugen(c: dict) -> bytes:
-    return pdf_aus_html(html_fuer(c))
+def erzeugen(c: dict, sprache: str = "de") -> bytes:
+    return pdf_aus_html(html_fuer(c, sprache))
 
 
 class PdfDienst:
@@ -72,28 +86,28 @@ class PdfDienst:
         self._fingerabdruck: dict[str, str] = {}
         self._lock = threading.Lock()
 
-    def vormerken(self, c: dict) -> None:
+    def vormerken(self, c: dict, sprache: str = "de") -> None:
         with self._lock:
             alt = self._timer.pop(c["id"], None)
             if alt:
                 alt.cancel()
             generation = self._generation.get(c["id"], 0) + 1
             self._generation[c["id"]] = generation
-            t = threading.Timer(self.pause, self.schreiben, args=(c, generation))
+            t = threading.Timer(self.pause, self.schreiben, args=(c, generation, sprache))
             t.daemon = True
             self._timer[c["id"]] = t
             t.start()
 
-    def schreiben(self, c: dict, generation: int) -> Path | None:
+    def schreiben(self, c: dict, generation: int, sprache: str = "de") -> Path | None:
         cid = c["id"]
         with self._lock:
             if self._timer.get(cid) is threading.current_thread():
                 self._timer.pop(cid, None)
             if self._generation.get(cid) != generation:
                 return None
-        ziel = self.ordner / dateiname(c)
+        ziel = self.ordner / dateiname(c, sprache)
         try:
-            html = html_fuer(c)
+            html = html_fuer(c, sprache)
             abdruck = hashlib.sha256(html.encode()).hexdigest()
             if self._fingerabdruck.get(cid) == abdruck and ziel.exists() and (
                     not self.export or (self.export / ziel.name).exists()):

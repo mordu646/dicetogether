@@ -50,7 +50,8 @@ FUELLWOERTER = {
     # Allerwelts-Adjektive und -Nomen in Namen
     "alte", "alter", "altes", "neue", "neuer", "neues", "grosse", "grosser", "kleine", "kleiner", "mann", "frau",
     # Englisch (Namen und Fäden auf Englisch)
-    "with", "from", "that", "this", "your", "their", "into", "about", "against",
+    "with", "from", "that", "this", "your", "their", "into", "about", "against", "have", "what", "when", "then", "them",
+    "they", "will", "over", "after", "before", "some", "more", "just", "like", "here", "there", "where", "which", "been", "were",
 }
 
 
@@ -246,17 +247,22 @@ def _md(s: str) -> str:
     return re.sub(r"([\\`*_#\[\]<>])", r"\\\1", s)
 
 
-def markdown(eintraege: list[dict], titel: str) -> str:
+GRUPPEN_EN = ("People", "Places", "Factions", "Open threads", "Decisions with open consequences", "Completed threads",
+              "Settled decisions")  # Reihenfolge wie GRUPPEN
+
+
+def markdown(eintraege: list[dict], titel: str, sprache: str = "de") -> str:
     """Das Wiki als Markdown-Datei (zum Sichern oder Weitergeben): je Gruppe alphabetisch, Nachträge als Liste."""
-    zeilen = [f"# Kampagnen-Wiki – {_md(titel or 'ohne Namen')}", ""]
-    for typ, status, ueberschrift in GRUPPEN:
+    en = sprache == "en"
+    zeilen = [f"# {'Campaign wiki' if en else 'Kampagnen-Wiki'} – {_md(titel or ('no name' if en else 'ohne Namen'))}", ""]
+    for (typ, status, ueberschrift), englisch in zip(GRUPPEN, GRUPPEN_EN, strict=True):
         liste = sorted(gruppe(eintraege, typ, status), key=lambda e: e["schluessel"])
         if not liste:
             continue
-        zeilen += [f"## {ueberschrift}", ""]
+        zeilen += [f"## {englisch if en else ueberschrift}", ""]
         for e in liste:
-            sitzungen = f"Sitzung {e['zuerst']}" + (f"–{e['zuletzt']}" if e["zuletzt"] != e["zuerst"] else "")
-            auch = f" · auch: {_md(', '.join(e['aliase']))}" if e["aliase"] else ""
+            sitzungen = f"{'Session' if en else 'Sitzung'} {e['zuerst']}" + (f"–{e['zuletzt']}" if e["zuletzt"] != e["zuerst"] else "")
+            auch = f" · {'also' if en else 'auch'}: {_md(', '.join(e['aliase']))}" if e["aliase"] else ""
             zeilen += [f"### {_md(e['name'])}", "", f"*{sitzungen}{auch}*", ""]
             zeilen += [f"- {_md(teil)}" for teil in e["beschreibung"].split(" · ") if teil] + [""]
     return "\n".join(zeilen).rstrip() + "\n"

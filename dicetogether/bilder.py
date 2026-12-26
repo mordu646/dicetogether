@@ -172,7 +172,7 @@ class Szenenbilder:
     async def _eins(self, titel: str, erzaehlung: str, kampagne: tuple[str, str]) -> None:
         antwort = await self.llm.chat([
             {"role": "system", "content": PROMPT_SYSTEM},
-            {"role": "user", "content": f"Latest narration (German, may be from before the scene change):\n"
+            {"role": "user", "content": f"Latest narration (may be from before the scene change):\n"
                                         f"{erzaehlung or '(none)'}\n\nSCENE TITLE: {titel or '(none)'}"},
         ], temperatur=0.6)
         prompt = prompt_bereinigen(antwort)
@@ -226,7 +226,7 @@ class Szenenbilder:
         anzahl: dict[str, int] = {}
         for b in self.galerie["bilder"]:
             anzahl[b["kampagne"]] = anzahl.get(b["kampagne"], 0) + 1
-        kampagnen = [{"id": k, "name": (name if k == aktuell else self.galerie["kampagnen"].get(k)) or "Ohne Namen",
+        kampagnen = [{"id": k, "name": (name if k == aktuell else self.galerie["kampagnen"].get(k)) or "",
                       "anzahl": anzahl.get(k, 0), "laufend": k == aktuell}
                      for k in dict.fromkeys([aktuell, *reversed(list(anzahl))])]
         return {"kampagne": kid, "kampagnen": kampagnen,

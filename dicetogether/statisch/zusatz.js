@@ -15,23 +15,24 @@ function zusatzBoxBauen() {
   box.replaceChildren(
     el("div", { class: "hitze", id: "hitze-anzeige" }),
     el("div", { class: "hitze-sl nur-sl", id: "hitze-sl" },
-      el("input", { id: "hitze-grund", placeholder: "Anlass (optional)", maxlength: 120, list: "hitze-anlaesse",
-        "aria-label": "Anlass für die Hitze" }),
-      el("datalist", { id: "hitze-anlaesse" }, (zustand.regeln.hitze_anlaesse || []).map(([a, n]) => el("option", { value: a, label: `+${n}` }))),
+      el("input", { id: "hitze-grund", placeholder: tr("Anlass (optional)", "Reason (optional)"), maxlength: 120, list: "hitze-anlaesse",
+        "aria-label": tr("Anlass für die Hitze", "Reason for the Heat") }),
+      el("datalist", { id: "hitze-anlaesse" }, (zustand.regeln.hitze_anlaesse || []).map(([a, n]) => el("option", { value: uebersetzt(a), label: `+${n}` }))),
       el("div", { class: "hitze-knoepfe" }, [-2, -1, 1, 2, 3, 5].map((n) => el("button", { class: "mini", type: "button",
-        text: n > 0 ? `+${n}` : `${n}`, title: `Hitze ${n > 0 ? "+" : ""}${n}`, onclick: () => hitzeAendern(n) })),
-      el("button", { class: "mini", type: "button", text: "laut Tabelle", title: "Hitze nach dem gewählten Anlass aus der Liste",
+        text: n > 0 ? `+${n}` : `${n}`, title: `${tr("Hitze", "Heat")} ${n > 0 ? "+" : ""}${n}`, onclick: () => hitzeAendern(n) })),
+      el("button", { class: "mini", type: "button", text: tr("laut Tabelle", "per table"), title: tr("Hitze nach dem gewählten Anlass aus der Liste", "Heat for the reason picked from the list"),
         onclick: () => {
-          const a = (zustand.regeln.hitze_anlaesse || []).find(([t]) => t === $("#hitze-grund").value.trim());
-          if (a) hitzeAendern(a[1]); else melden("Bitte einen Anlass aus der Liste wählen.", true);
+          const a = (zustand.regeln.hitze_anlaesse || []).find(([t]) => t === hitzeGrund());
+          if (a) hitzeAendern(a[1]); else melden(tr("Bitte einen Anlass aus der Liste wählen.", "Please pick a reason from the list."), true);
         } }),
-      el("button", { class: "mini leise", type: "button", text: "💸 Strafe zahlen", title: "Nur bis Hitze 3: 1W6 × 1.000 $ × Hitze, danach Hitze −1",
+      el("button", { class: "mini leise", type: "button", text: tr("💸 Strafe zahlen", "💸 Pay a fine"), title: tr("Nur bis Hitze 3: 1W6 × 1.000 $ × Hitze, danach Hitze −1", "Only up to Heat 3: 1d6 × $1,000 × Heat, then Heat −1"),
         onclick: hitzeStrafe }))),
-    el("details", { class: "nur-sl module-schalter" }, el("summary", { text: "🧩 Zusatzregeln dieser Kampagne" }),
-      ...(zustand.regeln.module || []).map((m) => el("label", { class: "feld haken", title: m.kurz },
+    el("details", { class: "nur-sl module-schalter" }, el("summary", { text: tr("🧩 Zusatzregeln dieser Kampagne", "🧩 Optional rules of this campaign") }),
+      ...(zustand.regeln.module || []).map((m) => el("label", { class: "feld haken", title: uebersetzt(m.kurz) },
         el("input", { type: "checkbox", "data-modul": m.key, onchange: (e) => modulSchalten(m.key, e.target) }),
-        el("span", {}, el("b", { text: m.name }), el("span", { class: "klein", text: ` – ${m.kurz}` })))),
-      el("p", { class: "klein", text: "Gilt für die laufende Kampagne; ein neues Abenteuer übernimmt die Schalter. Was schon im Bogen steht, bleibt beim Ausschalten erhalten." })));
+        el("span", {}, el("b", { text: uebersetzt(m.name) }), el("span", { class: "klein", text: ` – ${uebersetzt(m.kurz)}` })))),
+      el("p", { class: "klein", text: tr("Gilt für die laufende Kampagne; ein neues Abenteuer übernimmt die Schalter. Was schon im Bogen steht, bleibt beim Ausschalten erhalten.",
+        "Applies to the current campaign; a new adventure keeps the switches. Whatever is already on a sheet stays when you turn a rule off.") })));
 }
 
 function zusatzKopfZeigen() {
@@ -39,7 +40,7 @@ function zusatzKopfZeigen() {
   if (!h) return;
   h.hidden = $("#hitze-sl").hidden = !modulAn("hitze");
   h.className = `hitze stufe-${zus.hitze >= 6 ? "hoch" : zus.hitze >= 4 ? "mittel" : zus.hitze >= 1 ? "niedrig" : "null"}`;
-  h.replaceChildren(el("b", { text: `🔥 Hitze ${zus.hitze}` }), el("span", { class: "klein", text: zus.hitze_text }));
+  h.replaceChildren(el("b", { text: tr(`🔥 Hitze ${zus.hitze}`, `🔥 Heat ${zus.hitze}`) }), el("span", { class: "klein", text: uebersetzt(zus.hitze_text) }));
   document.querySelectorAll("[data-modul]").forEach((x) => { x.checked = modulAn(x.dataset.modul); });
 }
 
@@ -52,15 +53,21 @@ async function modulSchalten(key, haken) {
   }
 }
 
+// Der Anlass aus der Liste geht deutsch an den Server (Verlauf, KI), Selbstgetipptes wie geschrieben
+function hitzeGrund() {
+  const text = $("#hitze-grund").value.trim();
+  return (zustand.regeln.hitze_anlaesse || []).find(([a]) => uebersetzt(a) === text)?.[0] ?? text;
+}
+
 function hitzeAendern(um) {
-  api("POST", "/api/hitze", { um, grund: $("#hitze-grund").value.trim() })
+  api("POST", "/api/hitze", { um, grund: hitzeGrund() })
     .then((r) => { melden(r.text); $("#hitze-grund").value = ""; }).catch(fehlerMelden);
 }
 
 async function hitzeStrafe() {
   const figuren = [...zustand.charaktere.values()].sort(nachName);
-  if (!figuren.length) return melden("Es gibt noch keine Figur, die zahlen könnte.", true);
-  const wer = await zielWaehlen(`Strafe: 1W6 × 1.000 $ × Hitze ${zus.hitze} – wer zahlt?`, figuren, false);
+  if (!figuren.length) return melden(tr("Es gibt noch keine Figur, die zahlen könnte.", "There is no character yet who could pay."), true);
+  const wer = await zielWaehlen(tr(`Strafe: 1W6 × 1.000 $ × Hitze ${zus.hitze} – wer zahlt?`, `Fine: 1d6 × $1,000 × Heat ${zus.hitze} – who pays?`), figuren, false);
   if (wer) api("POST", "/api/hitze/strafe", { charakter_id: wer }).then((r) => melden(r.text)).catch(fehlerMelden);
 }
 
@@ -102,10 +109,10 @@ async function regelcheckZeigen(cid, immer) {
   const c = zustand.charaktere.get(cid);
   const { befunde } = await api("GET", `/api/charaktere/${cid}/pruefung`);
   if (!befunde.length) {
-    if (immer) melden(`✓ ${c.name}: Der Bogen passt zum Regelwerk.`);
+    if (immer) melden(tr(`✓ ${c.name}: Der Bogen passt zum Regelwerk.`, `✓ ${c.name}: The sheet matches the rules.`));
     return false;
   }
-  const pdf = (s) => el("a", { href: `/api/regelwerk.pdf#page=${s}`, target: "_blank", rel: "noopener", text: `Regelwerk Seite ${s} ↗` });
+  const pdf = (s) => el("a", { href: `/api/regelwerk.pdf#page=${s}`, target: "_blank", rel: "noopener", text: tr(`Regelwerk Seite ${s} ↗`, `Rulebook page ${s} ↗`) });
   const anpassen = async (keys, d) => {
     try {
       const r = await api("POST", `/api/charaktere/${cid}/pruefung`, { keys });
@@ -115,34 +122,38 @@ async function regelcheckZeigen(cid, immer) {
     } catch (e) { fehlerMelden(e); }
   };
   let d;
-  d = dialogZeigen("dlg-regelcheck", `📋 Regelcheck: ${c.name}`,
-    el("p", { text: "Hallo! Kurz vorweg, warum du dieses Fenster siehst:" }),
-    el("p", { text: "Dicetogether gleicht jeden Charakterbogen automatisch mit dem Regelwerk ab. So spielen alle nach "
+  d = dialogZeigen("dlg-regelcheck", tr(`📋 Regelcheck: ${c.name}`, `📋 Rules check: ${c.name}`),
+    el("p", { text: tr("Hallo! Kurz vorweg, warum du dieses Fenster siehst:", "Hi! First, a quick note on why you're seeing this window:") }),
+    el("p", { text: tr("Dicetogether gleicht jeden Charakterbogen automatisch mit dem Regelwerk ab. So spielen alle nach "
       + "denselben Regeln, und es bleibt für die ganze Gruppe fair. Niemand soll Vor- oder Nachteile haben, nur weil sich beim Eintragen versehentlich "
-      + "ein Fehler eingeschlichen hat." }),
-    el("p", { text: "Das ist also kein Vorwurf. Solche Unstimmigkeiten passieren schnell, gerade wenn Werte von Hand "
-      + "eingetragen werden." }),
-    el("p", { text: "Bei deinem Bogen ist uns Folgendes aufgefallen. Zu jedem Punkt steht dabei, was nicht passt, warum, "
-      + "und wo du es im Regelwerk nachlesen kannst:" }),
+      + "ein Fehler eingeschlichen hat.",
+      "Dicetogether automatically compares every character sheet with the rules. That way everyone plays by the same rules and it stays fair "
+      + "for the whole group. Nobody should have an advantage or disadvantage just because a mistake slipped in while filling out a sheet.") }),
+    el("p", { text: tr("Das ist also kein Vorwurf. Solche Unstimmigkeiten passieren schnell, gerade wenn Werte von Hand "
+      + "eingetragen werden.", "So nobody is blaming you. Mismatches like these happen easily, especially when values are entered by hand.") }),
+    el("p", { text: tr("Bei deinem Bogen ist uns Folgendes aufgefallen. Zu jedem Punkt steht dabei, was nicht passt, warum, "
+      + "und wo du es im Regelwerk nachlesen kannst:",
+      "Here is what we noticed on your sheet. Each point says what doesn't fit, why, and where to look it up in the rulebook:") }),
     el("ol", { class: "regelcheck" }, befunde.map((b) => el("li", {},
       el("b", { text: b.titel }),
       el("p", { class: "klein", text: b.warum }),
-      el("p", { class: "klein" }, "Jetzt: ", el("b", { text: b.ist }), " → nach Anpassung: ", el("b", { text: b.soll }), " · ", pdf(b.seite)),
-      el("button", { class: "mini leise", type: "button", text: "Nur diesen Punkt anpassen", onclick: () => anpassen([b.key], d) })))),
-    el("p", { class: "klein" }, "Das ganze Regelwerk zum Nachschlagen: ",
-      el("a", { href: "/api/regelwerk.pdf", target: "_blank", rel: "noopener", text: "📖 Regelwerk (PDF) öffnen" }),
-      " – es liegt auch im Bogen unter „Ausrüstung“."),
-    el("p", { text: "Wie möchtest du weitermachen?" }),
+      el("p", { class: "klein" }, tr("Jetzt: ", "Now: "), el("b", { text: b.ist }), tr(" → nach Anpassung: ", " → after the change: "), el("b", { text: b.soll }), " · ", pdf(b.seite)),
+      el("button", { class: "mini leise", type: "button", text: tr("Nur diesen Punkt anpassen", "Change only this point"), onclick: () => anpassen([b.key], d) })))),
+    el("p", { class: "klein" }, tr("Das ganze Regelwerk zum Nachschlagen: ", "The whole rulebook to look things up: "),
+      el("a", { href: "/api/regelwerk.pdf", target: "_blank", rel: "noopener", text: tr("📖 Regelwerk (PDF) öffnen", "📖 Open the rulebook (PDF)") }),
+      tr(" – es liegt auch im Bogen unter „Ausrüstung“.", " – you'll also find it on the sheet under “Gear”.")),
+    el("p", { text: tr("Wie möchtest du weitermachen?", "How would you like to continue?") }),
     el("div", { class: "aktionen" },
-      el("button", { class: "knopf voll", type: "button", text: "✓ Alles anpassen lassen", onclick: () => {
-        if (confirm("Folgendes wird geändert – der alte Wert fällt weg:\n\n" + befunde.map((b) => `• ${b.titel}: ${b.ist} → ${b.soll}`).join("\n")))
+      el("button", { class: "knopf voll", type: "button", text: tr("✓ Alles anpassen lassen", "✓ Change everything for me"), onclick: () => {
+        if (confirm(tr("Folgendes wird geändert – der alte Wert fällt weg:", "This will be changed – the old value is dropped:") + "\n\n" + befunde.map((b) => `• ${b.titel}: ${b.ist} → ${b.soll}`).join("\n")))
           anpassen([], d);
       } }),
-      el("button", { class: "knopf", type: "button", text: "✏ Selbst umbauen", onclick: () => {
+      el("button", { class: "knopf", type: "button", text: tr("✏ Selbst umbauen", "✏ Change it myself"), onclick: () => {
         d.close();
-        melden("Waffen, Rüstung und Cyberware kannst du direkt im Bogen ändern; Fertigkeiten und LP über „Nur diesen Punkt anpassen“ oder die Spielleitung. Den Regelcheck findest du im Bogen unter „Ausrüstung“.");
+        melden(tr("Waffen, Rüstung und Cyberware kannst du direkt im Bogen ändern; Fertigkeiten und LP über „Nur diesen Punkt anpassen“ oder die Spielleitung. Den Regelcheck findest du im Bogen unter „Ausrüstung“.",
+          "You can change weapons, armor and cyberware right on the sheet; skills and HP via “Change only this point” or the game master. You'll find the rules check on the sheet under “Gear”."));
       } }),
-      el("button", { class: "knopf leise", type: "button", text: "Später", onclick: () => d.close() })),
-    el("p", { class: "klein", text: "Fragen dazu? Sprich gern die Spielleitung an." }));
+      el("button", { class: "knopf leise", type: "button", text: tr("Später", "Later"), onclick: () => d.close() })),
+    el("p", { class: "klein", text: tr("Fragen dazu? Sprich gern die Spielleitung an.", "Questions? Just ask your game master.") }));
   return true;
 }
