@@ -5,6 +5,11 @@
 Newest first. The short version for everyone at the table is in the app under 📣 “What's new?”. Versions before 0.8.0
 are described in the [German changelog](CHANGELOG.md).
 
+## 0.8.1 – December 26, 2026: checks with the smaller AI model
+
+- AI game master: the gemma4:12b model (for graphics cards with 12 GB or more) now asks for checks reliably. Before, it
+  simply skipped many of them, for example when sneaking or lying. The big model was not affected.
+
 ## 0.8.0 – December 26, 2026: Dicetogether in English
 
 - English: top bar, character sheet, checks, dice area, “My character”, group, combat, Heat, optional rules, rules

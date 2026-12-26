@@ -4,6 +4,11 @@
 
 Neues zuerst. Die Kurzfassung für alle am Tisch steht in der App unter 📣 „Was ist neu?“.
 
+## 0.8.1 – 26.12.2026: Proben auch mit kleinerem KI-Modell
+
+- KI-Spielleitung: Das Modell gemma4:12b (für Grafikkarten ab 12 GB) verlangt Proben jetzt zuverlässig. Vorher ließ es
+  viele einfach ausfallen, etwa beim Schleichen oder Lügen. Das große Modell war nicht betroffen.
+
 ## 0.8.0 – 26.12.2026: Dicetogether auf Englisch
 
 - Englisch: Kopfleiste, Charakterbogen, Proben, Würfelbereich, „Meine Figur“, Gruppe, Kampf, Hitze, Zusatzregeln,

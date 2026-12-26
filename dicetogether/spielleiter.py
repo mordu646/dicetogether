@@ -156,6 +156,8 @@ ERINNERE_ENGLISCH = "## Language\nWrite your answer in English."
 PRUEFEN = """## Deine Aufgabe jetzt: Proben prüfen – NICHT erzählen
 Alle haben geschrieben, was ihre Figuren tun. Prüfe jede Aktion seit deiner letzten Erzählung nach dem Regelwerk und \
 antworte nur mit JSON: eine Zeile in „aktionen“ je Spielerfigur, die etwas getan hat.
+- aktion: in wenigen Worten, WAS die Figur tut (z. B. „klettert über den Zaun“) – hier nie die Art des Wurfs.
+- wurf: „keiner“, „probe“ oder „rettung“:
 - wurf „keiner“: Alltägliches, Gespräche ohne Widerstand, Gefühle, Gesten, Stimmung, alles aus dem Alltag des \
 Hintergrunds – oder wenn ein Fehlschlag nichts Interessantes ändern würde. Ebenso, was schon gewürfelt ist \
 („Würfelergebnis – …“), was der Tisch schon eingetragen hat, und Angriffe mit Waffen: Die würfeln die Spieler selbst.
